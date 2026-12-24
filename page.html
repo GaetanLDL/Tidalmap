@@ -87,6 +87,7 @@ Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain so
 </details><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
 <p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. F ouvre le plein écran. Les photos IGN des alentours sont fixes. Le gris indique les données manquantes.</p>
+<div><label><input id="clean" type="checkbox" checked> Lisser le trait de côte</label></div>
 <label><input id="spread" type="checkbox" checked> Remplissage progressif des bassins</label>
 <div><label><input id="retain" type="checkbox" checked> Conserver l’eau dans les cuvettes</label></div>
 <details><summary>Réglages de rétention</summary>
@@ -159,7 +160,7 @@ function render(){
  if(fresh){sampleView(left,top,img.data);viewKey=key}
  const retained=pools();
  if(level!==null)paintTide(img.data,fresh,$('spread').checked,retained,Math.max(1,+$('minimum').value));
- ctx.putImageData(img,0,0);surroundings(left,top);
+ ctx.putImageData(level!==null&&$('clean').checked&&!preview?shoreline():img,0,0);surroundings(left,top);
  report(startPaint,fresh&&!preview);
  $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m';
 }

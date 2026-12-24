@@ -3,7 +3,7 @@ const nodes={};
 const node=id=>nodes[id]??={
  addEventListener(){},parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){}},style:{},click(){this.onclick()},
  getBoundingClientRect:()=>({width:1000,height:1000,left:0,top:0}),
- setPointerCapture(){},getContext:()=>({createImageData(){return {}}})
+ setPointerCapture(){},getContext:()=>({createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}}})
 };
 Object.assign(global,{
  document:{getElementById:node,querySelector:node,addEventListener(){}},
@@ -40,6 +40,14 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  $('auto').checked=true;timer=1;adapt(120,5000);assert.equal(budget,originalBudget);
  for(let i=0;i<6;i++)adapt(90,5100+i*90);
  assert(budget<originalBudget);timer=null;
+ width=height=12;img=ctx.createImageData(12,12);
+ shoreMask=new Uint8Array(144);img.data.fill(255);
+ for(let i=0;i<144;i++)if(i%12>5){shoreMask[i]=254;img.data[i*4]=0}
+ const original=img.data.slice(),filtered=shoreline().data.slice();
+ assert.deepEqual(img.data,original);
+ assert.notEqual(filtered[78*4],original[78*4]);
+ assert.equal(filtered[74*4],original[74*4]);assert.deepEqual(shoreline().data,filtered);
+ width=height=1200;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));

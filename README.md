@@ -66,3 +66,7 @@ The map displays internal render dimensions and measured redraw FPS during conti
 The source is the Shom / IGN 1 m MNT, with elevations encoded to centimetres (the finest spacing found in this block). The browser builds 2, 4 and 8 m overview grids from aligned 2 × 2 groups. Each group uses a valid sample nearest the mean height, its spill threshold and its travel mask, plus average hillshade. Groups with fewer than two valid cells are masked. Overview grids can hide small rocks or pools. No extra detail is synthesized below one metre.
 
 The renderer chooses the largest spacing no greater than the metres per rendered pixel, down to 1 m. The status shows the active spacing. “Forcer la grille de 1 m” bypasses the overview grids, though the viewport can still undersample terrain. Hovering reads the original 1 m cell in all modes. The full-resolution flood calculation runs before overview selection. Rebuild any additional blocks using the current build.py before packaging.
+
+### Shoreline
+
+“Lisser le trait de côte” blends mixed wet/dry edges and accents the wet side. It operates on a separate image, leaves the underlying grid and model intact, and skips missing-data boundaries. During navigation the filter pauses until the view settles.

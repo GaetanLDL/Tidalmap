@@ -60,6 +60,7 @@ for(let code=0,i=1;code<65535;code++){
 let viewKey='',samples,addresses,spills,count=0,lastSea=0,metres=1;
 function sampleView(left,top,a){
  const total=width*height,n=1000/metres;
+ shoreMask=new Uint8Array(total);
  if(!samples||samples.length<total){
   samples=new Uint32Array(total);addresses=new Uint32Array(total);spills=new Uint16Array(total)
  }
@@ -74,10 +75,10 @@ function sampleView(left,top,a){
   for(let i=0;i<width;i++){
    const raw=cols[i],bx=Math.floor(raw/(5*n)),x=raw-bx*5*n;
    if(bx!==last){last=bx;block=grid.get(bx+','+by)?.[metres]}
-   if(!block){a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
+   if(!block){shoreMask[p>>2]=255;a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
    const tile=block[row+Math.floor(x/n)],q=(off+x%n)*4;
    const z=tile[q]*256+tile[q+1],shade=tile[q+2];
-   if(z===65535){a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
+   if(z===65535){shoreMask[p>>2]=255;a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
    const sill=tile.spill[q>>2];
    if(level!==null&&sill<=1200){
     samples[count]=z|(shade<<16)|(tile[q+3]<<24);
@@ -101,6 +102,7 @@ function paintTide(a,fresh,progressive,retained,minimum){
   }else if(!sill)amount=1;
   else if(progressive)amount=coverage(tide/5,sill/5,sample>>>24);
   else amount=tide>=sill?1:0;
+  shoreMask[addresses[i]]=Math.round(amount*254);
   if(amount===0){
    a[p]=dryColor[c]*l;a[p+1]=dryColor[c+1]*l;a[p+2]=dryColor[c+2]*l
   }else{
@@ -113,3 +115,47 @@ function paintTide(a,fresh,progressive,retained,minimum){
   a[p+3]=255
  }
 }
+
+// Antialias only mixed land/water neighborhoods. The original terrain pixels
+// stay intact, so the filter never builds up across frames.
+let shoreMask,shoreImage;
+function shoreline(){
+ if(!shoreImage||shoreImage.width!==width||shoreImage.height!==height)
+  shoreImage=ctx.createImageData(width,height);
+ const src=img.data,dst=shoreImage.data,m=shoreMask;
+ dst.set(src);
+ // Check four adjacent mask values at once on aligned rows.
+ const words=width%4===0?new Uint32Array(m.buffer):null;
+ const stride=width>>2;
+ for(let y=1;y<height-1;y++){
+  const end=(y+1)*width-1;
+  for(let i=y*width+1;i<end;i++){
+   if(words&&(i&3)===0&&i+4<=end){
+    const j=i>>2,bits=words[j];
+    if((bits===0||bits===0xfefefefe||bits===0xffffffff)&&
+       bits===words[j-stride]&&bits===words[j+stride]&&
+       m[i-1]===m[i]&&m[i+4]===m[i]){i+=3;continue}
+   }
+   const v=m[i];
+   if(v===255)continue;
+   const n=m[i-width],s=m[i+width],e=m[i+1],w=m[i-1];
+   if(v===n&&v===s&&v===e&&v===w)continue;
+   if(n===255||s===255||e===255||w===255)continue;
+   const nw=m[i-width-1],ne=m[i-width+1],sw=m[i+width-1],se=m[i+width+1];
+   if(nw===255||ne===255||sw===255||se===255)continue;
+   const mean=((n+s+e+w)*2+nw+ne+sw+se)/12;
+   const blend=Math.min(.48,Math.abs(mean-v)*.0034);
+   const ink=.56*Math.min(1,Math.max(0,(v-mean)/90))*Math.min(1,mean/32);
+   const p=i*4,d=width*4;
+   for(let c=0;c<3;c++){
+    const q=p+c;
+    const neighbors=((src[q-4]+src[q+4]+src[q-d]+src[q+d])*2+
+       src[q-d-4]+src[q-d+4]+src[q+d-4]+src[q+d+4])/12;
+    const tone=c===0?10:c===1?101:109;
+    dst[q]=(src[q]*(1-blend)+neighbors*blend)*(1-ink)+tone*ink
+   }
+  }
+ }
+ return shoreImage
+}
+$('clean').onchange=draw;
