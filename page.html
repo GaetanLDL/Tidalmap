@@ -29,30 +29,41 @@ article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:clamp(100px,7vw,125
  article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:130px;font-size:11px}
 }
 
-#timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:clamp(104px,8vw,138px);width:min(78%,850px);padding:10px 19px;background:#082732ed;border:1px solid #ffffff44;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .22s;font-size:13px;font-variant-numeric:tabular-nums}
-article:is(:fullscreen,.expanded) #timeline{display:block}
-#timeline.visible,#timeline:has(:focus-visible),#timeline:has(:active){opacity:1;pointer-events:auto}
-#timeline div{display:flex;justify-content:space-between;color:#bce9e2}
-#timeline output{font-weight:bold;color:white}
-#scrub{display:block;height:24px;cursor:ew-resize;touch-action:none}
-@media(max-width:760px){#timeline{width:93%;bottom:158px}}
-@media(max-height:500px){#timeline{bottom:94px;padding:4px 14px}#timeline input{margin:0}article:is(:fullscreen,.expanded) #legend{bottom:12px;max-width:30%}article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:65px;left:8px;right:auto}}
-#timeline .timeRow{align-items:center;gap:8px;flex-wrap:wrap}
-#timeline .dayControls{align-items:center;gap:5px}
-#timeline .dayControls>*{padding:5px 9px;font-size:15px}
-#timeline .dayControls button{min-width:34px}
-#timeline:has(#fullDay:focus){opacity:1;pointer-events:auto}
-@media(max-width:540px){#timeline .dayControls{width:100%}#fullDay{flex:1}}
+#timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(670px,calc(100% - 620px));padding:4px 11px 4px 6px;background:#082732ad;backdrop-filter:blur(7px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity .22s,background .2s;font-size:12px;font-variant-numeric:tabular-nums;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr)}
+article:is(:fullscreen,.expanded) #timeline{display:grid}
+#timeline.visible,#timeline:has(:focus-visible,:active,#fullDay:focus){opacity:1;pointer-events:auto}
+#timeline:is(:hover,:focus-within){background:#082732e0}
+#timeline .dayControls,#timeline .ticks{display:flex;align-items:center;justify-content:space-between}
+#timeline .dayControls>*{padding:4px;background:transparent;font-size:12px;border-radius:6px}
+#timeline .dayControls button{width:26px;height:30px;font-size:10px}
+#timeline .dayControls button:hover{background:#ffffff33;color:white}
+#timeline .ticks{color:#def6f3;font-size:10px;line-height:12px;pointer-events:none}
+#scrub{display:block;height:21px;margin:0;cursor:ew-resize;touch-action:none;appearance:none;background:transparent}
+#scrub::-moz-range-track{height:3px;background:#ffffff75;border-radius:3px}
+#scrub::-moz-range-progress{height:3px;background:#88e6cf}
+#scrub::-moz-range-thumb{width:10px;height:10px;background:#a5f2e1;border:none}
+#scrub::-webkit-slider-runnable-track{height:3px;background:#ffffff9c;border-radius:3px}
+#scrub::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#a5f2e1;border-radius:50%;margin-top:-3.5px}
+@media(max-width:1060px){
+ #timeline{left:10px;transform:none;width:calc(100% - 286px)}
+ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #legend{visibility:hidden}
+}
+@media(max-width:720px){
+ #timeline{width:calc(100% - 20px);gap:6px}
+ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(59px + env(safe-area-inset-bottom));font-size:13px;padding:5px 10px}
+ #timeline .dayControls>*{padding:2px}
+ #timeline .ticks span:nth-child(even){display:none}
+}
 </style>
 <main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div>
 <div id="timeline">
-<div class="timeRow"><div class="dayControls">
+<div class="dayControls">
 <button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>
 <input id="fullDay" type="date" aria-label="Date à Paris">
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
-</div><label for="scrub">Heure de Paris</label><output id="scrubTime" for="scrub"></output></div>
-<input type="range" min="0" max="86399" step="1" id="scrub">
-<div aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+</div><div>
+<input type="range" min="0" max="86399" step="1" id="scrub" aria-label="Heure de Paris">
+<div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 </div></article>
 <aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
 <section><button id="whole">Dalle entière</button><button id="island">Île Renote</button><button id="around">Alentours</button><button id="minus">−</button><button id="plus">+</button></section>
@@ -220,7 +231,7 @@ async function update(t){
  let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);clockBar.value=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
  if($('fullDay').value!==day.value)$('fullDay').value=day.value;
  $('scrub').value=clockBar.value;
- $('scrubTime').textContent=s.slice(11);
+
  $('scrub').setAttribute('aria-valuetext',s.slice(11));
  let v=local(t),source='Ploumanac’h · prédiction interpolée';
  if(!v){
