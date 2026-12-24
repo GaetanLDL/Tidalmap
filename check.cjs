@@ -28,6 +28,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(tideCoefficient(instant('2026-12-25T00:00:00')),95);
  assert.equal(tideCoefficient(instant('2026-12-29T22:41:00')),73);
  assert.equal(tideCoefficient(instant('2026-12-30T12:00:00')),'—');
+ $('auto').checked=true;timer=1;adapt(120,5000);assert.equal(budget,originalBudget);
+ for(let i=0;i<6;i++)adapt(90,5100+i*90);
+ assert(budget<originalBudget);timer=null;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));

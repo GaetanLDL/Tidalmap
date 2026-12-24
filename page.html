@@ -143,8 +143,8 @@ function coverage(stage,r,lag){
 }
 /*POOLS*/
 // Cache the samples of the current view. Dry land needs no repaint until
-// the view, the active height band or the retention settings change.
-let viewKey='',samples,addresses,basins,count=0,pixels;
+// the view changes. Keep every potentially wet cell across the whole tide cycle.
+let lastStage=0,viewKey='',samples,addresses,basins,count=0,pixels;
 const wetColors=new Uint32Array(65536);
 
 function render(){
@@ -158,8 +158,7 @@ function render(){
  const mix=level===null?0:level*20+120-k;
  const progressive=$('spread').checked,stage=k+mix;
  const retained=pools(),minimum=Math.max(1,+$('minimum').value);
- const band=Math.floor(k/8);
- const key=[width,height,cx,cy,span,band,!!retained,minimum].join('/');
+ const key=[width,height,cx,cy,span,level!==null].join('/');
  const fresh=key!==viewKey;
  if(fresh){
   viewKey=key;
@@ -183,7 +182,7 @@ function render(){
   if(r===255){a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
   let c=land[g];
   const code=tile.pool[q>>2];
-  if(level!==null && r<=240 && (r<=(band+1)*8 || (retained && (code>>3)>=minimum))){
+  if(level!==null && r<=240){
    samples[count]=r|(g<<8)|(tile[q+2]<<16)|(tile[q+3]<<24);
    addresses[count]=p>>2;basins[count++]=code;p+=4;continue
   }
@@ -192,8 +191,14 @@ function render(){
  }
  // Fully submerged samples with identical depth and relief share a colour.
  wetColors.fill(0);
+ // Above both waterlines the existing dry colour remains correct. Keep
+ // basin pixels active because retention can change independently.
+ const activeTop=fresh?240:Math.max(lastStage,k)+1;
+ lastStage=k;
  for(let idx=0;idx<count;idx++){
- const sample=samples[idx],r=sample&255,g=(sample>>>8)&255,shade=(sample>>>16)&255,lag=sample>>>24;
+ const sample=samples[idx],r=sample&255;
+ if(r>activeTop&&!basins[idx])continue;
+ const g=(sample>>>8)&255,shade=(sample>>>16)&255,lag=sample>>>24;
  const l=shade/128,c=land[g],address=addresses[idx];
  p=address*4;
  const full=r===0||(!progressive?r<=k:stage>=r+lag*.04+2);
@@ -320,10 +325,14 @@ manual.oninput=()=>{stop();seq++;
   }
  }
  previous=Math.max(previous,+manual.value);manualMode=true;show(+manual.value,'Mode manuel · heure déconnectée')};
-$('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';const tick=async()=>{
- const token=timer,start=performance.now();
+$('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';let due=performance.now()+period();const tick=async()=>{
+ const token=timer;
  await update(selected+1000*Number($('step').value));
- if(timer===token)timer=setTimeout(tick,Math.max(0,period()-(performance.now()-start)))
+ if(timer===token){
+  const now=performance.now(),dt=period();
+  due=Math.max(due+dt,now+dt*.25);
+  timer=setTimeout(tick,Math.max(0,due-now))
+ }
  };timer=setTimeout(tick,period())};
 $('now').onclick=()=>{stop();live=true;$('now').classList.add('on');update(Date.now())};
 setInterval(()=>{if(live)update(Date.now())},1000);

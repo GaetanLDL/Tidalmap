@@ -6,6 +6,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const targetFPS=()=>Number($('fps').value)||20;
 const period=()=>1000/targetFPS();
 let panBudget=600*600,panCost=0,panResize=0;
+let overBudget=0,underBudget=0;
 let budget=1152*1152,averageCost=0,lastPaint=0,sampleStart=0,paintCount=0,measured=0,lastResize=0;
 function edgeLimit(w,h){
  const cap=Number($('limit').value)||1920;
@@ -26,13 +27,17 @@ function adapt(ms,now){
   if(now-panResize>320){panBudget=clamp(period()*.75/panCost,320*320,2048*2048);panResize=now}
   return
  }
- averageCost=averageCost?averageCost*.75+cost*.25:cost;
- if(now-lastResize<320)return;
- const ideal=period()*.75/averageCost;
- if(ideal<budget*.84||ideal>budget*1.22){
-  budget=clamp(ideal,budget*.5,budget*1.45);
-  budget=clamp(budget,320*320,2048*2048);
-  lastResize=now
+ // Resize only under sustained pressure or sustained headroom. A single
+ // slow frame should never trigger another expensive viewport rebuild.
+ const dt=period();
+ averageCost=averageCost?averageCost*.9+cost*.1:cost;
+ overBudget=ms>dt*.9?overBudget+1:Math.max(0,overBudget-1);
+ underBudget=ms<dt*.50?underBudget+1:0;
+ if(now-lastResize<1500)return;
+ const ideal=dt*.73/averageCost;
+ if((overBudget>=6&&ideal<budget*.84)||(underBudget>=24&&ideal>budget*1.35)){
+  budget=clamp(clamp(ideal,budget*.5,budget*1.65),320*320,2048*2048);
+  lastResize=now;overBudget=underBudget=0
  }
 }
 function report(start,initial=false){
