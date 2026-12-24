@@ -20,7 +20,7 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 @media(max-width:1050px){#stats{top:55px;left:10px}}
 
 #status{font-variant-numeric:tabular-nums}
-article:is(:fullscreen,.expanded) #status{font-size:clamp(15px,1.4vw,25px);padding:10px 15px;line-height:1.55;text-align:right}
+article:is(:fullscreen,.expanded) #status{font-size:clamp(14px,1.18vw,21px);padding:10px 15px;line-height:1.55;text-align:right}
 #stamp{display:none}
 article:is(:fullscreen,.expanded) #stamp{display:block;color:#9be9d8;font-weight:600}
 article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:clamp(100px,7vw,125px)}
@@ -29,7 +29,7 @@ article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:clamp(100px,7vw,125
  article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:130px;font-size:11px}
 }
 
-#timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(670px,calc(100% - 620px));padding:4px 11px 4px 6px;background:#082732ad;backdrop-filter:blur(7px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity .22s,background .2s;font-size:12px;font-variant-numeric:tabular-nums;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr)}
+#timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(670px,calc(100% - 790px));padding:4px 11px 4px 6px;background:#082732ad;backdrop-filter:blur(7px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity .22s,background .2s;font-size:12px;font-variant-numeric:tabular-nums;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr)}
 article:is(:fullscreen,.expanded) #timeline{display:grid}
 #timeline.visible,#timeline:has(:focus-visible,:active,#fullDay:focus){opacity:1;pointer-events:auto}
 #timeline:is(:hover,:focus-within){background:#082732e0}
@@ -45,10 +45,10 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 #scrub::-webkit-slider-runnable-track{height:3px;background:#ffffff9c;border-radius:3px}
 #scrub::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#a5f2e1;border-radius:50%;margin-top:-3.5px}
 @media(max-width:1060px){
- #timeline{left:10px;transform:none;width:calc(100% - 286px)}
+ #timeline{left:10px;transform:none;width:calc(100% - 365px)}
  article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #legend{visibility:hidden}
 }
-@media(max-width:720px){
+@media(max-width:820px){
  #timeline{width:calc(100% - 20px);gap:6px}
  article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(59px + env(safe-area-inset-bottom));font-size:13px;padding:5px 10px}
  #timeline .dayControls>*{padding:2px}
@@ -56,6 +56,9 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 }
 #alt:not(:empty){position:absolute;top:50px;left:12px;background:#082732dc;padding:5px 9px;border-radius:6px;color:#fff;font-size:12px;pointer-events:none}
 @media(max-width:1050px){#alt:not(:empty){top:90px}}
+#rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
+#gaugePlot{width:100%;fill:#bbd4d7;font:12px system-ui}#gaugeValue{font-size:13px;margin:6px 0}
+#mode{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
 </style>
 <main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div>
 <div id="timeline">
@@ -69,7 +72,17 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 </div></article>
 <aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
 <section><button id="whole">Dalle entière</button><button id="island">Île Renote</button><button id="around">Alentours</button><button id="minus">−</button><button id="plus">+</button></section>
-<h2 id="height">—</h2><p id="note"></p>
+<h2 id="height">—</h2><output id="rate"></output><p id="note"></p>
+<select id="mode" aria-label="Source du niveau d’eau">
+<option value="harmonic">Marée harmonique · Renote</option>
+<option value="old">Ancienne interpolation · Ploumanac’h</option>
+<option value="weather">Modèle météo-marin · Open-Meteo</option></select>
+<details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
+<p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte de Renote.</p>
+<span style="color:#85e8d2">━ Calcul harmonique</span>　<span style="color:#ffb376">━ Mesures</span>
+<svg id="gaugePlot" viewBox="0 0 408 174" role="img" aria-label="Courbes à Roscoff en heure de Paris"></svg>
+<div id="gaugeValue"></div><small id="gaugeInfo"></small> <button id="reload">Actualiser</button>
+</details>
 <label for="day">Date et heure de Paris</label>
 <section><input type="date" id="day"><input type="time" step="1" id="hour"></section>
 <section><button id="now">Maintenant</button><button id="play">▶ Animer</button></section>
@@ -104,9 +117,11 @@ Les cuvettes gardent l’eau des pleines mers connues jusqu’au seuil de sortie
 <details><summary>Sources et limites</summary>
 Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Le remplissage progressif simule visuellement l’avancée de l’eau depuis les passages ouverts, selon la distance parcourue. À marée descendante, le même effet est inversé. Désactivez-le pour retrouver les seuils statiques au centimètre. Ce délai graphique ne prédit pas la vitesse réelle des courants. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
 Coefficient de <a href="https://services.data.shom.fr/hdm/vignette/grande/BREST?locale=fr">Brest (Shom)</a> associé à la pleine mer de Ploumanac’h. Il change à la basse mer locale. Le tiret indique une valeur indisponible.<br>
-Du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
+Prédiction 2020–2035 calculée par analyse harmonique avec UTide des hauteurs du modèle <a href="https://tds1.ifremer.fr/thredds/dodsC/MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE.html">Ifremer MARC MANW250</a> à 48,845° N, 3,508° O. Niveau moyen local estimé à +0,45 m IGN69. Sans surcote météorologique. Rétention calculée à partir des deux jours UTC précédents et du jour sélectionné. Vitesse verticale du niveau marin, distincte du courant.<br>
+Roscoff · analyse indépendante des observations horaires validées de 2025, comparaison avec les mesures brutes de la station 54. <a href="https://doi.org/10.17183/REFMAR#RONIM">REFMAR / RONIM, Shom et partenaires</a>.<br>
+Ancien mode · du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
-Autres dates selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé de +0,45 m d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
+Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé de +0,45 m d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
 </aside></main>
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
@@ -128,7 +143,8 @@ function updateReadout(){
  const date=timed?day.value.split('-').reverse().join('/'):'';
  const time=timed?(hour.value.length===5?hour.value+':00':hour.value):'';
  $('stamp').textContent=timed?date+' · Coef. '+tideCoefficient(selected):manualMode?'Mode manuel':'Date indisponible';
- $('reading').textContent=(timed?time+' · ':'')+$('height').textContent
+ $('reading').textContent=(timed?time+' · ':'')+$('height').textContent;
+ $('stamp').textContent+=timed&&speed?' · '+speed:''
 }
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function paris(t){return fmt.format(t).replace(',','').replace(' ','T')}
@@ -171,7 +187,8 @@ function render(){
  $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m';
 }
 /*NAV*/
-function show(h,msg){
+function show(h,msg,rate){
+ speed=speedText(rate);$('rate').textContent=speed?'Variation du niveau · '+speed:'';
  if(h!==null&&(!Number.isFinite(h)||Math.abs(h)>6)){h=null;msg='Niveau hors plage.'}
  level=h;$('note').textContent=msg;$('height').textContent=h===null?'Relief seul':h.toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'})+' m IGN69';
  if(h!==null)manual.value=h;if(h===null)manualMode=false;draw()
@@ -187,6 +204,7 @@ async function marine(t){
  if(i<0||!Number.isFinite(v[i])||!Number.isFinite(v[i+1]))throw Error();
  return [v[i]+(v[i+1]-v[i])*(t%3600000)/3600000+.45,v[i+1]>v[i],d.time.map((x,j)=>[x*1000,v[j]===null?NaN:v[j]+.45])]
 }
+/*TIDES*/
 let selected;
 function stop(){if(timer)draw();clearTimeout(timer);timer=null;$('quick').textContent='▶';$('play').textContent='▶ Animer';live=false;$('now').classList.remove('on')}
 async function update(t){
@@ -197,15 +215,25 @@ async function update(t){
  $('scrub').value=clockBar.value;
 
  $('scrub').setAttribute('aria-valuetext',s.slice(11));
- let v=local(t),source='Ploumanac’h · prédiction interpolée';
- if(!v){
- source='Open-Meteo · modèle, référence approximative';
- if(!cache.has(new Date(t).toISOString().slice(0,10)))show(null,'Recherche de la prévision…');
- try{v=await marine(t)}catch{if(id===seq){if(timer)stop();show(null,'Prévision indisponible. Hors ligne, choisissez le 24–28 décembre 2026 ou réglez le niveau manuel.')}return}
+ gauge();
+ const mode=$('mode').value;
+ let v,source;
+ if(mode==='old'){
+  v=local(t);source='Ploumanac’h · interpolation';
+  if(!v){stop();show(null,'Ancienne table limitée au 23–29 décembre 2026. Choisissez le mode harmonique.');return}
+ }else if(mode==='weather'){
+  source='Open-Meteo · modèle, référence approximative';
+  if(!cache.has(new Date(t).toISOString().slice(0,10)))show(null,'Recherche de la prévision…');
+  try{v=await marine(t)}catch{if(id===seq){if(timer)stop();show(null,'Prévision indisponible. Le mode harmonique fonctionne hors ligne.')}return}
+ }else{
+  v=renote(t);source='Renote · prédiction harmonique';
+  if(!v){stop();show(null,'Prédiction hors ligne disponible de 2020 à 2035.');return}
  }
- if(id===seq)historyAt(v[2]||events,t,!v[2]);
- if(id===seq)show(v[0],(typeof v[1]==='string'?v[1]:v[1]?'Montante':'Descendante')+' · '+source);
+ if(id!==seq)return;
+ historyAt(v[2]||events,t,!v[2]);
+ show(v[0],(typeof v[1]==='string'?v[1]:v[1]?'Montante':'Descendante')+' · '+source,v[3]);
 }
+$('mode').onchange=()=>{if(live)update(Date.now());else choose()};
 function choose(){stop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
 day.onchange=hour.onchange=choose;
 function selectDay(date){

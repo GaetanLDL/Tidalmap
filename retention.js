@@ -19,17 +19,20 @@ function poolLevels(points,t,h,rate,curved,override=null,hours=0){
  }
  // Traverse falling segments newest first. An earlier higher tide may have
  // supplied a basin that was never reached by the latest high tide.
+ // Lower sills have already been assigned by a more recent fall.
+ let first=1;
  for(let i=points.length-2;i>=0;i--){
   const [a,x]=points[i],[b,y]=points[i+1];
   if(a>t||x<=y||!Number.isFinite(x+y))continue;
   const peak=Math.round(600+100*x);
-  for(let s=1;s<peak&&s<=1200;s++){
-   if(!Number.isNaN(out[s]))continue;
+  for(let s=first;s<peak&&s<=1200;s++){
+
    const f=Math.min(1,Math.max(0,(600+100*x-s)/(100*(x-y))));
    const crossing=a+(b-a)*(curved?Math.acos(1-2*f)/Math.PI:f);
    const elapsed=Math.max(0,t-crossing)/3600000;
    out[s]=Math.max(sea,s-rate*elapsed)
   }
+  first=Math.max(first,peak);
  }
  return out
 }

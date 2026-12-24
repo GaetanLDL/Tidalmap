@@ -12,4 +12,5 @@ for path in sorted((root/'tiles').glob('*,*')):
     blocks[path.name]=images(path)
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
+html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
 (root/'index.html').write_text(html.replace('TILES',json.dumps(blocks)))

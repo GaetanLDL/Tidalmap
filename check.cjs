@@ -12,6 +12,7 @@ Object.assign(global,{
 });
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
+s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  assert.deepEqual([.2,1,1.99,2,3.8,4,8,50].map(resolution),[1,1,1,2,2,4,8,8]);
@@ -70,7 +71,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(span,1250);
  canvas.onpointerup(pt(1));canvas.onpointerup(pt(2));$('whole').click();
  assert.equal(span,5000);assert.equal(cx,2500);
- day.value='2026-12-24';hour.value='12:38';choose();
+ $('mode').value='old';day.value='2026-12-24';hour.value='12:38';choose();
  assert(Math.abs(level+4.06)<.001);
  $('nextDay').click();assert.equal(day.value,'2026-12-25');assert.equal(hour.value,'12:38:00');
  assert.equal($('fullDay').value,day.value);
@@ -89,7 +90,14 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   await new Promise(r=>setTimeout(r,150));stop();
   assert(selected>before);assert.equal((selected-before)%(step*1000),0)
  }
- await update(Date.UTC(2026,1,1));assert.equal(level,null);
+ $('mode').value='harmonic';
+ const t=instant('2026-12-24T09:30:00');await update(t);
+ assert(level!==null&&renote(t)[3]<-100);
+ const numeric=(renote(t+1000)[0]-renote(t-1000)[0])*180000;
+ assert(Math.abs(renote(t)[3]-numeric)<.002);
+ assert.equal(renote(Date.UTC(2040,1,1)),null);
+ for(const year of [2020,2025,2027,2035])assert(Number.isFinite(renote(Date.UTC(year,1,1))[0]));
+ $('mode').value='weather';await update(Date.UTC(2026,1,1));assert.equal(level,null);
  console.log('Zoom, pan, pinch, reset, tide, playback and offline fallback passed');
  process.exit()
 })()`)
