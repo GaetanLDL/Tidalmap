@@ -42,7 +42,7 @@ Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after buildi
 
 ## Publishing
 
-The project owner can run `./publish.sh` with an authenticated GitHub CLI to create the private GaetanLDL/renote-tides repository if needed and push main without force.
+The project owner can run `./publish.sh` with an authenticated GitHub CLI to create the private GaetanLDL/Tidalmap repository if needed and push main without force.
 
 ### Progressive basin filling
 

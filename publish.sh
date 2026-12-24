@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-repo=GaetanLDL/renote-tides
+repo=GaetanLDL/Tidalmap
 gh auth status --hostname github.com
 if ! gh repo view "$repo" >/dev/null 2>&1; then
     gh repo create "$repo" --private --description "Carte interactive des marées de Trégastel et de l’île Renote"
