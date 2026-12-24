@@ -1,9 +1,56 @@
 const panel=canvas.parentElement, pointers=new Map(), photos=new Map();
 let width=1200,height=1200, scale=1, preview=false, settle;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+// Estimate the pixel budget from measured render time. Resize in steps to
+// avoid reallocating the canvas on every frame or every small wheel movement.
+const targetFPS=()=>Number($('fps').value)||20;
+const period=()=>1000/targetFPS();
+let budget=760*760,averageCost=0,lastPaint=0,sampleStart=0,paintCount=0,measured=0,lastResize=0;
+function edgeLimit(w,h){
+ const cap=Number($('limit').value)||1440;
+ if(!$('auto').checked)return cap;
+ const aspect=Math.max(w,h)/Math.min(w,h);
+ // Each source cell is one metre. Allow oversampling for smooth panning.
+ const detail=Math.max(480,Math.ceil(span*aspect*1.25/32)*32);
+ const screen=Math.ceil(Math.max(w,h)*(globalThis.devicePixelRatio||1)/32)*32;
+ const limit=Math.min(cap,detail,Math.max(480,screen));
+ if(!preview&&!timer)return limit;
+ return Math.min(limit,Math.max(320,Math.round(Math.sqrt(budget*aspect)/32)*32))
+}
+function adapt(ms,now){
+ if(!preview&&!timer||!$('auto').checked||ms<=0)return;
+ const cost=ms/(width*height);
+ averageCost=averageCost?averageCost*.75+cost*.25:cost;
+ if(now-lastResize<320)return;
+ const ideal=period()*.75/averageCost;
+ if(ideal<budget*.84||ideal>budget*1.22){
+  budget=clamp(ideal,budget*.5,budget*1.45);
+  budget=clamp(budget,320*320,2048*2048);
+  lastResize=now
+ }
+}
+function report(start){
+ const now=performance.now();
+ if(!lastPaint||now-lastPaint>800||(!preview&&!timer)){
+  sampleStart=now;paintCount=0;measured=0
+ }else if(++paintCount && now-sampleStart>=500){
+  measured=1000*paintCount/(now-sampleStart);sampleStart=now;paintCount=0
+ }
+ lastPaint=now;
+ adapt(now-start,now);
+ const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
+ $('stats').textContent=width+' × '+height+' px'+(rate?' · '+rate:'');
+}
+function settings(){
+ $('goal').textContent=targetFPS()+' FPS';
+ $('cap').textContent=($('auto').checked?'Maximum':'Résolution fixe')+' · '+$('limit').value+' px';
+ measured=0;lastPaint=0;lastResize=0;draw()
+}
+for(const id of ['auto','limit','fps'])$(id).oninput=settings;
+settings();
 function resize(){
- const w=canvas.clientWidth,h=canvas.clientHeight;
- const factor=(preview?600:1440)/Math.max(w,h);
+ const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+ const factor=edgeLimit(w,h)/Math.max(w,h);
  const W=Math.round(w*factor),H=Math.round(h*factor);
  if(W!==width||H!==height){
   canvas.width=width=W;canvas.height=height=H;

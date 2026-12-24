@@ -13,6 +13,16 @@ Object.assign(global,{
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
+ $('auto').checked=true;$('limit').value=1440;$('fps').value=20;
+ assert.equal(period(),50);
+ assert.equal(edgeLimit(1920,1080),1440);
+ span=150;assert.equal(edgeLimit(1920,1080),480);
+ span=5000;preview=true;
+ let beforeZoom=edgeLimit(1440,1440);
+ adapt(120,500);assert(edgeLimit(1440,1440)<beforeZoom);
+ averageCost=0;adapt(4,1000);assert(edgeLimit(1440,1440)>beforeZoom*.75);
+ preview=false;assert.equal(edgeLimit(1440,1440),1440);
+ $('auto').checked=false;$('limit').value=640;assert.equal(edgeLimit(1920,1080),640);
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));

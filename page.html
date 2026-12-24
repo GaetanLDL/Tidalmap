@@ -13,8 +13,13 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 #status{padding:7px}#legend{pointer-events:none}
 #legend,#status{font-size:clamp(10px,1vw,14px)}
 @media(max-width:600px){nav button{padding:7px}#legend{bottom:48px}#credit:not(:empty){bottom:85px}}
+#stats{position:absolute;left:12px;top:12px;background:#082732dc;padding:6px 9px;border-radius:6px;pointer-events:none;color:#b9efe4;font-size:12px;font-variant-numeric:tabular-nums}
+#quality{margin:12px 0;padding:9px 12px;border:1px solid #33515b;border-radius:10px}
+#quality label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#quality output{color:#94dbd1}
+@media(max-width:1050px){#stats{top:55px;left:10px}}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"></div><div id="credit"></div></article>
+<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"></div><div id="credit"></div></article>
 <aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
 <section><button id="whole">Dalle entière</button><button id="island">Île Renote</button><button id="around">Alentours</button><button id="minus">−</button><button id="plus">+</button></section>
 <h2 id="height">—</h2><p id="note"></p>
@@ -24,7 +29,14 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 <section style="align-items:center"><label for="step">Pas par image</label><select id="step" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">1 seconde</option><option value="10">10 secondes</option><option value="60">1 minute</option></select></section>
 <input id="clock" aria-label="Seconde de la journée" type="range" min="0" max="86399">
 <section><small>00 h</small><small style="text-align:center">12 h</small><small style="text-align:right">24 h</small></section>
-<hr><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
+<details id="quality"><summary>Fluidité et résolution</summary>
+<label>Résolution adaptative<input id="auto" type="checkbox" checked></label>
+<label for="fps">Cadence cible <output id="goal"></output></label>
+<input id="fps" type="range" min="10" max="60" step="5" value="20">
+<label for="limit">Grand côté <output id="cap"></output></label>
+<input id="limit" type="range" min="320" max="2048" step="32" value="1440">
+En mode automatique, le zoom et le temps de rendu déterminent la résolution. En pause, la carte retrouve les détails utiles. À pas constant, une cadence plus élevée accélère la lecture.
+</details><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
 <p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. F ouvre le plein écran. Les photos IGN des alentours sont fixes. Le gris indique les données manquantes.</p>
 <label><input id="spread" type="checkbox" checked> Remplissage progressif des bassins</label>
@@ -56,7 +68,7 @@ let cx=2500,cy=2500,span=5000,level=null,ready=false,seq=0,live=true,timer,frame
 const terrain=[[0,133,109,91],[6,157,126,97],[126,214,184,139],[202,248,226,180],[236,196,154,122],[248,128,151,108],[252,61,99,79],[255,45,80,68]],sea=[[0,190,243,224],[10,87,206,191],[30,30,156,160],[70,15,113,144],[140,10,77,114],[300,7,44,74],[600,5,35,60]];
 function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i-1],b=stops[i];for(let j=a[0];j<=b[0];j++)out[j]=a.slice(1).map((x,k)=>x+(b[k+1]-x)*(j-a[0])/(b[0]-a[0]))}return out}
 const land=palette(terrain),water=palette(sea);
-function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render)}
+function draw(){if(frame==null)frame=requestAnimationFrame(()=>{frame=null;render()})}
 $('spread').onchange=draw;
 function coverage(stage,r,lag){
  const advance=stage-r-lag*.04;
@@ -68,6 +80,7 @@ function coverage(stage,r,lag){
 /*POOLS*/
 function render(){
  if(!ready)return;
+ const startPaint=performance.now();
  resize();
  const left=cx-width*scale/2,top=cy-height*scale/2;
  $('status').textContent=(live||timer||!$('note').textContent.startsWith('Mode manuel')?hour.value+' · ':'')+$('height').textContent;
@@ -126,6 +139,7 @@ function render(){
  a[p++]=c[0]*l;a[p++]=c[1]*l;a[p++]=c[2]*l;a[p++]=255;
  }}
  ctx.putImageData(img,0,0);surroundings(left,top);
+ report(startPaint);
  $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m';
 }
 /*NAV*/
@@ -146,7 +160,7 @@ async function marine(t){
  return [v[i]+(v[i+1]-v[i])*(t%3600000)/3600000+.45,v[i+1]>v[i],d.time.map((x,j)=>[x*1000,v[j]===null?NaN:v[j]+.45])]
 }
 let selected;
-function stop(){clearTimeout(timer);timer=null;$('quick').textContent='▶';$('play').textContent='▶ Animer';live=false;$('now').classList.remove('on')}
+function stop(){if(timer)draw();clearTimeout(timer);timer=null;$('quick').textContent='▶';$('play').textContent='▶ Animer';live=false;$('now').classList.remove('on')}
 async function update(t){
  const id=++seq;selected=t;
  if(!Number.isFinite(t)){stop();show(null,'Date ou heure invalide à Paris.');return}
@@ -174,8 +188,8 @@ manual.oninput=()=>{stop();seq++;
 $('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';const tick=async()=>{
  const token=timer,start=performance.now();
  await update(selected+1000*Number($('step').value));
- if(timer===token)timer=setTimeout(tick,Math.max(0,50-(performance.now()-start)))
- };timer=setTimeout(tick,50)};
+ if(timer===token)timer=setTimeout(tick,Math.max(0,period()-(performance.now()-start)))
+ };timer=setTimeout(tick,period())};
 $('now').onclick=()=>{stop();live=true;$('now').classList.add('on');update(Date.now())};
 setInterval(()=>{if(live)update(Date.now())},1000);
 $('now').click();

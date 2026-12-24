@@ -53,3 +53,9 @@ The default rendering uses a separate water.png per block. A second traversal ac
 Retention defaults to on with a 5 cm minimum and zero drainage. The water mask stores the escape threshold correction and basin depth at centimetre precision. A high tide must exceed the escape threshold. After filling, the pool remains at its outlet when the sea recedes. A subsequent lower high tide leaves that water in place. The history starts at the first available prediction (local table or previous UTC day for the marine model). A manual peak can represent earlier filling. Missing terrain may create artificial barriers.
 
 Positive drainage is a uniform loss in cm/h from the last descending threshold crossing. Manual mode carries the highest known level forward and assumes no elapsed time unless a peak and duration are supplied. This is a simplified retention model.
+
+### Frame rate and resolution
+
+Expand **Fluidité et résolution**. Adaptive rendering is enabled by default with a target of 20 FPS and a 1,440 px long-edge cap. During playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
+
+The map displays internal render dimensions and measured redraw FPS during continuous movement. FPS is a target, not a guarantee. A higher playback target advances more simulated time each second at the same tide step. Live clock synchronization remains once per second.
