@@ -5,9 +5,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 // avoid reallocating the canvas on every frame or every small wheel movement.
 const targetFPS=()=>Number($('fps').value)||20;
 const period=()=>1000/targetFPS();
-let budget=760*760,averageCost=0,lastPaint=0,sampleStart=0,paintCount=0,measured=0,lastResize=0;
+let panBudget=600*600,panCost=0,panResize=0;
+let budget=1152*1152,averageCost=0,lastPaint=0,sampleStart=0,paintCount=0,measured=0,lastResize=0;
 function edgeLimit(w,h){
- const cap=Number($('limit').value)||1440;
+ const cap=Number($('limit').value)||1920;
  if(!$('auto').checked)return cap;
  const aspect=Math.max(w,h)/Math.min(w,h);
  // Each source cell is one metre. Allow oversampling for smooth panning.
@@ -15,11 +16,16 @@ function edgeLimit(w,h){
  const screen=Math.ceil(Math.max(w,h)*(globalThis.devicePixelRatio||1)/32)*32;
  const limit=Math.min(cap,detail,Math.max(480,screen));
  if(!preview&&!timer)return limit;
- return Math.min(limit,Math.max(320,Math.round(Math.sqrt(budget*aspect)/32)*32))
+ return Math.min(limit,Math.max(320,Math.round(Math.sqrt((preview?panBudget:budget)*aspect)/32)*32))
 }
 function adapt(ms,now){
  if(!preview&&!timer||!$('auto').checked||ms<=0)return;
  const cost=ms/(width*height);
+ if(preview){
+  panCost=panCost?panCost*.75+cost*.25:cost;
+  if(now-panResize>320){panBudget=clamp(period()*.75/panCost,320*320,2048*2048);panResize=now}
+  return
+ }
  averageCost=averageCost?averageCost*.75+cost*.25:cost;
  if(now-lastResize<320)return;
  const ideal=period()*.75/averageCost;
@@ -29,7 +35,7 @@ function adapt(ms,now){
   lastResize=now
  }
 }
-function report(start){
+function report(start,initial=false){
  const now=performance.now();
  if(!lastPaint||now-lastPaint>800||(!preview&&!timer)){
   sampleStart=now;paintCount=0;measured=0
@@ -37,7 +43,7 @@ function report(start){
   measured=1000*paintCount/(now-sampleStart);sampleStart=now;paintCount=0
  }
  lastPaint=now;
- adapt(now-start,now);
+ if(!initial)adapt(now-start,now);
  const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
  $('stats').textContent=width+' × '+height+' px'+(rate?' · '+rate:'');
 }

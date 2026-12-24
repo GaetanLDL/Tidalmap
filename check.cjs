@@ -19,9 +19,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  span=150;assert.equal(edgeLimit(1920,1080),480);
  span=5000;preview=true;
  let beforeZoom=edgeLimit(1440,1440);
- adapt(120,500);assert(edgeLimit(1440,1440)<beforeZoom);
- averageCost=0;adapt(4,1000);assert(edgeLimit(1440,1440)>beforeZoom*.75);
- preview=false;assert.equal(edgeLimit(1440,1440),1440);
+ width=height=beforeZoom;const originalBudget=budget;adapt(120,500);assert.equal(budget,originalBudget);assert(edgeLimit(1440,1440)<beforeZoom);
+ panCost=0;adapt(4,1000);assert(edgeLimit(1440,1440)>beforeZoom*.75);
+ width=height=1200;preview=false;assert.equal(edgeLimit(1440,1440),1440);
  $('auto').checked=false;$('limit').value=640;assert.equal(edgeLimit(1920,1080),640);
  assert.equal(tideCoefficient(instant('2026-12-24T12:37:59')),91);
  assert.equal(tideCoefficient(instant('2026-12-24T12:38:00')),95);

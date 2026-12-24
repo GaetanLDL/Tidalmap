@@ -57,6 +57,6 @@ Positive drainage is a uniform loss in cm/h from the last descending threshold c
 
 ### Frame rate and resolution
 
-Expand **Fluidité et résolution**. Adaptive rendering is enabled by default with a target of 20 FPS and a 1,440 px long-edge cap. During playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
+Expand **Fluidité et résolution**. Adaptive rendering is enabled by default with a target of 20 FPS and a 1,920 px long-edge cap. During playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. Playback caches terrain samples by view and tide band, and uses a separate pixel budget for movement. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
 
 The map displays internal render dimensions and measured redraw FPS during continuous movement. FPS is a target, not a guarantee. A higher playback target advances more simulated time each second at the same tide step. Live clock synchronization remains once per second.

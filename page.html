@@ -79,7 +79,7 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 <label for="fps">Cadence cible <output id="goal"></output></label>
 <input id="fps" type="range" min="10" max="60" step="5" value="20">
 <label for="limit">Grand côté <output id="cap"></output></label>
-<input id="limit" type="range" min="320" max="2048" step="32" value="1440">
+<input id="limit" type="range" min="320" max="2048" step="32" value="1920">
 En mode automatique, le zoom et le temps de rendu déterminent la résolution. En pause, la carte retrouve les détails utiles. À pas constant, une cadence plus élevée accélère la lecture.
 </details><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
@@ -142,6 +142,11 @@ function coverage(stage,r,lag){
  return t*t*(3-2*t)
 }
 /*POOLS*/
+// Cache the samples of the current view. Dry land needs no repaint until
+// the view, the active height band or the retention settings change.
+let viewKey='',samples,addresses,basins,count=0,pixels;
+const wetColors=new Uint32Array(65536);
+
 function render(){
  if(!ready)return;
  const startPaint=performance.now();
@@ -153,22 +158,60 @@ function render(){
  const mix=level===null?0:level*20+120-k;
  const progressive=$('spread').checked,stage=k+mix;
  const retained=pools(),minimum=Math.max(1,+$('minimum').value);
- const cols=new Int32Array(width);
- for(let i=0;i<width;i++)cols[i]=Math.floor(left+(i+.5)*scale);
- for(let j=0;j<height;j++){
- const y=Math.floor(top+(j+.5)*scale),by=Math.floor(y/5000),localY=y-by*5000;
- const row=Math.floor(localY/1000)*5,off=localY%1000*1000;
- let last=-99,block;
- for(let i=0;i<width;i++){
- const raw=cols[i],bx=Math.floor(raw/5000),x=raw-bx*5000;
- if(bx!==last){last=bx;block=grid.get(bx+','+by)}
- if(!block){a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
- const tile=block[row+Math.floor(x/1000)],q=(off+x%1000)*4,r=tile[q],g=tile[q+1],l0=tile[q+2]/128;
- let l=l0;
- if(r===255){a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
- let c=land[g];
+ const band=Math.floor(k/8);
+ const key=[width,height,cx,cy,span,band,!!retained,minimum].join('/');
+ const fresh=key!==viewKey;
+ if(fresh){
+  viewKey=key;
+  const total=width*height;
+  if(!samples||samples.length<total){
+   samples=new Uint32Array(total);addresses=new Uint32Array(total);basins=new Uint16Array(total)
+  }
+  pixels=new Uint32Array(a.buffer);count=0;
+  const cols=new Int32Array(width);
+  for(let i=0;i<width;i++)cols[i]=Math.floor(left+(i+.5)*scale);
+  for(let j=0;j<height;j++){
+  const y=Math.floor(top+(j+.5)*scale),by=Math.floor(y/5000),localY=y-by*5000;
+  const row=Math.floor(localY/1000)*5,off=localY%1000*1000;
+  let last=-99,block;
+  for(let i=0;i<width;i++){
+  const raw=cols[i],bx=Math.floor(raw/5000),x=raw-bx*5000;
+  if(bx!==last){last=bx;block=grid.get(bx+','+by)}
+  if(!block){a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
+  const tile=block[row+Math.floor(x/1000)],q=(off+x%1000)*4,r=tile[q],g=tile[q+1],l0=tile[q+2]/128;
+  let l=l0;
+  if(r===255){a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
+  let c=land[g];
+  const code=tile.pool[q>>2];
+  if(level!==null && r<=240 && (r<=(band+1)*8 || (retained && (code>>3)>=minimum))){
+   samples[count]=r|(g<<8)|(tile[q+2]<<16)|(tile[q+3]<<24);
+   addresses[count]=p>>2;basins[count++]=code;p+=4;continue
+  }
+  a[p++]=c[0]*l;a[p++]=c[1]*l;a[p++]=c[2]*l;a[p++]=255;
+  }}
+ }
+ // Fully submerged samples with identical depth and relief share a colour.
+ wetColors.fill(0);
+ for(let idx=0;idx<count;idx++){
+ const sample=samples[idx],r=sample&255,g=(sample>>>8)&255,shade=(sample>>>16)&255,lag=sample>>>24;
+ const l=shade/128,c=land[g],address=addresses[idx];
+ p=address*4;
+ const full=r===0||(!progressive?r<=k:stage>=r+lag*.04+2);
+ if(full && (!retained||!basins[idx]||r===0)){
+  const id=(sample>>>8)&65535;
+  let color=wetColors[id];
+  if(!color){
+   const depth=Math.max(0,stage+6-g+(g<6?(6-g)*40:0)),n=Math.floor(depth);
+   const from=water[n],to=water[n+1],wl=.55+.45*l;
+   const frac=progressive&&r>0?depth-n:mix,t=frac*wl,f=(1-frac)*wl;
+   a[p]=from[0]*f+to[0]*t;a[p+1]=from[1]*f+to[1]*t;
+   a[p+2]=from[2]*f+to[2]*t;a[p+3]=255;
+   wetColors[id]=pixels[address]
+  }else pixels[address]=color;
+  continue
+ }
  if(retained&&r>0&&r<=240){
-   const code=tile.pool[q>>2],depth=code>>3;
+   const code=basins[idx],depth=code>>3;
    if(depth>=minimum){
     const sill=r*5-(code&7),remaining=depth+retained[sill]-sill;
     if(remaining>=minimum){
@@ -180,7 +223,7 @@ function render(){
    }
  }
  if(progressive && r>0 && r<=240 && r<=k+1 && level!==null){
-   const amount=coverage(stage,r,tile[q+3]);
+   const amount=coverage(stage,r,lag);
    if(amount>0){
     // Fade in shallow water first, then deepen it as the front passes.
     const d=Math.max(0,stage+6-g+(g<6?(6-g)*40:0))*amount;
@@ -201,9 +244,9 @@ function render(){
    c=water[0];l=wl
  }
  a[p++]=c[0]*l;a[p++]=c[1]*l;a[p++]=c[2]*l;a[p++]=255;
- }}
+ }
  ctx.putImageData(img,0,0);surroundings(left,top);
- report(startPaint);
+ report(startPaint,fresh&&!preview);
  $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m';
 }
 /*NAV*/
