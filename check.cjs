@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm');
 const nodes={};
 const node=id=>nodes[id]??={
- classList:{add(){},remove(){}},style:{},click(){this.onclick()},
+ parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){}},style:{},click(){this.onclick()},
  getBoundingClientRect:()=>({width:1000,height:1000,left:0,top:0}),
  setPointerCapture(){},getContext:()=>({createImageData(){return {}}})
 };
@@ -47,6 +47,10 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(span,5000);assert.equal(cx,2500);
  day.value='2026-12-24';hour.value='12:38';choose();
  assert(Math.abs(level+4.06)<.001);
+ $('scrub').value=86399;$('scrub').oninput();
+ assert.equal(hour.value,'23:59:59');assert.equal(day.value,'2026-12-24');
+ $('scrub').value=0;$('scrub').oninput();assert.equal(hour.value,'00:00:00');
+ hour.value='12:38';choose();assert.equal(+$('scrub').value,45480);
  manual.value=-4.5;manual.oninput();assert(Math.abs(previous-4.18)<.001);
  manual.value=5;manual.oninput();manual.value=-5;manual.oninput();assert.equal(previous,5);
  choose();assert.equal(manualMode,false);

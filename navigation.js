@@ -100,8 +100,24 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  pointers.delete(e.pointerId);if(!pointers.size)canvas.style.cursor='grab'
 };
+const timeline=$('timeline');
+let hideTimeline;
+function revealTimeline(){
+ if(!document.fullscreenElement&&!panel.classList.contains('expanded'))return;
+ timeline.classList.add('visible');
+ clearTimeout(hideTimeline);
+ hideTimeline=setTimeout(()=>timeline.classList.remove('visible'),2600)
+}
+panel.addEventListener('pointermove',revealTimeline);
+panel.addEventListener('pointerdown',revealTimeline);
+timeline.onpointerdown=e=>{e.stopPropagation();clearTimeout(hideTimeline)};
+timeline.onpointerup=timeline.onpointercancel=revealTimeline;
+timeline.onkeydown=e=>{
+ if(e.key==='f'||e.key==='Escape')$('scrub').blur()
+};
 function screenState(){
  const full=!!document.fullscreenElement||panel.classList.contains('expanded');
+ if(full)revealTimeline();else timeline.classList.remove('visible');
  $('screen').textContent=full?'↙ Quitter':'⛶ Plein écran';draw()
 }
 $('screen').onclick=async()=>{
@@ -114,7 +130,7 @@ document.addEventListener('fullscreenchange',screenState);
 new ResizeObserver(draw).observe(panel);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){panel.classList.remove('expanded');screenState()}
- if(['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(['INPUT','SELECT'].includes(e.target.tagName)&&!(e.target===$('scrub')&&e.key==='f'))return;
  const n=span*.1,actions={ArrowLeft:()=>cx-=n,ArrowRight:()=>cx+=n,ArrowDown:()=>cy+=n,ArrowUp:()=>cy-=n,
  '+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),Home:()=>$('whole').click(),f:()=>$('screen').click()};
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();move()}
