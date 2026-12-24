@@ -10,9 +10,17 @@ Object.assign(global,{
  ResizeObserver:class{observe(){}},cancelAnimationFrame(){},requestAnimationFrame(){},
  fetch:async()=>{throw Error('offline')},assert:require('node:assert/strict')
 });
-let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8'));
+let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
+ const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
+ const depths=poolLevels(cycle,6*hr,-4,0,true);
+ assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));
+ assert.equal(poolLevels(cycle,18*hr,-4,0,true)[900],900);
+ assert.equal(poolLevels(cycle,6*hr,-4,2,true)[600],594);
+ assert.equal(poolLevels(cycle,6*hr,-4,2,true,4,5)[600],590);
+ assert(Number.isNaN(poolLevels(cycle,6*hr,-4,0,true,-2)[480]));
+ assert.equal(poolLevels(cycle,3*hr,0,0,true)[480],600);
  assert.equal(coverage(86,86,0),0);assert.equal(coverage(87,86,0),.5);assert.equal(coverage(87,86,25),0);assert.equal(coverage(89,86,25),1);
  zoom(.5,[.25,0]);assert.equal(cx+.25*span,3750);
  const pt=(pointerId,clientX)=>({pointerId,clientX,clientY:500,button:0});
@@ -24,6 +32,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(span,5000);assert.equal(cx,2500);
  day.value='2026-12-24';hour.value='12:38';choose();
  assert(Math.abs(level+4.06)<.001);
+ manual.value=-4.5;manual.oninput();assert(Math.abs(previous-4.18)<.001);
+ manual.value=5;manual.oninput();manual.value=-5;manual.oninput();assert.equal(previous,5);
+ choose();assert.equal(manualMode,false);
  for(const step of [1,10,60]){
   $('step').value=step;let before=selected;$('play').click();
   await new Promise(r=>setTimeout(r,150));stop();

@@ -46,4 +46,10 @@ The project owner can run `./publish.sh` with an authenticated GitHub CLI to cre
 
 ### Progressive basin filling
 
-The default rendering uses a separate front.png per block. A second traversal across the connected grid assigns an illustrative cost of 0.25 mm of equivalent tide rise per metre traveled beyond a sill, capped at 51 cm. Water fades in over another 10 cm. Falling water reverses that effect. Missing terrain can hide channels and change the route. Disable “Remplissage progressif des bassins” to compare the static thresholds. The visual timing is not a hydraulic prediction.
+The default rendering uses a separate water.png per block. A second traversal across the connected grid assigns an illustrative cost of 0.25 mm of equivalent tide rise per metre traveled beyond a sill, capped at 51 cm. Water fades in over another 10 cm. Falling water reverses that effect. Missing terrain can hide channels and change the route. Disable “Remplissage progressif des bassins” to compare the static thresholds. The visual timing is not a hydraulic prediction.
+
+### Retained water
+
+Retention defaults to on with a 5 cm minimum and zero drainage. The water mask stores the escape threshold correction and basin depth at centimetre precision. A high tide must exceed the escape threshold. After filling, the pool remains at its outlet when the sea recedes. A subsequent lower high tide leaves that water in place. The history starts at the first available prediction (local table or previous UTC day for the marine model). A manual peak can represent earlier filling. Missing terrain may create artificial barriers.
+
+Positive drainage is a uniform loss in cm/h from the last descending threshold crossing. Manual mode carries the highest known level forward and assumes no elapsed time unless a peak and duration are supplied. This is a simplified retention model.

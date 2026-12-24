@@ -54,17 +54,25 @@ for bx,by in sorted(blocks):
         dest=dest/f'{bx},{by}'
     dest.mkdir(exist_ok=True,parents=True)
     ox,oy=bx*5000-xmin,by*5000-ymin
-    Image.fromarray(lag[oy:oy+5000,ox:ox+5000]).save(dest/'front.png',compress_level=2)
+    mask=np.zeros((5000,5000,3),'uint8')
     for j in range(5):
         for i in range(5):
             x=5000*bx+1000*i-xmin
             y=5000*by+1000*j-ymin
             s=np.s_[y:y+1000,x:x+1000]
             a=z[s]
+            # Keep true centimetre differences so rounding to 5 cm creates no false pools.
+            spill=r[s]
+            depth=np.where((spill<=1200)&(spill>0),spill-600-np.rint(a*100),0)
+            depth=np.clip(np.nan_to_num(depth),0,8191).astype('uint16')
+            packed=np.where(depth>0,depth*8+(-spill)%5,0).astype('uint16')
+            mask[j*1000:(j+1)*1000,i*1000:(i+1)*1000]=np.stack(
+                [lag[s],packed>>8,packed&255],axis=2)
             dy,dx=np.gradient(a)
             shade=np.nan_to_num((1+dx*.75+dy*.9)/np.sqrt(1+dx*dx+dy*dy),nan=1).clip(.38,1.42)
             # Red = flood threshold, green = height, blue = relief
             data=np.stack([np.ceil(r[s]/5),np.interp(a,[-20,-6,6,18,60],[0,6,246,252,255]),shade*128],axis=2)
             data[np.isnan(a)]=[255,0,0]
             Image.fromarray(data.round().astype('uint8')).save(dest/f'{j}{i}.png',compress_level=2)
+    Image.fromarray(mask).save(dest/'water.png',compress_level=2)
     print(dest,flush=True)
