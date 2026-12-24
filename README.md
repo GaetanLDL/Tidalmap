@@ -1,0 +1,45 @@
+# Renote Tides
+
+Interactive tide map for Île Renote, Trégastel, France. The interface is in French.
+
+Run `python3 make.py` and open `index.html` in a browser. The repository includes all 25 encoded terrain grids for Litto3D block 0220_6880. The portable HTML embeds these grids and works offline.
+
+- Drag to pan, pinch or scroll to zoom around the pointer. Double-click zooms in, Shift + double-click zooms out.
+- Press F to toggle fullscreen, Escape to leave, Home to reset. Arrow keys move the map. The map toolbar includes playback, zoom and reset.
+- **Alentours** displays up to eight neighboring 5 km blocks. Where no terrain is installed, the browser requests static orthophotos directly from IGN Géoplateforme via WMS in Lambert-93. These photographs do not change with tide. Dark blue-gray margins mean no imagery is available. Gray inside a terrain block means missing elevation data.
+- **Maintenant** uses Paris time, with one-second updates. The animation can advance by 1, 10 or 60 simulated seconds per frame.
+
+## Adding terrain
+
+Download adjacent [Shom / IGN Litto3D Bretagne](https://diffusion.shom.fr/donnees/altimetrie-littorale/litto-3d/litto3d-bretagne-2018-2021.html) archives where available. Expected grid identifiers from north to south are shown below.
+
+| West | Center | East |
+|---|---|---|
+| 0215_6885 | 0220_6885 | 0225_6885 |
+| 0215_6880 | 0220_6880 | 0225_6880 |
+| 0215_6875 | 0220_6875 | 0225_6875 |
+
+Extract the MNT1m ASCII grids for the center and all available neighbors into a directory. With Python 3, NumPy, Pillow and a C compiler on Linux, run
+
+```sh
+python3 build.py /path/to/extracted/grids
+python3 make.py
+```
+
+Include all source grids together so the flood calculation crosses boundaries. The script writes blocks into tiles/, with signed east,south offsets for neighbors. A full nine-block build needs several GB of RAM. Only load trusted local data. The raw archives are excluded from Git.
+
+## Model and sources
+
+Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. The display blends 5 cm thresholds. One water level is applied across the map. No currents, wave run-up or water retention are modeled. Do not use for navigation, crossing times or flood safety.
+
+Offline predictions cover 23 December 2026 05:25 through 29 December 2026 22:41 Paris time. Local extrema from [Ploumanac’h](https://camonte.fr/ploumanac-h) are cosine-interpolated and reduced by 5.05 m to IGN69. Tide data provided by [api-maree.fr](https://api-maree.fr/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculated from Ifremer / PREVIMER harmonic components (CC BY) and calibrated using REFMAR observations (Shom and partners, Licence Ouverte 2.0, July 2026).
+
+Other dates use [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) where available (CC BY). The hourly sea level model uses an approximate +0.45 m offset to local IGN69. These are interpolated estimates, not measured water levels. Without data the map shows terrain only until a manual level is selected.
+
+## Verification
+
+Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after building for a Firefox screenshot in view.png. Set FIREFOX to override the executable.
+
+## Publishing
+
+The project owner can run `./publish.sh` with an authenticated GitHub CLI to create the private GaetanLDL/renote-tides repository if needed and push main without force.

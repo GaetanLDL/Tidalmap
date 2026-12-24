@@ -1,0 +1,8 @@
+*.so
+*.7z
+*.asc
+__pycache__/
+index.html
+view.png
+small.jpg
+log

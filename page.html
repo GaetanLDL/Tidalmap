@@ -1,0 +1,135 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trégastel • Marées</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}main{display:grid;grid-template-columns:min(94vh,64vw) minmax(330px,420px);gap:24px;justify-content:center;padding:3vh 16px}article{position:relative;align-self:start}canvas{display:block;width:100%;aspect-ratio:1;border-radius:16px;touch-action:none;cursor:grab}aside{padding:10px 6px}h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;letter-spacing:-1px;margin:14px 0 0}p{font-size:14px;color:#c1d7dc}button,input{font:inherit;color:inherit;background:#173f4c;border:none;border-radius:9px;padding:9px;min-width:0;color-scheme:dark;cursor:pointer}button:hover,button.on{color:#062932;background:#8ee4cf}section{display:flex;gap:6px;margin:9px 0}section>*{flex:auto}input[type=range]{width:100%;accent-color:#88e6cf;padding:0;margin:6px 0}label{font-size:13px;color:#b5cfd4}details{font-size:13px}summary{cursor:pointer}hr{border:none;border-top:1px solid #33515b;margin:18px 0}#note{min-height:44px;margin:0 0 10px}#legend{position:absolute;bottom:12px;left:12px;padding:7px 12px;background:#082732eb;border-radius:6px;font-size:13px}#progress{position:absolute;top:15px;left:15px;background:#082732;border-radius:7px}
+@media(max-width:900px){main{display:block;padding:10px}article{max-width:70vh;margin:auto}aside{max-width:640px;margin:auto}h1{font-size:24px}h2{font-size:28px}}
+
+article{overflow:hidden;aspect-ratio:1;background:#082732;border-radius:16px}
+canvas{height:100%;aspect-ratio:auto}
+article:fullscreen,article.expanded{position:fixed;inset:0;max-width:none;width:100vw;height:100dvh;border-radius:0;z-index:20;aspect-ratio:auto}
+nav{display:flex;position:absolute;right:10px;top:10px;gap:4px;flex-wrap:wrap;justify-content:end}
+nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1px solid #ffffff44;font-size:14px}
+#status,#credit{position:absolute;right:10px;bottom:10px;border-radius:8px;pointer-events:none}
+#credit:not(:empty){bottom:55px;padding:5px}
+#status{padding:7px}#legend{pointer-events:none}
+#legend,#status{font-size:clamp(10px,1vw,14px)}
+@media(max-width:600px){nav button{padding:7px}#legend{bottom:48px}#credit:not(:empty){bottom:85px}}
+</style>
+<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"></div><div id="credit"></div></article>
+<aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
+<section><button id="whole">Dalle entière</button><button id="island">Île Renote</button><button id="around">Alentours</button><button id="minus">−</button><button id="plus">+</button></section>
+<h2 id="height">—</h2><p id="note"></p>
+<label for="day">Date et heure de Paris</label>
+<section><input type="date" id="day"><input type="time" step="1" id="hour"></section>
+<section><button id="now">Maintenant</button><button id="play">▶ Animer</button></section>
+<section style="align-items:center"><label for="step">Pas par image</label><select id="step" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">1 seconde</option><option value="10">10 secondes</option><option value="60">1 minute</option></select></section>
+<input id="clock" aria-label="Seconde de la journée" type="range" min="0" max="86399">
+<section><small>00 h</small><small style="text-align:center">12 h</small><small style="text-align:right">24 h</small></section>
+<hr><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
+<input id="manual" type="range" min="-6" max="6" step=".01">
+<p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. F ouvre le plein écran. Les photos IGN des alentours sont fixes. Le gris indique les données manquantes.</p>
+<details><summary>Sources et limites</summary>
+Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Simulation statique des zones connectées à la mer, avec fondu entre les seuils de 5 cm. Sans houle ni rétention. Hors navigation.<br>
+Du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
+Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
+Autres dates selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé de +0,45 m d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
+</aside></main>
+<script>
+const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
+const tables=['0525:880 1146:144 1754:887','0010:142 0616:923 1238:99 1845:916','0100:115 0705:949 1328:73 1934:927','0149:105 0753:955 1416:69 2022:919','0236:114 0839:942 1504:87 2108:894','0323:140 0925:913 1551:122 2154:859','0410:178 1011:872 1639:169 2241:818'];
+const events=tables.flatMap((s,i)=>s.split(' ').map(v=>[Date.UTC(2026,11,23+i,+v.slice(0,2)-1,+v.slice(2,4)),+v.slice(5)/100-5.05]));
+const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function paris(t){return fmt.format(t).replace(',','').replace(' ','T')}
+function instant(s){if(s.length===16)s+=':00';let u=Date.parse(s+'Z');return [2,1].map(n=>u-n*3600000).find(t=>paris(t)===s)}
+function local(t){for(let i=1;i<events.length;i++){let [a,x]=events[i-1],[b,y]=events[i];if(t===a||t===b){let v=t===a?x:y;return [v,v>0?'Pleine mer':'Basse mer']}if(a<t&&t<b)return [x+(y-x)*(1-Math.cos(Math.PI*(t-a)/(b-a)))/2,y>x]}}
+let cx=2500,cy=2500,span=5000,level=null,ready=false,seq=0,live=true,timer,frame;
+const terrain=[[0,133,109,91],[6,157,126,97],[126,214,184,139],[202,248,226,180],[236,196,154,122],[248,128,151,108],[252,61,99,79],[255,45,80,68]],sea=[[0,190,243,224],[10,87,206,191],[30,30,156,160],[70,15,113,144],[140,10,77,114],[300,7,44,74],[600,5,35,60]];
+function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i-1],b=stops[i];for(let j=a[0];j<=b[0];j++)out[j]=a.slice(1).map((x,k)=>x+(b[k+1]-x)*(j-a[0])/(b[0]-a[0]))}return out}
+const land=palette(terrain),water=palette(sea);
+function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render)}
+function render(){
+ if(!ready)return;
+ resize();
+ const left=cx-width*scale/2,top=cy-height*scale/2;
+ $('status').textContent=(live||timer||!$('note').textContent.startsWith('Mode manuel')?hour.value+' · ':'')+$('height').textContent;
+ $('quick').textContent=timer?'Ⅱ':'▶';
+ let k=level===null?-1:Math.floor(level*20+120),a=img.data,p=0;
+ const mix=level===null?0:level*20+120-k;
+ const cols=new Int32Array(width);
+ for(let i=0;i<width;i++)cols[i]=Math.floor(left+(i+.5)*scale);
+ for(let j=0;j<height;j++){
+ const y=Math.floor(top+(j+.5)*scale),by=Math.floor(y/5000),localY=y-by*5000;
+ const row=Math.floor(localY/1000)*5,off=localY%1000*1000;
+ let last=-99,block;
+ for(let i=0;i<width;i++){
+ const raw=cols[i],bx=Math.floor(raw/5000),x=raw-bx*5000;
+ if(bx!==last){last=bx;block=grid.get(bx+','+by)}
+ if(!block){a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
+ const tile=block[row+Math.floor(x/1000)],q=(off+x%1000)*4,r=tile[q],g=tile[q+1],l0=tile[q+2]/128;
+ let l=l0;
+ if(r===255){a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
+ let c=land[g];
+ if(r<=k+1 && r<=240 && level!==null){
+   const depth=k+6-g+(g<6?(6-g)*40:0), wl=.55+.45*l;
+   if(r===k+1||depth>=0){
+    const from=r===k+1?c:water[depth],to=water[Math.max(0,depth+1)];
+    const f=(1-mix)*(r===k+1?l:wl),t=mix*wl;
+    a[p++]=from[0]*f+to[0]*t;a[p++]=from[1]*f+to[1]*t;a[p++]=from[2]*f+to[2]*t;a[p++]=255;continue
+   }
+   c=water[0];l=wl
+ }
+ a[p++]=c[0]*l;a[p++]=c[1]*l;a[p++]=c[2]*l;a[p++]=255;
+ }}
+ ctx.putImageData(img,0,0);surroundings(left,top);
+ $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m';
+}
+/*NAV*/
+function show(h,msg){
+ if(h!==null&&(!Number.isFinite(h)||Math.abs(h)>6)){h=null;msg='Niveau hors plage.'}
+ level=h;$('note').textContent=msg;$('height').textContent=h===null?'Relief seul':h.toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'})+' m IGN69';
+ if(h!==null)manual.value=h;draw()
+}
+const cache=new Map();
+async function marine(t){
+ const iso=v=>new Date(v).toISOString().slice(0,10),key=iso(t);
+ if(!cache.has(key)){
+ const url='https://marine-api.open-meteo.com/v1/marine?latitude=48.845&longitude=-3.51&hourly=sea_level_height_msl&timeformat=unixtime&timezone=GMT&start_date='+key+'&end_date='+iso(t+86400000);
+ cache.set(key,fetch(url,{signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw Error();return (await r.json()).hourly}).catch(e=>{cache.delete(key);throw e}))
+ }
+ let d=await cache.get(key),i=d.time.indexOf(Math.floor(t/3600000)*3600),v=d.sea_level_height_msl;
+ if(i<0||!Number.isFinite(v[i])||!Number.isFinite(v[i+1]))throw Error();
+ return [v[i]+(v[i+1]-v[i])*(t%3600000)/3600000+.45,v[i+1]>v[i]]
+}
+let selected;
+function stop(){clearTimeout(timer);timer=null;$('quick').textContent='▶';$('play').textContent='▶ Animer';live=false;$('now').classList.remove('on')}
+async function update(t){
+ const id=++seq;selected=t;
+ if(!Number.isFinite(t)){stop();show(null,'Date ou heure invalide à Paris.');return}
+ let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);clockBar.value=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
+ let v=local(t),source='Ploumanac’h · prédiction interpolée';
+ if(!v){
+ source='Open-Meteo · modèle, référence approximative';
+ if(!cache.has(new Date(t).toISOString().slice(0,10)))show(null,'Recherche de la prévision…');
+ try{v=await marine(t)}catch{if(id===seq){if(timer)stop();show(null,'Prévision indisponible. Hors ligne, choisissez le 24–28 décembre 2026 ou réglez le niveau manuel.')}return}
+ }
+ if(id===seq)show(v[0],(typeof v[1]==='string'?v[1]:v[1]?'Montante':'Descendante')+' · '+source);
+}
+function choose(){stop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
+day.onchange=hour.onchange=choose;
+clockBar.oninput=()=>{hour.value=new Date(clockBar.value*1000).toISOString().slice(11,19);choose()};
+manual.oninput=()=>{stop();seq++;show(+manual.value,'Mode manuel · heure déconnectée')};
+$('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';const tick=async()=>{
+ const token=timer,start=performance.now();
+ await update(selected+1000*Number($('step').value));
+ if(timer===token)timer=setTimeout(tick,Math.max(0,50-(performance.now()-start)))
+ };timer=setTimeout(tick,50)};
+$('now').onclick=()=>{stop();live=true;$('now').classList.add('on');update(Date.now())};
+setInterval(()=>{if(live)update(Date.now())},1000);
+$('now').click();
+async function init(blocks){
+ let buf=document.createElement('canvas');buf.width=buf.height=1000;let b=buf.getContext('2d',{willReadFrequently:true});
+ let loaded=0;for(const [key,src] of Object.entries(blocks)){const tiles=[];await Promise.all(src.map((url,i)=>new Promise((resolve,reject)=>{let im=new Image();im.onerror=reject;im.onload=()=>{b.drawImage(im,0,0);tiles[i]=b.getImageData(0,0,1000,1000).data;$('progress').textContent=(++loaded)+' / '+(25*Object.keys(blocks).length);resolve()};im.src=url})))
+ grid.set(key,tiles)}
+ ready=true;$('progress').remove();render()
+}
+init(TILES).catch(e=>{$('progress').textContent='Erreur de chargement du relief'});
+</script></html>
