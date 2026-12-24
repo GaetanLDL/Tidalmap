@@ -31,7 +31,7 @@ Include all source grids together so the flood calculation crosses boundaries. T
 
 ## Model and sources
 
-Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. The display blends 5 cm thresholds. One water level is applied across the map. No currents, wave run-up or water retention are modeled. Do not use for navigation, crossing times or flood safety.
+Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. The renderer uses centimetre flood thresholds. One water level is applied across the map. Retention is approximate. Currents and wave run-up are omitted. Do not use for navigation, crossing times or flood safety.
 
 Offline predictions cover 23 December 2026 05:25 through 29 December 2026 22:41 Paris time. Local extrema from [Ploumanac’h](https://camonte.fr/ploumanac-h) are cosine-interpolated and reduced by 5.05 m to IGN69. Tide data provided by [api-maree.fr](https://api-maree.fr/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculated from Ifremer / PREVIMER harmonic components (CC BY) and calibrated using REFMAR observations (Shom and partners, Licence Ouverte 2.0, July 2026).
 
@@ -47,16 +47,22 @@ The project owner can run `./publish.sh` with an authenticated GitHub CLI to cre
 
 ### Progressive basin filling
 
-The default rendering uses a separate water.png per block. A second traversal across the connected grid assigns an illustrative cost of 0.25 mm of equivalent tide rise per metre traveled beyond a sill, capped at 51 cm. Water fades in over another 10 cm. Falling water reverses that effect. Missing terrain can hide channels and change the route. Disable “Remplissage progressif des bassins” to compare the static thresholds. The visual timing is not a hydraulic prediction.
+The default rendering uses a separate spill.png per block. A second traversal across the connected grid assigns an illustrative cost of 0.25 mm of equivalent tide rise per metre traveled beyond a sill, capped at 51 cm. Water fades in over another 10 cm. Falling water reverses that effect. Missing terrain can hide channels and change the route. Disable “Remplissage progressif des bassins” to compare the static thresholds. The visual timing is not a hydraulic prediction.
 
 ### Retained water
 
-Retention defaults to on with a 5 cm minimum and zero drainage. The water mask stores the escape threshold correction and basin depth at centimetre precision. A high tide must exceed the escape threshold. After filling, the pool remains at its outlet when the sea recedes. A subsequent lower high tide leaves that water in place. The history starts at the first available prediction (local table or previous UTC day for the marine model). A manual peak can represent earlier filling. Missing terrain may create artificial barriers.
+Retention defaults to on with a 5 cm minimum and zero drainage. The water mask stores the escape threshold at centimetre precision. A high tide must exceed the escape threshold. After filling, the pool remains at its outlet when the sea recedes. A subsequent lower high tide leaves that water in place. The history starts at the first available prediction (local table or previous UTC day for the marine model). A manual peak can represent earlier filling. Missing terrain may create artificial barriers.
 
 Positive drainage is a uniform loss in cm/h from the last descending threshold crossing. Manual mode carries the highest known level forward and assumes no elapsed time unless a peak and duration are supplied. This is a simplified retention model.
 
 ### Frame rate and resolution
 
-Expand **Fluidité et résolution**. Adaptive rendering is enabled by default with a target of 20 FPS and a 1,920 px long-edge cap. During playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. Playback caches terrain samples by view and tide band, and uses a separate pixel budget for movement. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
+Expand **Fluidité et résolution**. Adaptive rendering is enabled by default with a target of 20 FPS and a 1,920 px long-edge cap. During playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. Playback caches terrain samples by view and grid level, and uses a separate pixel budget for movement. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
 
 The map displays internal render dimensions and measured redraw FPS during continuous movement. FPS is a target, not a guarantee. A higher playback target advances more simulated time each second at the same tide step. Live clock synchronization remains once per second.
+
+### Multiresolution
+
+The source is the Shom / IGN 1 m MNT, with elevations encoded to centimetres (the finest spacing found in this block). The browser builds 2, 4 and 8 m overview grids from aligned 2 × 2 groups. Each group uses a valid sample nearest the mean height, its spill threshold and its travel mask, plus average hillshade. Groups with fewer than two valid cells are masked. Overview grids can hide small rocks or pools. No extra detail is synthesized below one metre.
+
+The renderer chooses the largest spacing no greater than the metres per rendered pixel, down to 1 m. The status shows the active spacing. “Forcer la grille de 1 m” bypasses the overview grids, though the viewport can still undersample terrain. Hovering reads the original 1 m cell in all modes. The full-resolution flood calculation runs before overview selection. Rebuild any additional blocks using the current build.py before packaging.

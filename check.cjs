@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm');
 const nodes={};
 const node=id=>nodes[id]??={
- parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){}},style:{},click(){this.onclick()},
+ addEventListener(){},parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){}},style:{},click(){this.onclick()},
  getBoundingClientRect:()=>({width:1000,height:1000,left:0,top:0}),
  setPointerCapture(){},getContext:()=>({createImageData(){return {}}})
 };
@@ -11,8 +11,17 @@ Object.assign(global,{
  fetch:async()=>{throw Error('offline')},assert:require('node:assert/strict')
 });
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
+s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
+ assert.deepEqual([.2,1,1.99,2,3.8,4,8,50].map(resolution),[1,1,1,2,2,4,8,8]);
+ const cells=new Uint8ClampedArray([128,0,100,0,128,10,120,1,128,40,140,2,128,90,160,3]);
+ cells.spill=new Uint16Array([600,610,645,690]);
+ const overview=coarsen(cells,2);
+ assert.deepEqual([...overview],[128,40,130,2]);assert.equal(overview.spill[0],645);
+ cells.fill(255);assert.equal(coarsen(cells,2)[0],255);
+ const one=new Uint8ClampedArray([126,92,128,0]);
+ grid.set('0,0',{1:[one]});assert.equal(elevation(0,0),-4.2);grid.clear();
  $('auto').checked=true;$('limit').value=1440;$('fps').value=20;
  assert.equal(period(),50);
  assert.equal(edgeLimit(1920,1080),1440);

@@ -50,7 +50,7 @@ function report(start,initial=false){
  lastPaint=now;
  if(!initial)adapt(now-start,now);
  const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
- $('stats').textContent=width+' × '+height+' px'+(rate?' · '+rate:'');
+ $('stats').textContent=width+' × '+height+' px · '+metres+' m'+(rate?' · '+rate:'');
 }
 function settings(){
  $('goal').textContent=targetFPS()+' FPS';
@@ -178,3 +178,10 @@ function surroundings(left,top){
  }
  $('credit').textContent=outside?((shown?'© IGN · photos hors simulation':'')+(failed?' · IGN indisponible':shown?'':'Chargement IGN…')):'';
 }
+$('nativeGrid').onchange=draw;
+canvas.onmouseleave=()=>{$('alt').textContent=''};
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'||pointers.size){$('alt').textContent='';return}
+ const [x,y]=point(e),z=elevation(cx+x*span,cy+y*span);
+ $('alt').textContent=z===null?'':('Terrain · '+z.toFixed(2).replace('.',',')+' m IGN69')
+});
