@@ -24,8 +24,21 @@ function renote(t){
   curveDay=start;curve=[];
   // Sample previous cycles for retention only. Height and speed above
   // are always evaluated at the exact selected second.
-  for(let at=start-2*DAY;at<=start+DAY+HOUR;at+=HOUR/12)
-   curve.push([at,harmonic(models.renote,at)[0]])
+  // Include the following high even for an instant just before midnight.
+  let priorRate;
+  for(let at=start-2*DAY;at<=start+2*DAY;at+=HOUR/12){
+   const [z,v]=harmonic(models.renote,at);
+   if(priorRate>0&&v<0){
+    let lo=at-HOUR/12,hi=at;
+    while(hi-lo>100){
+     const mid=(lo+hi)/2;
+     if(harmonic(models.renote,mid)[1]>0)lo=mid;else hi=mid
+    }
+    const peak=(lo+hi)/2;
+    curve.push([peak,harmonic(models.renote,peak)[0]])
+   }
+   curve.push([at,z]);priorRate=v
+  }
  }
  const direction=Math.abs(rate)<1?'Étale':rate>0?'Montante':'Descendante';
  return [height,direction,curve,rate]

@@ -106,13 +106,15 @@ Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain so
 <label><input id="spread" type="checkbox" checked> Remplissage progressif des bassins</label>
 <div><label><input id="retain" type="checkbox" checked> Conserver l’eau dans les cuvettes</label></div>
 <details><summary>Réglages de rétention</summary>
-<small id="prior"></small>
+<label><input id="cycle" type="checkbox" checked> Entre deux pleines mers</label>
+<small style="display:block;white-space:pre-line" id="prior"></small>
+<output style="display:block;color:#ffce93" id="reference"></output>
 <section><label>Profondeur minimale (cm)<br><input id="minimum" type="number" min="1" max="600" value="5"></label>
 <label>Drainage (cm/h)<br><input id="drain" type="number" min="0" max="100" step="0.5" value="0"></label></section>
 <label><input id="custom" type="checkbox"> Imposer une pleine mer</label>
 <section><label>Niveau (m IGN69)<br><input id="peak" type="number" min="-6" max="6" step=".01" value="4" disabled></label>
 <label>Depuis l’isolement (h)<br><input id="elapsed" type="number" min="0" max="999" step=".5" value="6" disabled></label></section>
-Les cuvettes gardent l’eau des pleines mers connues jusqu’au seuil de sortie. Le drainage commence quand la mer redescend sous ce seuil. En mode manuel, le maximum connu et celui du curseur sont mémorisés jusqu’au retour à une date. Pour simuler une durée de drainage manuelle, imposez une pleine mer.
+Si la prochaine pleine mer est plus basse, le plafond de rétention descend linéairement entre les deux hauteurs. Sinon il reste fixé à la dernière pleine mer. Seuls les seuils franchis à la dernière pleine mer sont pris en compte. Décochez cette option pour conserver les remplissages plus anciens. Le drainage commence quand la mer redescend sous ce seuil. En mode manuel, le maximum connu et celui du curseur sont mémorisés jusqu’au retour à une date. Pour simuler une durée de drainage manuelle, imposez une pleine mer.
 </details>
 <details><summary>Sources et limites</summary>
 Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Le remplissage progressif simule visuellement l’avancée de l’eau depuis les passages ouverts, selon la distance parcourue. À marée descendante, le même effet est inversé. Désactivez-le pour retrouver les seuils statiques au centimètre. Ce délai graphique ne prédit pas la vitesse réelle des courants. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>

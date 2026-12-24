@@ -55,6 +55,24 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  $('softness').value=3;shoreMask[77]=255;assert.equal(shoreline().data[78*4],original[78*4]);
  width=height=1200;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
+ const peaks=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4],[24*hr,5]];
+ historyAt(peaks,6*hr,true);
+ assert.equal(highReference(6*hr,lastHigh,nextHigh),3);
+ assert.equal(highReference(3*hr,lastHigh,nextHigh),3.5);
+ assert.equal(highReference(3*hr,[0,3],[12*hr,3]),3);
+ const capped=cycleLevels(poolLevels(peaks,6*hr,-4,0,true),-4,lastHigh,3);
+ assert.equal(capped[950],900);assert.equal(capped[780],780);assert(Number.isNaN(capped[1000]));
+ historyAt(peaks,18*hr,true);
+ assert.equal(highReference(18*hr,lastHigh,nextHigh),2);
+ const lower=cycleLevels(poolLevels(peaks,18*hr,-4,0,true),-4,lastHigh,2);
+ assert(Number.isNaN(lower[950]));assert.equal(lower[750],750);
+ historyAt(peaks,12*hr,true);assert.equal(previous,2);
+ const midnight=instant('2026-12-25T00:00:00');
+ for(const at of [midnight-1000,midnight,midnight+1000]){
+  historyAt(renote(at)[2],at,false);
+  assert(lastHigh[0]<at&&nextHigh[0]>at);
+  assert.equal(highReference(at,lastHigh,nextHigh),lastHigh[1])
+ }
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));
  assert.equal(poolLevels(cycle,18*hr,-4,0,true)[900],900);
