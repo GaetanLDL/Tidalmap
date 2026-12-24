@@ -18,8 +18,18 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 #quality label{display:flex;justify-content:space-between;align-items:center;gap:6px}
 #quality output{color:#94dbd1}
 @media(max-width:1050px){#stats{top:55px;left:10px}}
+
+#status{font-variant-numeric:tabular-nums}
+article:is(:fullscreen,.expanded) #status{font-size:clamp(15px,1.4vw,25px);padding:10px 15px;line-height:1.55;text-align:right}
+#stamp{display:none}
+article:is(:fullscreen,.expanded) #stamp{display:block;color:#9be9d8;font-weight:600}
+article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:clamp(100px,7vw,125px)}
+@media(max-width:760px){
+ article:is(:fullscreen,.expanded) #legend{bottom:92px}
+ article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:130px;font-size:11px}
+}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"></div><div id="credit"></div></article>
+<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div></article>
 <aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
 <section><button id="whole">Dalle entière</button><button id="island">Île Renote</button><button id="around">Alentours</button><button id="minus">−</button><button id="plus">+</button></section>
 <h2 id="height">—</h2><p id="note"></p>
@@ -52,6 +62,7 @@ Les cuvettes gardent l’eau des pleines mers connues jusqu’au seuil de sortie
 </details>
 <details><summary>Sources et limites</summary>
 Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Le remplissage progressif simule visuellement l’avancée de l’eau depuis les passages ouverts, selon la distance parcourue. À marée descendante, le même effet est inversé. Désactivez-le pour retrouver les seuils statiques de 5 cm. Ce délai graphique ne prédit pas la vitesse réelle des courants. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
+Coefficient de <a href="https://services.data.shom.fr/hdm/vignette/grande/BREST?locale=fr">Brest (Shom)</a> associé à la pleine mer de Ploumanac’h. Il change à la basse mer locale. Le tiret indique une valeur indisponible.<br>
 Du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
 Autres dates selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé de +0,45 m d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
@@ -60,6 +71,24 @@ Autres dates selon disponibilité de <a href="https://open-meteo.com/en/docs/mar
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const tables=['0525:880 1146:144 1754:887','0010:142 0616:923 1238:99 1845:916','0100:115 0705:949 1328:73 1934:927','0149:105 0753:955 1416:69 2022:919','0236:114 0839:942 1504:87 2108:894','0323:140 0925:913 1551:122 2154:859','0410:178 1011:872 1639:169 2241:818'];
 const events=tables.flatMap((s,i)=>s.split(' ').map(v=>[Date.UTC(2026,11,23+i,+v.slice(0,2)-1,+v.slice(2,4)),+v.slice(5)/100-5.05]));
+// SHOM Brest high-water coefficients paired with local high waters in order.
+const coefficients=[83,87,91,95,97,99,99,98,96,93,89,84,78,73];
+function tideCoefficient(t){
+ if(!Number.isFinite(t)||t<events[0][0]||t>events.at(-1)[0])return '—';
+ let index=0;
+ for(const [time,height] of events){
+  if(time>t)break;
+  if(height<0)index++;
+ }
+ return coefficients[index]??'—'
+}
+function updateReadout(){
+ const timed=!manualMode&&Number.isFinite(selected)&&day.value&&hour.value;
+ const date=timed?day.value.split('-').reverse().join('/'):'';
+ const time=timed?(hour.value.length===5?hour.value+':00':hour.value):'';
+ $('stamp').textContent=timed?date+' · Coef. '+tideCoefficient(selected):manualMode?'Mode manuel':'Date indisponible';
+ $('reading').textContent=(timed?time+' · ':'')+$('height').textContent
+}
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function paris(t){return fmt.format(t).replace(',','').replace(' ','T')}
 function instant(s){if(s.length===16)s+=':00';let u=Date.parse(s+'Z');return [2,1].map(n=>u-n*3600000).find(t=>paris(t)===s)}
@@ -83,7 +112,7 @@ function render(){
  const startPaint=performance.now();
  resize();
  const left=cx-width*scale/2,top=cy-height*scale/2;
- $('status').textContent=(live||timer||!$('note').textContent.startsWith('Mode manuel')?hour.value+' · ':'')+$('height').textContent;
+ updateReadout();
  $('quick').textContent=timer?'Ⅱ':'▶';
  let k=level===null?-1:Math.floor(level*20+120),a=img.data,p=0;
  const mix=level===null?0:level*20+120-k;

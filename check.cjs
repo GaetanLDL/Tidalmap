@@ -23,6 +23,11 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  averageCost=0;adapt(4,1000);assert(edgeLimit(1440,1440)>beforeZoom*.75);
  preview=false;assert.equal(edgeLimit(1440,1440),1440);
  $('auto').checked=false;$('limit').value=640;assert.equal(edgeLimit(1920,1080),640);
+ assert.equal(tideCoefficient(instant('2026-12-24T12:37:59')),91);
+ assert.equal(tideCoefficient(instant('2026-12-24T12:38:00')),95);
+ assert.equal(tideCoefficient(instant('2026-12-25T00:00:00')),95);
+ assert.equal(tideCoefficient(instant('2026-12-29T22:41:00')),73);
+ assert.equal(tideCoefficient(instant('2026-12-30T12:00:00')),'—');
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));
