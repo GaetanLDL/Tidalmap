@@ -120,10 +120,10 @@ function paintTide(a,fresh,progressive,retained,minimum){
 // stay intact, so the filter never builds up across frames.
 let shoreMask,shoreImage;
 function rgb(src,i){const p=i*4;return src[p]|(src[p+1]<<8)|(src[p+2]<<16)}
-function shoreline(){
+function shoreline(source=img,mask=shoreMask){
  if(!shoreImage||shoreImage.width!==width||shoreImage.height!==height)
   shoreImage=ctx.createImageData(width,height);
- const src=img.data,dst=shoreImage.data,m=shoreMask;
+ const src=source.data,dst=shoreImage.data,m=mask;
  const outline=$('outline').checked;
  dst.set(src);
  // Filter only where the visible water coverage changes. The high bits of
@@ -181,3 +181,71 @@ $('clean').onchange=()=>{
  $('softness').disabled=$('outline').disabled=!$('clean').checked;
  draw()
 };
+
+// Supersample mixed shoreline pixels from the source grid. Keep the cached
+// overview and its wet mask untouched so moving water cannot leave trails.
+let fineImage,fineMask,edgeCount=0;
+function refineShore(left,top,progressive,retained,minimum){
+ if(!fineImage||fineImage.width!==width||fineImage.height!==height){
+  fineImage=ctx.createImageData(width,height);
+  fineMask=new Uint8Array(width*height)
+ }
+ const dst=fineImage.data,m=shoreMask,tide=level*100+600;
+ dst.set(img.data);fineMask.set(m);edgeCount=0;
+ const main=grid.get('0,0')[1];
+ // Precompute source column lookups once for each view.
+ const moving=!!timer,passes=moving?1:4;
+ const quarter=scale*.25;
+ const cols=new Int32Array(width*2),blocks=new Int32Array(width*2);
+ for(let i=0;i<cols.length;i++){
+  const sx=Math.floor(left+(i+(moving?1:.5))*quarter*2);
+  blocks[i]=Math.floor(sx/5000);cols[i]=sx-blocks[i]*5000
+ }
+ for(let y=1;y<height-1;y++){
+  const end=(y+1)*width-1;
+  const north=top+(y+(moving ? .5 : .25))*scale;
+  for(let i=y*width+1;i<end;i++){
+   const v=m[i];
+   if(v===255)continue;
+   if(v<127){
+    if(m[i-1]<127&&m[i+1]<127&&m[i-width]<127&&m[i+width]<127)continue
+   }else if(m[i-1]>=127&&m[i+1]>=127&&m[i-width]>=127&&m[i+width]>=127)continue;
+   const col=(i-y*width)*2;
+   let red=0,green=0,blue=0,wet=0,valid=0;
+   for(let j=0;j<passes;j++){
+    const x=col+(j&1),sy=Math.floor(north+(j>>1)*quarter*2);
+    const bx=blocks[x],by=Math.floor(sy/5000);
+    const native=bx===0&&by===0?main:grid.get(bx+','+by)?.[1];
+    if(!native)continue;
+    const u=cols[x],w=sy-5000*by;
+    const tile=native[Math.floor(w/1000)*5+Math.floor(u/1000)];
+    const cell=(w%1000)*1000+u%1000,q=cell*4;
+    const code=tile[q]*256+tile[q+1];
+    if(code===65535)continue;
+    const z=code-32168,sill=tile.spill[cell],l=tile[q+2]/128;
+    let amount=0,depth=tide-z;
+    if(sill<=1200){
+     if(retained&&sill>0&&sill-z>=minimum&&retained[sill]-z>=minimum){
+      depth=retained[sill]-z;amount=1
+     }else if(!sill)amount=1;
+     else if(progressive)amount=coverage(tide/5,sill/5,tile[q+3]);
+     else amount=tide>=sill?1:0
+    }
+    const c=code*3,dry=(1-amount)*l;
+    red+=dryColor[c]*dry;green+=dryColor[c+1]*dry;blue+=dryColor[c+2]*dry;
+    if(amount>0){
+     const depthIndex=Math.min(599,Math.max(0,depth*amount*.2)),n=Math.floor(depthIndex);
+     const low=water[n],high=water[n+1],wl=(.55+.45*l)*amount,t=(depthIndex-n)*wl,f=wl-t;
+     red+=low[0]*f+high[0]*t;green+=low[1]*f+high[1]*t;blue+=low[2]*f+high[2]*t;
+    }
+    wet+=amount;valid++
+   }
+   if(valid===passes){
+    dst[i*4]=red/passes;dst[i*4+1]=green/passes;dst[i*4+2]=blue/passes;
+    fineMask[i]=Math.round(wet*254/passes);edgeCount++
+   }
+  }
+ }
+ return fineImage
+}
+$('fineShore').onchange=draw;
