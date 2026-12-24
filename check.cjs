@@ -47,6 +47,11 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(span,5000);assert.equal(cx,2500);
  day.value='2026-12-24';hour.value='12:38';choose();
  assert(Math.abs(level+4.06)<.001);
+ $('nextDay').click();assert.equal(day.value,'2026-12-25');assert.equal(hour.value,'12:38:00');
+ assert.equal($('fullDay').value,day.value);
+ $('prevDay').click();assert.equal(day.value,'2026-12-24');
+ $('fullDay').value='2026-12-26';$('fullDay').onchange();assert.equal(day.value,'2026-12-26');
+ selectDay('2026-12-24');assert.equal(hour.value,'12:38:00');
  $('scrub').value=86399;$('scrub').oninput();
  assert.equal(hour.value,'23:59:59');assert.equal(day.value,'2026-12-24');
  $('scrub').value=0;$('scrub').oninput();assert.equal(hour.value,'00:00:00');

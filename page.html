@@ -37,10 +37,20 @@ article:is(:fullscreen,.expanded) #timeline{display:block}
 #scrub{display:block;height:24px;cursor:ew-resize;touch-action:none}
 @media(max-width:760px){#timeline{width:93%;bottom:158px}}
 @media(max-height:500px){#timeline{bottom:94px;padding:4px 14px}#timeline input{margin:0}article:is(:fullscreen,.expanded) #legend{bottom:12px;max-width:30%}article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:65px;left:8px;right:auto}}
+#timeline .timeRow{align-items:center;gap:8px;flex-wrap:wrap}
+#timeline .dayControls{align-items:center;gap:5px}
+#timeline .dayControls>*{padding:5px 9px;font-size:15px}
+#timeline .dayControls button{min-width:34px}
+#timeline:has(#fullDay:focus){opacity:1;pointer-events:auto}
+@media(max-width:540px){#timeline .dayControls{width:100%}#fullDay{flex:1}}
 </style>
 <main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div>
 <div id="timeline">
-<div><label for="scrub">Heure de Paris</label><output id="scrubTime" for="scrub"></output></div>
+<div class="timeRow"><div class="dayControls">
+<button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>
+<input id="fullDay" type="date" aria-label="Date à Paris">
+<button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
+</div><label for="scrub">Heure de Paris</label><output id="scrubTime" for="scrub"></output></div>
 <input type="range" min="0" max="86399" step="1" id="scrub">
 <div aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
 </div></article>
@@ -208,6 +218,7 @@ async function update(t){
  const id=++seq;selected=t;
  if(!Number.isFinite(t)){stop();show(null,'Date ou heure invalide à Paris.');return}
  let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);clockBar.value=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
+ if($('fullDay').value!==day.value)$('fullDay').value=day.value;
  $('scrub').value=clockBar.value;
  $('scrubTime').textContent=s.slice(11);
  $('scrub').setAttribute('aria-valuetext',s.slice(11));
@@ -222,6 +233,25 @@ async function update(t){
 }
 function choose(){stop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
 day.onchange=hour.onchange=choose;
+function selectDay(date){
+ if(!date)return;
+ day.value=date;
+ // Paris skips 02:00–02:59 on the spring transition.
+ if(hour.value.startsWith('02:')&&instant(date+'T'+hour.value)===undefined)
+  hour.value='03'+hour.value.slice(2);
+ choose();revealTimeline()
+}
+function offsetDay(delta){
+ const midnight=Date.parse(day.value+'T00:00:00Z');
+ if(Number.isFinite(midnight))selectDay(new Date(midnight+delta*86400000).toISOString().slice(0,10))
+}
+$('prevDay').onclick=()=>offsetDay(-1);
+$('nextDay').onclick=()=>offsetDay(1);
+$('fullDay').onfocus=()=>{stop();revealTimeline()};
+$('fullDay').onchange=()=>{
+ if($('fullDay').value)selectDay($('fullDay').value);
+ else $('fullDay').value=day.value
+};
 clockBar.oninput=()=>{hour.value=new Date(clockBar.value*1000).toISOString().slice(11,19);choose()};
 $('scrub').oninput=()=>{
  clockBar.value=$('scrub').value;
