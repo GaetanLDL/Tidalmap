@@ -97,7 +97,7 @@ function paintTide(a,fresh,progressive,retained,minimum){
   if(sill>active&&sill<=z)continue;
   const l=((sample>>>16)&255)/128,p=addresses[i]*4,c=code*3;
   let amount=0,depth=tide-z;
-  if(retained&&sill>0&&sill-z>=minimum&&retained[sill]-z>=minimum){
+  if(retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8){
    depth=retained[sill]-z;amount=1
   }else if(!sill)amount=1;
   else if(progressive)amount=coverage(tide/5,sill/5,sample>>>24);

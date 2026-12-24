@@ -73,6 +73,18 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   assert(lastHigh[0]<at&&nextHigh[0]>at);
   assert.equal(highReference(at,lastHigh,nextHigh),lastHigh[1])
  }
+ // A 6 cm depression, with the sea below its outlet.
+ count=1;samples=new Uint32Array([32762|(128<<16)]);spills=new Uint16Array([600]);
+ addresses=new Uint32Array([0]);level=-1;
+ function held(minimum,peak,loss){
+  const retained=poolLevels([],0,level,loss,false,peak,1);
+  paintTide(img.data,true,false,retained,minimum);
+  return shoreMask[0]>0
+ }
+ assert(!held(0,0,0));assert(held(0,.004,0));
+ assert(!held(0,1,6));assert(held(0,1,5.6));assert(!held(1,1,5.6));
+ assert(!held(5,1,1));assert(held(5,1,.9));assert(!held(6,1,0));
+ count=0;
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));
  assert.equal(poolLevels(cycle,18*hr,-4,0,true)[900],900);

@@ -38,7 +38,7 @@ function poolLevels(points,t,h,rate,curved,override=null,hours=0){
  if(h===null)return out;
  const sea=600+h*100;
  if(override!==null){
-  for(let s=1;s<=1200&&s<Math.round(600+100*override);s++)
+  for(let s=1;s<=1200&&s<600+100*override-1e-8;s++)
    out[s]=Math.max(sea,s-rate*hours);
   return out
  }

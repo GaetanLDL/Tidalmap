@@ -109,8 +109,9 @@ Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain so
 <label><input id="cycle" type="checkbox" checked> Entre deux pleines mers</label>
 <small style="display:block;white-space:pre-line" id="prior"></small>
 <output style="display:block;color:#ffce93" id="reference"></output>
-<section><label>Profondeur minimale (cm)<br><input id="minimum" type="number" min="1" max="600" value="5"></label>
+<section><label>Profondeur minimale (cm)<br><input id="minimum" aria-describedby="minimumHelp" type="number" min="0" max="600" value="5"></label>
 <label>Drainage (cm/h)<br><input id="drain" type="number" min="0" max="100" step="0.5" value="0"></label></section>
+<p id="minimumHelp">Pour remplir une cuvette, la pleine mer doit dépasser son seuil de sortie. La profondeur d’eau retenue au-dessus du fond doit être strictement supérieure à la valeur choisie. À 0 cm, toute profondeur positive compte.</p>
 <label><input id="custom" type="checkbox"> Imposer une pleine mer</label>
 <section><label>Niveau (m IGN69)<br><input id="peak" type="number" min="-6" max="6" step=".01" value="4" disabled></label>
 <label>Depuis l’isolement (h)<br><input id="elapsed" type="number" min="0" max="999" step=".5" value="6" disabled></label></section>
@@ -178,7 +179,7 @@ function render(){
  const key=[width,height,cx,cy,span,metres,level!==null].join('/');
  const fresh=key!==viewKey;
  if(fresh){sampleView(left,top,img.data);viewKey=key}
- const retained=pools(),progressive=$('spread').checked,minimum=Math.max(1,+$('minimum').value);
+ const retained=pools(),progressive=$('spread').checked,minimum=Math.max(0,+$('minimum').value);
  let display=img;
  if(level!==null){
   paintTide(img.data,fresh,progressive,retained,minimum);
