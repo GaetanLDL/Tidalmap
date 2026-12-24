@@ -12,6 +12,7 @@ Object.assign(global,{
 });
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
+for(const id of ['changes','gpu'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
@@ -43,6 +44,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  panCost=0;adapt(4,1000);assert(edgeLimit(1440,1440)>beforeZoom*.75);
  width=height=1200;preview=false;assert.equal(edgeLimit(1440,1440),1440);
  $('auto').checked=false;$('limit').value=640;assert.equal(edgeLimit(1920,1080),640);
+ timer=1;adapt(120,5000);assert.equal(edgeLimit(1920,1080),640);timer=null;
  assert.equal(tideCoefficient(instant('2026-12-24T12:37:59')),91);
  assert.equal(tideCoefficient(instant('2026-12-24T12:38:00')),95);
  assert.equal(tideCoefficient(instant('2026-12-25T00:00:00')),95);
@@ -54,15 +56,45 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  width=height=12;img=ctx.createImageData(12,12);
  shoreMask=new Uint8Array(144);img.data.fill(255);
  for(let i=0;i<144;i++)if(i%12>5){shoreMask[i]=254;img.data[i*4]=0}
- const original=img.data.slice(),filtered=shoreline().data.slice();
+ $('edgeFactor').value=1;
+ const original=img.data.slice();
+ assert.equal(shoreline(),img);
+ $('outline').checked=true;
+ const rim=shoreline().data;
+ assert(rim[77*4+1]<255);
+ assert.equal(rim[78*4+1],255);
  assert.deepEqual(img.data,original);
- assert.notEqual(filtered[78*4],original[78*4]);
- assert.equal(filtered[78*4+1],255);
- $('outline').checked=true;assert(shoreline().data[78*4+1]<255);
+ shoreMask[78]=255;assert.equal(shoreline().data[77*4],255);
  $('outline').checked=false;
- assert.equal(filtered[74*4],original[74*4]);assert.deepEqual(shoreline().data,filtered);
- $('softness').value=1;assert.notDeepEqual(shoreline().data,filtered);
- $('softness').value=3;shoreMask[77]=255;assert.equal(shoreline().data[78*4],original[78*4]);
+ ground=new Int32Array(144);poolSurface=new Float32Array(144);
+ level=0;metres=scale=1;
+ for(const factor of [2,4,8]){
+  $('edgeFactor').value=factor;
+  for(const shape of ['pool','channel','beach']){
+   shoreMask.fill(0);img.data.fill(255);ground.fill(601);
+   for(let i=0;i<144;i++){
+    if(i===78||(shape==='channel'&&i%12===6)||(shape==='beach'&&i%12>=6)){
+     shoreMask[i]=254;ground[i]=shape==='pool'?595:597;img.data[i*4]=0
+    }
+   }
+   for(const rim of [false,true]){
+    $('outline').checked=rim;
+    const result=shoreline().data;
+    assert.equal(result[78*4],0);
+    assert(result[77*4]>0&&result[77*4]<255);
+    assert.equal(img.data[77*4],255)
+   }
+   $('outline').checked=false;
+   if(shape==='beach'){
+    const high=shoreline().data[77*4];
+    level=-.01;assert(shoreline().data[77*4]>high);
+    poolSurface[78]=poolSurface[66]=poolSurface[90]=600;
+    assert.equal(shoreline().data[77*4],high);
+    level=0;poolSurface.fill(0)
+   }
+   shoreMask[76]=255;assert.equal(shoreline().data[77*4],255)
+  }
+ }
  width=height=1200;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const peaks=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4],[24*hr,5]];
@@ -133,7 +165,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  sim.change(1020,10);
  assert.equal(sim.at(1520),105000);
  for(const step of [1,10,100,200,500,1000]){
-  $('multiplier').value=step;let before=Math.floor(selected/1000)*1000,start=performance.now();$('play').click();
+  $('multiplier').value=step;let before=Math.floor(selected/1000)*1000,start=performance.now();togglePlayback();
   await new Promise(r=>setTimeout(r,150));stop();
   assert(selected>before);assert((selected-before)/step<=performance.now()-start+1)
  }
@@ -142,9 +174,74 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert(level!==null&&renote(t)[3]<-100);
  const numeric=(renote(t+1000)[0]-renote(t-1000)[0])*180000;
  assert(Math.abs(renote(t)[3]-numeric)<.002);
+ await update(instant('2026-12-24T22:40:00'));
+ assert.equal($('dayText').textContent,'24/12/2026');
+ assert.equal($('fullDayText').textContent,'24/12/2026');
+ assert($('nextLow').textContent.includes('25/12/2026 01:00'));
+ assert($('nextHighTime').textContent.includes('25/12/2026 07:09'));
+ for(const high of [false,true]){
+  const [at,h]=turns.find(([time,,peak])=>time>=selected&&high===peak);
+  const sign=high?1:-1;
+  assert(sign*harmonic(models.renote,at-60000)[1]>0);
+  assert(sign*harmonic(models.renote,at+60000)[1]<0);
+  assert.equal(h,harmonic(models.renote,at)[0]);
+ }
  assert.equal(renote(Date.UTC(2040,1,1)),null);
  for(const year of [2020,2025,2027,2035])assert(Number.isFinite(renote(Date.UTC(year,1,1))[0]));
  $('mode').value='weather';await update(Date.UTC(2026,1,1));assert.equal(level,null);
- console.log('Zoom, pan, pinch, day controls, tide, playback and offline fallback passed');
+ // The left tile is open water, the far right tile a disconnected pool.
+ // Changing one must not invalidate the other or leave stale edge colours.
+ width=193;height=37;scale=metres=1;preview=false;
+ $('edgeFactor').value=4;$('outline').checked=true;
+ img=ctx.createImageData(width,height);
+ const total=width*height;
+ samples=new Uint32Array(total);spills=new Uint16Array(total);addresses=new Uint32Array(total);
+ shoreMask=new Uint8Array(total);poolSurface=new Float32Array(total);ground=new Int32Array(total);
+ count=total;
+ for(let i=0;i<total;i++){
+  const x=i%width;
+  ground[i]=x<32?500:x>160?650:900;
+  samples[i]=(ground[i]+32168)|(128<<16);addresses[i]=i;
+  spills[i]=x>160?800:ground[i]
+ }
+ indexRegions();level=0;
+ const levels=new Float64Array(1201).fill(NaN);levels[800]=760;
+ function checkBlocks(runs,table){
+  const incremental=cpuFrame(runs,table,0,0,0).data.slice();
+  assert.deepEqual(incremental,cpuFrame(null,table,0,0,0).data)
+ }
+ for(const [date,hours] of [['2026-03-29',23],['2026-10-25',25],['2026-12-24',24]]){
+  const graph=plotDay(date);
+  assert.equal(graph.end-graph.start,hours*HOUR);
+  assert.equal(graph.points.length,12*hours+1);
+  assert(graph.events.some(e=>e[2])&&graph.events.some(e=>!e[2]));
+  for(const [at,z] of graph.events){
+   assert.equal(paris(at).slice(0,10),date);
+   assert.equal(harmonic(models.renote,at)[0],z)
+  }
+ }
+ const full=changes(levels,0,'initial');
+ assert.equal(full,null);checkBlocks(full,levels);
+ assert.deepEqual(changes(levels,0,'initial'),[]);
+ level=.2;
+ const open=changes(levels,0,'initial');
+ assert(open.length&&open.every(r=>r[2]<width));checkBlocks(open,levels);
+ const drained=levels.slice();drained[800]=640;
+ const poolOnly=changes(drained,0,'initial');
+ assert(poolOnly.length&&poolOnly.every(r=>r[0]>0));checkBlocks(poolOnly,drained);
+ level=-2;checkBlocks(changes(null,0,'initial'),null);
+ assert.equal(changes(null,0,'new style'),null);
+ fitNorth=true;canvas.clientWidth=1000;canvas.clientHeight=500;
+ $('auto').checked=false;$('limit').value=640;resize();
+ assert.equal(width*scale,5000);assert.equal(cy-height*scale/2,0);
+ assert.equal(cx,2500);zoom(.5);const zoomed=span;resize();assert.equal(span,zoomed);
+ $('mode').value='harmonic';await update(t);
+ startPlayback();document.hidden=true;visibilityChanged();
+ assert(!timer&&resumePlayback);
+ const frozen=selected;await update(t+HOUR);assert.equal(selected,frozen);
+ document.hidden=false;visibilityChanged();assert(timer);assert.equal(selected,frozen);
+ stop();document.hidden=true;visibilityChanged();document.hidden=false;visibilityChanged();
+ assert(!timer&&!live);
+ console.log('Zoom, pan, pinch, day controls, tide, playback, offline fallback and incremental rendering passed');
  process.exit()
 })()`)

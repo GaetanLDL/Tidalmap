@@ -15,27 +15,30 @@ function harmonic(st,t){
  }
  return [z,rate*100]
 }
-let curveDay,curve;
+let curveDay,curve,turns;
 function renote(t){
  if(t<Date.UTC(2020,0,1)-HOUR||t>=Date.UTC(2036,0,1)-HOUR)return null;
  const [height,rate]=harmonic(models.renote,t);
  const start=Math.floor(t/DAY)*DAY;
  if(curveDay!==start){
-  curveDay=start;curve=[];
+  curveDay=start;curve=[];turns=[];
   // Sample previous cycles for retention only. Height and speed above
   // are always evaluated at the exact selected second.
   // Include the following high even for an instant just before midnight.
   let priorRate;
   for(let at=start-2*DAY;at<=start+2*DAY;at+=HOUR/12){
    const [z,v]=harmonic(models.renote,at);
-   if(priorRate>0&&v<0){
+   if(priorRate>0&&v<=0||priorRate<0&&v>=0){
+    const high=priorRate>0;
     let lo=at-HOUR/12,hi=at;
     while(hi-lo>100){
      const mid=(lo+hi)/2;
-     if(harmonic(models.renote,mid)[1]>0)lo=mid;else hi=mid
+     if((harmonic(models.renote,mid)[1]>0)===high)lo=mid;else hi=mid
     }
     const peak=(lo+hi)/2;
-    curve.push([peak,harmonic(models.renote,peak)[0]])
+    const height=harmonic(models.renote,peak)[0];
+    if(peak<Date.UTC(2036,0,1)-HOUR)turns.push([peak,height,high]);
+    if(high)curve.push([peak,height])
    }
    curve.push([at,z]);priorRate=v
   }
@@ -107,3 +110,94 @@ async function gauge(refresh=false){
 }
 $('comparison').ontoggle=()=>gauge();
 $('reload').onclick=()=>gauge(true);
+
+function showTurns(t,mode,points){
+ let predictions=turns;
+ if(mode==='old')predictions=events.map(([at,h])=>[at,h,h>0]);
+ if(mode==='weather'){
+  predictions=[];
+  for(let i=1;i<points.length-1;i++){
+   const [at,h]=points[i],a=points[i-1][1],b=points[i+1][1];
+   if(h>a&&h>=b||h<a&&h<=b)predictions.push([at,h,h>a])
+  }
+ }
+ for(const high of [false,true]){
+  const target=$(high?'nextHighTime':'nextLow');
+  const next=predictions.find(([at,h,isHigh])=>at>=t&&isHigh===high);
+  const value=$(high?'highLevel':'lowLevel');
+  let text='—',height='—';
+  if(next){
+   const [at,h]=next,when=paris(Math.round(at/60000)*60000);
+   const date=when.slice(0,10)===day.value?'':when.slice(0,10).split('-').reverse().join('/')+' ';
+   text=date+when.slice(11,16);
+   height=plotHeight(h)
+  }
+  if(value.textContent!==height)value.textContent=height;
+  if(target.textContent!==text)target.textContent=text
+ }
+ $('turns').hidden=false
+}
+
+// A Paris calendar day lasts 23, 24 or 25 hours. Use actual instants for x.
+function plotDay(date){
+ const tomorrow=new Date(Date.parse(date+'T00:00:00Z')+DAY).toISOString().slice(0,10);
+ const start=instant(date+'T00:00:00'),end=instant(tomorrow+'T00:00:00');
+ const points=[];
+ for(let at=start;at<=end;at+=HOUR/12)points.push([at,harmonic(models.renote,at)[0]]);
+ // The cached extrema cover two days on either side of the UTC date.
+ renote(start+12*HOUR);
+ return {start,end,points,events:turns.filter(([at])=>at>=start&&at<end)}
+}
+let dailyPlot;
+function updatePlot(){
+ if(document.hidden||!$('physics').open||!Number.isFinite(selected))return;
+ const date=day.value;
+ const valid=date>='2020-01-01'&&date<='2035-12-31';
+ if($('daily').hidden===valid)$('daily').hidden=!valid;
+ if(!valid)return;
+ const svg=$('dailyPlot'),w=svg.clientWidth;
+ if(!w)return;
+ const y=h=>136-h*16;
+ if(!dailyPlot||dailyPlot.date!==date||dailyPlot.w!==w){
+  const {start,end,points,events}=plotDay(date);
+  const x=t=>30+(w-46)*(t-start)/(end-start);
+  dailyPlot={date,w,start,end,x};
+  $('plotDate').textContent=date.split('-').reverse().join('/');
+  let html='<defs><linearGradient id="tideFill" x2="0" y2="1"><stop stop-color="#50dec9" stop-opacity=".32"/><stop offset="1" stop-color="#50dec9" stop-opacity=".02"/></linearGradient></defs>';
+  for(const z of [-4,-2,0,2,4]){
+   html+='<path d="M30 '+y(z)+'H'+(w-16)+'" stroke="'+(z?'#1e404c':'#527480')+'"/><text x="22" y="'+(y(z)+4)+'" text-anchor="end">'+(z>0?'+':'')+z+'</text>'
+  }
+  for(let h=0;h<=24;h+=w<540?6:3){
+   const at=h===24?end:instant(date+'T'+String(h).padStart(2,'0')+':00:00');
+   html+='<path d="M'+x(at)+' 46V229" stroke="#254451" stroke-dasharray="3 5"/><text x="'+x(at)+'" y="273" text-anchor="middle">'+h+' h</text>'
+  }
+  const path=points.map(([t,h],i)=>(i?'L':'M')+x(t).toFixed(2)+' '+y(h).toFixed(2)).join('');
+  html+='<path d="'+path+'V241H30Z" fill="url(#tideFill)"/><path d="'+path+'" stroke="#83e9d8" stroke-width="2.5" fill="none"/>';
+  const labels=[];
+  for(const [at,h,high] of events){
+   const color=high?'#ffcb8b':'#8cd5ff',px=x(at),py=y(h),margin=w<580?39:64,labelX=Math.max(margin,Math.min(w-margin,px));
+   const time=paris(Math.round(at/60000)*60000).slice(11,16);
+   const name=high?'Pleine mer':'Basse mer',value=plotHeight(h);
+   labels.push(name+' à '+time+', '+value);
+   html+='<g fill="'+color+'"><path stroke="'+color+'" opacity=".65" stroke-dasharray="2 3" d="M'+px+' '+py+'V'+(high?40:226)+'"/><circle cx="'+px+'" cy="'+py+'" r="4" stroke="#061f29"/>'+
+    '<text text-anchor="middle" x="'+labelX+'" y="'+(high?15:238)+'" font-weight="600">'+(w<580?(high?'PM':'BM'):name)+' · '+time+
+    '<tspan x="'+labelX+'" dy="15">'+value+'</tspan></text></g>'
+  }
+  svg.setAttribute('aria-label','Marée harmonique du '+$('plotDate').textContent+'. '+labels.join('. '));
+  svg.innerHTML=html+'<line id="plotCursor" y1="42" y2="226" stroke="white" opacity=".65"/><circle id="plotDot" r="4" fill="white" stroke="#082732"/>'
+ }
+ const px=dailyPlot.x(selected),h=harmonic(models.renote,selected)[0];
+ $('plotCursor').setAttribute('x1',px);$('plotCursor').setAttribute('x2',px);
+ $('plotDot').setAttribute('cx',px);$('plotDot').setAttribute('cy',y(h));
+ $('plotValue').textContent=hour.value+' · '+plotHeight(h)
+}
+const plotFormat=new Intl.NumberFormat('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'});
+function plotHeight(h){return plotFormat.format(h)+' m'}
+$('physics').ontoggle=updatePlot;
+new ResizeObserver(updatePlot).observe($('dailyPlot'));
+$('dailyPlot').onclick=e=>{
+ if(!dailyPlot)return;
+ const {start,end,w}=dailyPlot;
+ const fraction=(e.clientX-e.currentTarget.getBoundingClientRect().left-30)/(w-46);
+ stop();update(Math.max(start,Math.min(end-1000,start+Math.round(fraction*(end-start)/1000)*1000)))
+};

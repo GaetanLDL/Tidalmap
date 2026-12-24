@@ -1,14 +1,17 @@
 # Tidalmap
-afficher la marée sur les cartes
+[Ouvrir la carte interactive](https://gaetanldl.github.io/Tidalmap/) · [Télécharger la carte hors ligne (ZIP)](https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip)
+
+Décompressez le fichier ZIP puis ouvrez `Tregastel.html` dans un navigateur. Les photos et le plan IGN, les observations et le modèle météo nécessitent Internet. Simulation indicative, hors navigation.
 
 Interactive tide map for Île Renote, Trégastel, France. The interface is in French.
 
 Run `python3 make.py` and open `index.html` in a browser. The repository includes all 25 encoded terrain grids for Litto3D block 0220_6880. The portable HTML embeds these grids and works offline.
 
+- The initial view fits the entire 5 km width of the central tile, aligned with the northern edge. It follows window resizing until the first pan or zoom.
 - Drag to pan, pinch or scroll to zoom around the pointer. Double-click zooms in, Shift + double-click zooms out.
-- Press F to toggle fullscreen, Escape to leave, Home to reset. Arrow keys move the map. The map toolbar includes playback, zoom and reset.
-- **Alentours** displays up to eight neighboring 5 km blocks. Where no terrain is installed, the browser requests static orthophotos directly from IGN Géoplateforme via WMS in Lambert-93. These photographs do not change with tide. Dark blue-gray margins mean no imagery is available. Gray inside a terrain block means missing elevation data.
-- **Maintenant** uses Paris time, with one-second updates. The animation can advance by 1, 10 or 60 simulated seconds per frame.
+- Press F to toggle fullscreen, Escape to leave, and Space to play or pause. Arrow keys move the map.
+- Zooming out reveals neighbouring blocks. Where no terrain is installed, the browser requests static orthophotos directly from IGN Géoplateforme via WMS in Lambert-93. These photographs do not change with tide. Dark blue-gray margins mean no imagery is available. Gray inside a terrain block means missing elevation data.
+- **Maintenant** uses Paris time, with one-second updates. Hidden tabs suspend animation, live updates and rendering. Playback resumes at the last simulation time. Live mode catches up to the current time on return.
 
 ## Adding terrain
 
@@ -45,7 +48,7 @@ Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after buildi
 
 ## Publishing
 
-The project owner can run `./publish.sh` with an authenticated GitHub CLI to create the private GaetanLDL/Tidalmap repository if needed and push main without force.
+Each push to main runs the tests and publishes the website through GitHub Pages and the standalone viewer through GitHub Releases. Run `python3 make.py --publish` to build both locally. The site uses relative PNG URLs. The ZIP embeds all terrain files in one HTML document.
 
 ### Retained water
 
@@ -55,7 +58,7 @@ Positive drainage is a uniform loss in cm/h from the last descending threshold c
 
 ### Frame rate and resolution
 
-Expand **Fluidité et résolution**. Adaptive rendering is enabled by default with a target of 20 FPS and a 1,920 px long-edge cap. During playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. Playback caches terrain samples by view and grid level, and uses a separate pixel budget for movement. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
+Expand **Fluidité et résolution**. By default, playback and pause use the same 1,920 px long edge, even if the frame rate falls below the 30 FPS target. Adaptive rendering is optional. When enabled, during playback and gestures the viewer estimates cost per rendered pixel, reserves 25% of each frame for other work and adjusts the pixel budget in steps. Zoom, the 1 m terrain spacing, and screen dimensions limit unnecessary sampling. Playback caches terrain samples by view and grid level, and uses a separate pixel budget for movement. When paused it restores useful detail. Uncheck automatic resolution to fix the long edge at the slider value.
 
 The map displays internal render dimensions and measured redraw FPS during continuous movement. FPS is a target, not a guarantee. A higher playback target advances more simulated time each second at the same tide step. Live clock synchronization remains once per second.
 
@@ -67,4 +70,10 @@ The renderer chooses the largest spacing no greater than the metres per rendered
 
 ### Shoreline
 
-“Lisser le trait de côte” blends mixed wet/dry edges with a 1–6 px adjustable radius (default 3 px). The optional “Ajouter un fin liseré sombre” accent is off by default. It operates on a separate image, leaves the underlying grid and model intact, and skips missing-data boundaries. During navigation the filter pauses until the view settles.
+“Résolution du trait de côte” controls edge supersampling. At ×2, ×4 (default) or ×8, a mixed pixel is sampled on a 2×2, 4×4 or 8×8 grid. The renderer interpolates signed depths from the visible grid using the tide or retained water level and respects the wet/dry classification at cell centres. The result changes colour coverage only. It cannot recover details lost in the overview grid. At ×1, smoothing is disabled. The optional rim remains available on the dry side. Both modes skip missing-data boundaries and pause during navigation. The optional dark rim is off by default.
+
+### Incremental rendering and WebGL 2
+
+The renderer indexes visible samples in 32 × 32 pixel blocks. It tracks the lowest sea connection and the range of possible retention thresholds in each block. During animation it refreshes potentially affected blocks and neighbouring pixels needed by the shoreline filter. A change of viewpoint, grid, rendering backend or shoreline style invalidates the cache.
+
+Hardware WebGL 2 is enabled by default. The GPU applies the water palette, wet/dry classification, shoreline supersampling and optional rim. The CPU still computes harmonic tides and retained water levels. The map shows the active backend. Disable “Accélération GPU” under “Affichage → Fluidité et résolution” to compare the CPU path. The viewer falls back to CPU when no suitable context is available or the context is lost. Small colour rounding differences between backends are possible.

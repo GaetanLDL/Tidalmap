@@ -1,11 +1,16 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trégastel • Marées</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}main{display:grid;grid-template-columns:min(94vh,64vw) minmax(330px,420px);gap:24px;justify-content:center;padding:3vh 16px}article{position:relative;align-self:start}canvas{display:block;width:100%;aspect-ratio:1;border-radius:16px;touch-action:none;cursor:grab}aside{padding:10px 6px}h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;letter-spacing:-1px;margin:14px 0 0}p{font-size:14px;color:#c1d7dc}button,input{font:inherit;color:inherit;background:#173f4c;border:none;border-radius:9px;padding:9px;min-width:0;color-scheme:dark;cursor:pointer}button:hover,button.on{color:#062932;background:#8ee4cf}section{display:flex;gap:6px;margin:9px 0}section>*{flex:auto}input[type=range]{width:100%;accent-color:#88e6cf;padding:0;margin:6px 0}label{font-size:13px;color:#b5cfd4}details{font-size:13px}summary{cursor:pointer}hr{border:none;border-top:1px solid #33515b;margin:18px 0}#note{min-height:44px;margin:0 0 10px}#legend{position:absolute;bottom:12px;left:12px;padding:7px 12px;background:#082732eb;border-radius:6px;font-size:13px}#progress{position:absolute;top:15px;left:15px;background:#082732;border-radius:7px}
-@media(max-width:900px){main{display:block;padding:10px}article{max-width:70vh;margin:auto}aside{max-width:640px;margin:auto}h1{font-size:24px}h2{font-size:28px}}
-
-article{overflow:hidden;aspect-ratio:1;background:#082732;border-radius:16px}
-canvas{height:100%;aspect-ratio:auto}
-article:fullscreen,article.expanded{position:fixed;inset:0;max-width:none;width:100vw;height:100dvh;border-radius:0;z-index:20;aspect-ratio:auto}
+*{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}
+main{max-width:1100px;margin-inline:auto;padding:10px}
+article{position:relative;width:100%;overflow:hidden;border-radius:14px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+aside{padding:0 6px 24px;min-width:0}
+h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;letter-spacing:-1px;margin:14px 0 0}p{font-size:14px;color:#c1d7dc}button,input{font:inherit;color:inherit;background:#173f4c;border:none;border-radius:9px;padding:9px;min-width:0;color-scheme:dark;cursor:pointer}button:hover,button.on{color:#062932;background:#8ee4cf}section{display:flex;gap:6px;margin:9px 0}section>*{flex:auto}input[type=range]{width:100%;accent-color:#88e6cf;padding:0;margin:6px 0}label{font-size:13px;color:#b5cfd4}details{font-size:13px}summary{cursor:pointer}hr{border:none;border-top:1px solid #33515b;margin:18px 0}#note{min-height:44px;margin:0 0 10px}#legend{position:absolute;bottom:12px;left:12px;padding:7px 12px;background:#082732eb;border-radius:6px;font-size:13px}#progress{position:absolute;top:15px;left:15px;background:#082732;border-radius:7px}
+@media(max-width:900px){
+ main{display:block;padding:8px}
+ h1{font-size:24px}h2{font-size:28px}
+}
+article:fullscreen,article.expanded{position:fixed;inset:0;max-width:none;max-height:none;width:100vw;height:100dvh;border-radius:0;z-index:20;aspect-ratio:auto}
 nav{display:flex;position:absolute;right:10px;top:10px;gap:4px;flex-wrap:wrap;justify-content:end}
 nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1px solid #ffffff44;font-size:14px}
 #status,#credit{position:absolute;right:10px;bottom:10px;border-radius:8px;pointer-events:none}
@@ -17,12 +22,10 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 #quality{margin:12px 0;padding:9px 12px;border:1px solid #33515b;border-radius:10px}
 #quality label{display:flex;justify-content:space-between;align-items:center;gap:6px}
 #quality output{color:#94dbd1}
-@media(max-width:1050px){#stats{top:55px;left:10px}}
+@media(max-width:1120px){#stats{top:55px;left:10px}}
 
 #status{font-variant-numeric:tabular-nums}
 article:is(:fullscreen,.expanded) #status{font-size:clamp(14px,1.18vw,21px);padding:10px 15px;line-height:1.55;text-align:right}
-#stamp{display:none}
-article:is(:fullscreen,.expanded) #stamp{display:block;color:#9be9d8;font-weight:600}
 article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:clamp(100px,7vw,125px)}
 @media(max-width:760px){
  article:is(:fullscreen,.expanded) #legend{bottom:92px}
@@ -55,7 +58,7 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
  #timeline .ticks span:nth-child(even){display:none}
 }
 #alt:not(:empty){position:absolute;top:50px;left:12px;background:#082732dc;padding:5px 9px;border-radius:6px;color:#fff;font-size:12px;pointer-events:none}
-@media(max-width:1050px){#alt:not(:empty){top:90px}}
+@media(max-width:1120px){#alt:not(:empty){top:90px}}
 #rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
 #gaugePlot{width:100%;fill:#bbd4d7;font:12px system-ui}#gaugeValue{font-size:13px;margin:6px 0}
 #mode{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
@@ -67,48 +70,123 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 .dateRow{display:grid;grid-template-columns:auto minmax(0,1.25fr) auto minmax(0,1fr)}
 .dateRow>*{padding:8px 4px;font-size:14px}
 .dateRow button{padding:8px}
-@media(max-width:420px),(min-width:901px) and (max-width:1070px){.dateRow{grid-template-columns:auto 1fr auto}#hour{grid-column:1/-1}}
+article:not(:fullscreen,.expanded){height:min(74dvh,calc(100vw - 16px))}
+article:not(:fullscreen,.expanded) #credit{display:none}
+#pageCredit:not(:empty){border-top:1px solid #33515b;padding:12px 0;text-align:center;color:#94dbd1;font-size:12px}
+#status{max-width:calc(100% - 20px);text-align:right}
+@media(min-width:761px){#stats{top:12px}}
+@media(max-width:760px){#legend{bottom:82px;max-width:calc(100% - 24px)}}
+article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:6px;left:12px;right:auto;font-size:11px;padding:3px 6px}
+article:is(:fullscreen,.expanded) #legend{bottom:36px}
+@media(max-width:760px){
+ article:is(:fullscreen,.expanded) #legend{bottom:102px}
+ article:is(:fullscreen,.expanded) #status{bottom:34px}
+}
+article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #credit{bottom:auto;top:95px}
+.dashboard,.settings{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.settings{margin-top:14px}
+.settings .group{margin:0;min-width:0}
+.dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);align-items:center;padding:16px 0}
+.dashboard h1{font-size:clamp(22px,2.1vw,28px)}
+#note{min-height:0;margin:0;font-size:13px}
+#turns:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;font-variant-numeric:tabular-nums}
+#turns>div{background:#103642;border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+#turns strong{font-size:13px;color:#ffcb8b}
+#turns>div+div strong{color:#8cd5ff}
+#turns span{grid-row:2;font-size:14px}
+#turns b{grid-column:2;grid-row:1/3;font-size:20px;white-space:nowrap}
+.controls{display:grid;grid-template-columns:minmax(290px,1fr) auto 138px auto 110px;gap:10px;align-items:center;border-top:1px solid #33515b;padding:14px 0 4px}
+.controls label[for=multiplier]{margin-left:12px}
+#play{background:#87e8d2;color:#082732;font-weight:700}
+#play:hover{background:#aaf6e5}
+.dateRow,.playback section{margin:0}
+.playback input{display:block}
+@media(max-width:980px){
+ .dashboard{grid-template-columns:1fr}
+ .controls{grid-template-columns:1fr 1fr 1fr}
+ .controls label[for=multiplier]{display:none}
+ .dateRow{grid-column:1/-1}
+}
+@media(max-width:600px){
+ #turns>div{display:flex;flex-direction:column;align-items:start;padding:9px}
+ #turns strong,#turns span{font-size:12px}
+ #turns b{font-size:17px}
+ .controls{gap:5px;font-size:13px}
+ .controls button{padding:9px 3px}
+ .dashboard{gap:10px;padding:12px 0}
+}
+.dateBox{position:relative;display:grid;place-items:center;background:#173f4c;color:inherit;border-radius:9px;font-variant-numeric:tabular-nums}
+.dateBox input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.dateBox:focus-within{outline:2px solid #8ee4cf}
+#hour{text-align:center;font-variant-numeric:tabular-nums}
+#status,article:is(:fullscreen,.expanded) #status{display:flex;align-items:center;padding:9px 4px;line-height:1.4;text-align:center;font-size:12px;color:#a6d8d6}
+#status>div{padding:0 12px}
+#status>div+div{border-left:1px solid #ffffff28}
+#status strong{display:block;font-size:15px;color:white;white-space:nowrap}
+#status #height,#status #rate{color:#8ee4cf}
+article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(67px + env(safe-area-inset-bottom))}
+@media(max-width:850px){#legend,article:is(:fullscreen,.expanded) #legend{bottom:auto;top:86px}}
+@media(max-width:600px){
+ #status,article:is(:fullscreen,.expanded) #status{left:6px;right:6px;max-width:none;bottom:7px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px 0;font-size:10px;padding:6px 2px}
+ #status>div{grid-column:span 2;padding:0}
+ #status>div:nth-child(n+4){grid-column:span 3}
+ #status>div:nth-child(4){border:none}
+ #status strong{font-size:13px}
+ article:is(:fullscreen,.expanded) #status{bottom:34px}
+}
+@media(max-width:760px){
+ #legend,article:is(:fullscreen,.expanded) #legend{bottom:auto;top:86px}
+ #alt:not(:empty){top:120px}
+}
+#daily{margin:16px 0;padding:14px;background:#061f29;border-radius:12px;font-variant-numeric:tabular-nums}
+#daily figcaption,.plotLine{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+#daily strong{font-size:16px}
+.plotLine{margin-top:8px;color:#a8c9cc;font-size:12px}
+#plotValue{font-weight:600;color:#fff}
+#dailyPlot{display:block;width:100%;height:280px;cursor:crosshair;font:12px system-ui;fill:#b5cfd4}
+@media(max-width:600px){#daily{padding:8px}#dailyPlot{font-size:11px}}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div>
+<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="screen">⛶ Plein écran</button></nav><div id="status">
+<div>Date<strong id="mapDate"></strong></div>
+<div>Heure<strong id="mapHour"></strong></div>
+<div>Coef.<strong id="mapCoef"></strong></div>
+<div>Hauteur<strong id="height"></strong></div>
+<div>Vitesse<strong id="rate"></strong></div>
+</div><div id="credit"></div>
 <div id="timeline">
 <div class="dayControls">
 <button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>
-<input id="fullDay" type="date" aria-label="Date à Paris">
+<label class="dateBox"><span id="fullDayText"></span><input id="fullDay" type="date" aria-label="Date à Paris"></label>
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
 </div><div>
 <input type="range" min="0" max="86399" step="1" id="scrub" aria-label="Heure de Paris">
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 </div></article>
-<aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
-<h2 id="height">—</h2><output id="rate"></output><p id="note"></p>
-<label for="day">Date et heure de Paris</label>
-<section class="dateRow"><button id="backDay" aria-label="Jour précédent">◀</button><input type="date" id="day"><button id="forwardDay" aria-label="Jour suivant">▶</button><input type="time" step="1" id="hour"></section>
-<section><button id="now">Maintenant</button><button id="play">▶ Animer</button></section>
-<section style="align-items:center"><label for="multiplier">Vitesse de lecture</label><select id="multiplier" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="200">×200</option><option value="500">×500</option><option value="1000" selected>×1000</option></select></section>
-<input id="clock" aria-label="Seconde de la journée" type="range" min="0" max="86399">
+<aside><div class="dashboard">
+<div class="place"><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
+<div id="turns" hidden>
+<div><strong>Prochaine pleine mer</strong><span id="nextHighTime"></span><b id="highLevel"></b></div>
+<div><strong>Prochaine basse mer</strong><span id="nextLow"></span><b id="lowLevel"></b></div>
+</div>
+</div>
+<div class="controls">
+<section class="dateRow"><button id="backDay" aria-label="Jour précédent">◀</button><label class="dateBox"><span id="dayText"></span><input id="day" type="date" aria-label="Date à Paris"></label><button id="forwardDay" aria-label="Jour suivant">▶</button><input type="text" id="hour" placeholder="HH:MM:SS" maxlength="8" aria-label="Heure de Paris sur 24 heures"></section>
+<button id="now">Maintenant</button>
+<button id="play" title="Lecture ou pause (Espace)" aria-keyshortcuts="Space">▶ Lecture</button>
+<label for="multiplier">Vitesse de lecture</label><select id="multiplier" aria-label="Vitesse de lecture" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="200">×200</option><option value="500">×500</option><option value="1000" selected>×1000</option></select></div>
+<div class="playback"><input id="clock" aria-label="Seconde de la journée" type="range" min="0" max="86399">
 <section><small>00 h</small><small style="text-align:center">12 h</small><small style="text-align:right">24 h</small></section>
-<details class="group" open><summary>Affichage</summary>
-<label for="opacity">Superposition · Plan IGN <output id="opacityText">0 %</output></label>
-<input id="opacity" type="range" min="0" max="100" step="1" value="0">
-<small>Plan IGN limité aux terres qui restent sèches à la plus haute mer prédite à Renote de 2020 à 2035 (+5,28 m IGN69).</small>
-<div><label><input id="clean" type="checkbox" checked> Lisser le trait de côte</label></div>
-<div style="display:flex;align-items:center;gap:10px"><label for="softness">Rayon</label><input id="softness" type="range" min="1" max="6" value="1"><output id="radiusText" style="white-space:nowrap;font-size:13px">1 px</output></div>
-<div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
-<div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
-<details id="quality"><summary>Fluidité et résolution</summary>
-<label>Forcer la grille de 1 m<input id="nativeGrid" type="checkbox"></label>
-<label>Résolution adaptative<input id="auto" type="checkbox" checked></label>
-<label for="fps">Cadence cible <output id="goal"></output></label>
-<input id="fps" type="range" min="10" max="60" step="5" value="20">
-<label for="limit">Grand côté <output id="cap"></output></label>
-<input id="limit" type="range" min="320" max="2048" step="32" value="1920">
-Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain source à 1 m. En mode automatique, le zoom et le temps de rendu déterminent la résolution. En pause, la carte retrouve les détails utiles. La cadence ne change pas la vitesse de lecture.
-</details></details>
-<details class="group"><summary>Physique de la marée</summary>
+</div><div class="settings"><details class="group" id="physics" open><summary>Physique de la marée</summary>
 <select id="mode" aria-label="Source du niveau d’eau">
 <option value="harmonic">Marée harmonique · Renote</option>
 <option value="old">Ancienne interpolation · Ploumanac’h</option>
 <option value="weather">Modèle météo-marin · Open-Meteo</option></select>
+<figure id="daily">
+<figcaption><strong>Marée harmonique · Île Renote</strong><span id="plotDate"></span></figcaption>
+<div class="plotLine"><span>Hauteur en m IGN69</span><output id="plotValue"></output></div>
+<svg id="dailyPlot" role="img" aria-label="Hauteur de la marée harmonique en fonction de l’heure de Paris"></svg>
+<small>Heure de Paris · Cliquez sur la courbe pour choisir une heure.</small>
+</figure>
 <label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
 <div><label><input id="retain" type="checkbox" checked> Conserver l’eau dans les cuvettes</label></div>
@@ -126,7 +204,29 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 </details>
 <p>Pour le calcul de la marée, les zones sans altitude reliées au large par le bord nord sont supposées toujours immergées. Leur profondeur reste inconnue.</p>
 </details>
-<details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
+<details class="group" open><summary>Affichage</summary>
+<label for="opacity">Superposition · Plan IGN <output id="opacityText">0 %</output></label>
+<input id="opacity" type="range" min="0" max="100" step="1" value="0">
+<small>Plan IGN limité aux terres qui restent sèches à la plus haute mer prédite à Renote de 2020 à 2035 (+5,28 m IGN69).</small>
+<section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
+<select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
+<option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
+<div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
+<div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
+<details id="quality"><summary>Fluidité et résolution</summary>
+<label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
+<small id="renderer"></small>
+<label>Forcer la grille de 1 m<input id="nativeGrid" type="checkbox"></label>
+<label>Résolution adaptative<input id="auto" type="checkbox" aria-describedby="autoHelp"></label>
+<p id="autoHelp">Activez cette option si la lecture ou les déplacements sont saccadés. La carte peut réduire sa résolution pour se rapprocher de la cadence cible, puis retrouver plus de détails en pause. Les petites cuvettes peuvent devenir moins visibles.</p>
+<p>Pour comparer les petits bassins à qualité constante, laissez cette option désactivée (réglage par défaut).</p>
+<label for="fps">Cadence cible <output id="goal"></output></label>
+<input id="fps" type="range" min="10" max="60" step="5" value="30">
+<label for="limit">Grand côté <output id="cap"></output></label>
+<input id="limit" type="range" min="320" max="2048" step="32" value="1920">
+La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 8 m selon le zoom et la résolution. Le survol indique la cote du terrain à 1 m.
+</details></details>
+</div><details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
 <p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte de Renote.</p>
 <span style="color:#85e8d2">━ Calcul harmonique</span>　<span style="color:#ffb376">━ Mesures</span>
 <svg id="gaugePlot" viewBox="0 0 408 174" role="img" aria-label="Courbes à Roscoff en heure de Paris"></svg>
@@ -141,7 +241,7 @@ Roscoff · analyse indépendante des observations horaires validées de 2025, co
 Ancien mode · du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
 Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé de +0,45 m d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
-</aside></main>
+</aside><footer id="pageCredit"></footer></main>
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const tables=['0525:880 1146:144 1754:887','0010:142 0616:923 1238:99 1845:916','0100:115 0705:949 1328:73 1934:927','0149:105 0753:955 1416:69 2022:919','0236:114 0839:942 1504:87 2108:894','0323:140 0925:913 1551:122 2154:859','0410:178 1011:872 1639:169 2241:818'];
@@ -161,9 +261,11 @@ function updateReadout(){
  const timed=!manualMode&&Number.isFinite(selected)&&day.value&&hour.value;
  const date=timed?day.value.split('-').reverse().join('/'):'';
  const time=timed?(hour.value.length===5?hour.value+':00':hour.value):'';
- $('stamp').textContent=timed?date+' · Coef. '+tideCoefficient(selected):manualMode?'Mode manuel':'Date indisponible';
- $('reading').textContent=(timed?time+' · ':'')+$('height').textContent;
- $('stamp').textContent+=timed&&speed?' · '+speed:''
+ $('mapDate').textContent=date||'—';
+ $('mapHour').textContent=time||'—';
+ $('mapCoef').textContent=timed?tideCoefficient(selected):'—';
+ $('play').textContent=timer?'Ⅱ Pause':'▶ Lecture';
+ $('play').setAttribute('aria-pressed',String(!!timer))
 }
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function paris(t){return fmt.format(t).replace(',','').replace(' ','T')}
@@ -173,35 +275,53 @@ let cx=2500,cy=2500,span=5000,level=null,ready=false,seq=0,live=true,timer,frame
 const terrain=[[0,133,109,91],[6,157,126,97],[126,214,184,139],[202,248,226,180],[236,196,154,122],[248,128,151,108],[252,61,99,79],[255,45,80,68]],sea=[[0,190,243,224],[10,87,206,191],[30,30,156,160],[70,15,113,144],[140,10,77,114],[300,7,44,74],[600,5,35,60]];
 function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i-1],b=stops[i];for(let j=a[0];j<=b[0];j++)out[j]=a.slice(1).map((x,k)=>x+(b[k+1]-x)*(j-a[0])/(b[0]-a[0]))}return out}
 const water=palette(sea);
-function draw(){if(frame==null)frame=requestAnimationFrame(()=>{frame=null;render()})}
+function draw(){if(!document.hidden&&frame==null)frame=requestAnimationFrame(()=>{frame=null;render()})}
 /*POOLS*/
 /*TERRAIN*/
+/*CHANGES*/
+/*GPU*/
+$('gpu').onchange=draw;
+let engine='CPU';
 function render(){
- if(!ready)return;
+ if(!ready||document.hidden)return;
  const startPaint=performance.now();
  resize();
  const left=cx-width*scale/2,top=cy-height*scale/2;
  updateReadout();
- $('quick').textContent=timer?'Ⅱ':'▶';
+
  metres=$('nativeGrid').checked?1:resolution(scale);
- const key=[width,height,cx,cy,span,metres,level!==null,planThreshold(),$('missing').checked].join('/');
+ let useGPU=$('gpu').checked&&!gpuFailed&&level!==null;
+ if(useGPU&&!gpu)try{gpu=createGPU()}catch(error){console.warn(error);gpuFailed=true;useGPU=false}
+ const key=[useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('missing').checked].join('/');
  const fresh=key!==viewKey;
- if(fresh){sampleView(left,top,img.data);viewKey=key}
+ if(fresh){sampleView(left,top,img.data);if(level!==null)indexRegions();viewKey=key}
  const retained=pools(),minimum=Math.max(0,+$('minimum').value);
  let display=img;
  if(level!==null){
-  paintTide(img.data,fresh,retained,minimum);
-  if($('clean').checked&&!preview)display=shoreline()
+  const style=[preview,$('edgeFactor').value,$('outline').checked].join('/');
+  let runs=changes(retained,minimum,style);
+  if(useGPU)try{
+   display=gpu(runs,retained,minimum,left,top,fresh)
+  }catch(error){
+   console.warn(error);gpuFailed=true;useGPU=false;runs=null;viewKey=''
+  }
+  if(!useGPU)display=cpuFrame(runs,retained,minimum,left,top)
  }
- ctx.putImageData(display,0,0);surroundings(left,top);
+ engine=useGPU?'GPU':'CPU';
+ $('renderer').textContent=useGPU?'Rendu WebGL 2 actif':gpuFailed&&$('gpu').checked?'WebGL matériel indisponible · rendu CPU':'Rendu CPU';
+ if(useGPU){
+  ctx.save();ctx.globalCompositeOperation='copy';ctx.drawImage(display,0,0);ctx.restore()
+ }else ctx.putImageData(display,0,0);
+ surroundings(left,top);
  report(startPaint,fresh&&!preview);
- $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m'+($('missing').checked?' · Blanc = altitude inconnue':'');
+ $('legend').textContent='Zone visible · '+Math.round(width*scale).toLocaleString('fr')+' × '+Math.round(height*scale).toLocaleString('fr')+' m'+($('missing').checked?' · Blanc = altitude inconnue':'');
 }
 /*NAV*/
 function show(h,msg,rate){
- speed=speedText(rate);$('rate').textContent=speed?'Variation du niveau · '+speed:'';
+ speed=speedText(rate);$('rate').textContent=speed||'—';
  if(h!==null&&(!Number.isFinite(h)||Math.abs(h)>6)){h=null;msg='Niveau hors plage.'}
- level=h;$('note').textContent=msg;$('height').textContent=h===null?'Relief seul':h.toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'})+' m IGN69';
+ if(h===null||manualMode)$('turns').hidden=true;
+ level=h;$('note').textContent=msg;$('height').textContent=h===null?'Relief seul':h.toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'})+' m';
  if(h!==null)manual.value=h;if(h===null)manualMode=false;draw()
 }
 const cache=new Map();
@@ -217,23 +337,27 @@ async function marine(t){
 }
 /*TIDES*/
 let selected;
-function stop(){if(timer)draw();clearTimeout(timer);timer=null;$('quick').textContent='▶';$('play').textContent='▶ Animer';live=false;$('now').classList.remove('on')}
+let wallTimer,resumePlayback=false;
+function stop(){clearTimeout(wallTimer);resumePlayback=false;if(timer)draw();clearTimeout(timer);timer=null;live=false;$('now').classList.remove('on')}
 async function update(t){
+ if(document.hidden)return;
  const id=++seq;selected=t;
  if(!Number.isFinite(t)){stop();show(null,'Date ou heure invalide à Paris.');return}
  let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);clockBar.value=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
+ const dateText=day.value.split('-').reverse().join('/');
+ if($('dayText').textContent!==dateText)$('dayText').textContent=$('fullDayText').textContent=dateText;
  if($('fullDay').value!==day.value)$('fullDay').value=day.value;
  $('scrub').value=clockBar.value;
 
  $('scrub').setAttribute('aria-valuetext',s.slice(11));
- gauge();
+ gauge();updatePlot();
  const mode=$('mode').value;
  let v,source;
  if(mode==='old'){
   v=local(t);source='Ploumanac’h · interpolation';
   if(!v){stop();show(null,'Ancienne table limitée au 23–29 décembre 2026. Choisissez le mode harmonique.');return}
  }else if(mode==='weather'){
-  source='Open-Meteo · modèle, référence approximative';
+  $('turns').hidden=true;source='Open-Meteo · modèle, référence approximative';
   if(!cache.has(new Date(t).toISOString().slice(0,10)))show(null,'Recherche de la prévision…');
   try{v=await marine(t)}catch{if(id===seq){if(timer)stop();show(null,'Prévision indisponible. Le mode harmonique fonctionne hors ligne.')}return}
  }else{
@@ -242,11 +366,25 @@ async function update(t){
  }
  if(id!==seq)return;
  historyAt(v[2]||events,t,!v[2]);
+ showTurns(t,mode,v[2]);
  show(v[0],(typeof v[1]==='string'?v[1]:v[1]?'Montante':'Descendante')+' · '+source,v[3]);
 }
 $('mode').onchange=()=>{if(live)update(Date.now());else choose()};
 function choose(){stop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
-day.onchange=hour.onchange=choose;
+for(const input of [day,$('fullDay')]){
+ input.onclick=()=>{try{input.showPicker?.()}catch{}};
+}
+day.onchange=()=>{if(day.value)selectDay(day.value);else update(selected)};
+hour.onfocus=()=>{stop();hour.select()};
+hour.onkeydown=e=>{if(e.key==='Enter')hour.blur()};
+hour.onchange=()=>{
+ const parts=hour.value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+ if(!parts||+parts[1]>23||+parts[2]>59||+(parts[3]||0)>59){
+  hour.value=paris(selected).slice(11);return
+ }
+ hour.value=parts[1].padStart(2,'0')+':'+parts[2]+':'+(parts[3]||'00');
+ selectDay(day.value)
+};
 function selectDay(date){
  if(!date)return;
  day.value=date;
@@ -290,11 +428,15 @@ let playback;
 $('multiplier').onchange=()=>{
  if(timer)playback.change(performance.now(),Number($('multiplier').value))
 };
-$('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';
+function togglePlayback(){if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;
+ startPlayback()
+}
+function startPlayback(){
  const start=performance.now();
  playback=playbackClock(selected,start,Number($('multiplier').value));
  let due=start+period();
  const tick=async()=>{
+ if(document.hidden)return;
  const token=timer;
  await update(playback.at(performance.now()));
  if(timer===token){
@@ -303,14 +445,40 @@ $('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFini
   timer=setTimeout(tick,Math.max(0,due-now))
  }
  };timer=setTimeout(tick,period())};
-$('now').onclick=()=>{stop();live=true;$('now').classList.add('on');update(Date.now())};
-setInterval(()=>{if(live)update(Date.now())},1000);
+$('play').onclick=togglePlayback;
+function liveTick(){
+ if(!live||document.hidden)return;
+ update(Date.now());
+ wallTimer=setTimeout(liveTick,1000)
+}
+$('now').onclick=()=>{stop();live=true;$('now').classList.add('on');liveTick()};
+function visibilityChanged(){
+ if(document.hidden){
+  resumePlayback=!!timer;
+  clearTimeout(timer);timer=null;
+  clearTimeout(wallTimer);
+  cancelAnimationFrame(frame);frame=null;
+  return
+ }
+ if(live)liveTick();
+ else if(resumePlayback){
+  // Restart the clock at the last simulated instant, excluding time away.
+  resumePlayback=false;startPlayback()
+ }
+ draw()
+}
+document.addEventListener('visibilitychange',visibilityChanged);
 $('now').click();
+function whenVisible(){
+ return new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}))
+}
 async function init(blocks){
+ if(document.hidden)await whenVisible();
  let buf=document.createElement('canvas');buf.width=buf.height=1000;let b=buf.getContext('2d',{willReadFrequently:true});
  let loaded=0;for(const [key,src] of Object.entries(blocks)){const tiles=[],spillUrl=src.pop();await Promise.all(src.map((url,i)=>new Promise((resolve,reject)=>{let im=new Image();im.onerror=reject;im.onload=()=>{b.drawImage(im,0,0);tiles[i]=b.getImageData(0,0,1000,1000).data;$('progress').textContent=(++loaded)+' / '+(25*Object.keys(blocks).length);resolve()};im.src=url})))
  const mask=new Image();await new Promise((ok,fail)=>{mask.onload=ok;mask.onerror=fail;mask.src=spillUrl});
  for(let i=0;i<25;i++){
+  if(document.hidden)await whenVisible();
   b.drawImage(mask,i%5*1000,Math.floor(i/5)*1000,1000,1000,0,0,1000,1000);
   const pixels=b.getImageData(0,0,1000,1000).data,terrainTile=tiles[i];
   terrainTile.spill=new Uint16Array(1000000);

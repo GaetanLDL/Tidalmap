@@ -57,11 +57,11 @@ for(let code=0,i=1;code<65535;code++){
  const w=Math.min(1,Math.max(0,(z-altitudes[i-1])/(altitudes[i]-altitudes[i-1])));
  for(let ch=0;ch<3;ch++)dryColor[code*3+ch]=terrain[i-1][ch+1]*(1-w)+terrain[i][ch+1]*w
 }
-let viewKey='',samples,addresses,spills,count=0,lastSea=0,metres=1;
+let viewKey='',samples,addresses,spills,count=0,metres=1;
 // Renote harmonic maximum, 2033-03-03 06:51:27 UTC (2020–2035).
 // Spill values are centimetres above -6 m IGN69.
 const highestTide=5.281555244647195;
-let planClip;
+let planClip,ground,poolSurface;
 function planThreshold(){
  return +$('opacity').value>0?Math.floor(600+100*Math.max(highestTide,level??0)):0
 }
@@ -71,6 +71,7 @@ function sampleView(left,top,a){
  const land=threshold?new Uint8Array(width):null;
  const total=width*height,n=1000/metres,highlight=$('missing').checked;
  shoreMask=new Uint8Array(total);
+ ground=new Int32Array(total);poolSurface=new Float32Array(total);
  if(!samples||samples.length<total){
   samples=new Uint32Array(total);addresses=new Uint32Array(total);spills=new Uint16Array(total)
  }
@@ -96,11 +97,12 @@ function sampleView(left,top,a){
     a[p++]=highlight?255:76;
     a[p++]=highlight?255:0;continue
    }
+   ground[p>>2]=z-32168;
    const sill=tile.spill[q>>2];
    if(land&&sill>threshold)land[i]=1;
    if(level!==null&&sill<=1200){
     samples[count]=z|(shade<<16);
-    addresses[count]=p>>2;spills[count++]=sill;p+=4;continue
+    addresses[count]=p>>2;spills[count++]=sill
    }
    const c=z*3,l=shade/128;
    a[p++]=dryColor[c]*l;a[p++]=dryColor[c+1]*l;a[p++]=dryColor[c+2]*l;a[p++]=255
@@ -114,15 +116,15 @@ function sampleView(left,top,a){
   }
  }
 }
-function paintTide(a,fresh,retained,minimum){
- const tide=level*100+600,active=fresh?1200:Math.max(lastSea,tide)+5;
- lastSea=tide;
- for(let i=0;i<count;i++){
+function paintTide(a,fresh,retained,minimum,start=0,end=count){
+ const tide=level*100+600;
+ for(let i=start;i<end;i++){
   const sample=samples[i],code=sample&65535,z=code-32168,sill=spills[i];
-  if(sill>active&&sill<=z)continue;
+  if(!fresh&&sill>tide&&sill<=z&&!shoreMask[addresses[i]])continue;
   const l=((sample>>>16)&255)/128,p=addresses[i]*4,c=code*3;
   const held=retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8;
   const wet=held||tide>=sill;
+  poolSurface[addresses[i]]=held?retained[sill]:0;
   shoreMask[addresses[i]]=wet?254:0;
   if(!wet){
    a[p]=dryColor[c]*l;a[p+1]=dryColor[c+1]*l;a[p+2]=dryColor[c+2]*l
@@ -141,66 +143,101 @@ function paintTide(a,fresh,retained,minimum){
 // Antialias only mixed land/water neighborhoods. The original terrain pixels
 // stay intact, so the filter never builds up across frames.
 let shoreMask,shoreImage;
-function rgb(src,i){const p=i*4;return src[p]|(src[p+1]<<8)|(src[p+2]<<16)}
-function shoreline(){
- if(!shoreImage||shoreImage.width!==width||shoreImage.height!==height)
-  shoreImage=ctx.createImageData(width,height);
- const src=img.data,dst=shoreImage.data,m=shoreMask;
- const outline=$('outline').checked;
- dst.set(src);
- // Filter only where the visible water coverage changes. The high bits of
- // each rolling column sum flag missing data, which must never bleed in.
- const radius=Math.min(7,Math.max(1,Math.round((+$('softness').value||3)*width/(canvas.clientWidth||width))));
- const diameter=radius*2+1,area=diameter*diameter;
- const columns=new Int32Array(width),redBlue=new Uint32Array(width),green=new Int32Array(width);
- const colors=new Uint32Array(src.buffer);
- const little=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
- const missing=65536;
- for(let j=0;j<diameter;j++){
-  const start=j*width;
-  for(let x=0;x<width;x++){
-   const color=little?colors[start+x]:rgb(src,start+x);
-   redBlue[x]+=color&0xff00ff;green[x]+=(color>>>8)&255;
-   const v=m[start+x];columns[x]+=v===255?missing:v
+// Align subpixels with cell centres when several screen pixels share a cell.
+// At overview scales the visible samples themselves form the interpolation grid.
+function edgeAxis(length,origin,stride,factor){
+ const step=Math.min(1,scale/metres),negative=new Uint8Array(length*factor),central=new Uint8Array(length);
+ const weight=new Float32Array(length*factor),before=new Int32Array(length),after=new Int32Array(length);
+ for(let i=0;i<length;i++){
+  const pos=(origin+(i+.5)*scale)/metres;
+  const phase=step===1?0:pos-Math.floor(pos)-.5;
+  central[i]=Math.abs(phase)<=step/2;
+  before[i]=Math.max(-i,Math.round((-1-phase)/step))*stride;
+  after[i]=Math.min(length-1-i,Math.round((1-phase)/step))*stride;
+  for(let k=0;k<factor;k++){
+   const delta=phase+step*((k+.5)/factor-.5),j=i*factor+k;
+   negative[j]=delta<0;
+   weight[j]=Math.abs(delta)
   }
  }
- for(let y=radius;y<height-radius;y++){
-  const base=y*width;
-  if(y>radius){
-   const add=base+radius*width,remove=base-(radius+1)*width;
-   for(let x=0;x<width;x++){
-    const hi=little?colors[add+x]:rgb(src,add+x),lo=little?colors[remove+x]:rgb(src,remove+x);
-    redBlue[x]+=(hi&0xff00ff)-(lo&0xff00ff);
-    green[x]+=((hi>>>8)&255)-((lo>>>8)&255);
-    const u=m[add+x],v=m[remove+x];
-    columns[x]+=(u===255?missing:u)-(v===255?missing:v)
+ return {before,after,negative,weight,central}
+}
+function refinedShore(factor,left,top,runs){
+ const X=edgeAxis(width,left,1,factor),Y=edgeAxis(height,top,width,factor);
+ const src=img.data,dst=shoreImage.data,m=shoreMask,outline=$('outline').checked;
+ const order=[1,3,5,7,0,2,6,8];
+ const tide=level*100+600,heights=new Float64Array(9),neighbors=new Int32Array(9);
+ for(const [x0,y0,x1,y1] of runs)for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+  const i=y*width+x,v=m[i];
+  if(v===255)continue;
+  const l=i+X.before[x],r=i+X.after[x],u=Y.before[y],d=Y.after[y];
+  if(v===m[l]&&v===m[r]&&v===m[i+u]&&v===m[i+d]&&
+     v===m[l+u]&&v===m[r+u]&&v===m[l+d]&&v===m[r+d])continue;
+  neighbors[0]=l+u;neighbors[1]=i+u;neighbors[2]=r+u;
+  neighbors[3]=l;neighbors[4]=i;neighbors[5]=r;
+  neighbors[6]=l+d;neighbors[7]=i+d;neighbors[8]=r+d;
+  let other=-1,wet=v?i:-1,missing=false;
+  for(let k=0;k<8;k++){
+   const j=neighbors[order[k]];
+   if(m[j]===255){missing=true;break}
+   if(m[j]!==v&&other<0)other=j;
+   if(m[j]&&wet<0)wet=j
+  }
+  if(missing||other<0)continue;
+  // Protect single-cell pools and narrow channels at their centre.
+  if(v&&((!m[l]&&!m[r]&&X.central[x])||(!m[i+u]&&!m[i+d]&&Y.central[y])))continue;
+  const surface=poolSurface[wet]||tide;
+  // Constrain the signed depth by the physical mask, including closed sills.
+  for(let k=0;k<9;k++){
+   const j=neighbors[k],depth=(poolSurface[j]||surface)-ground[j];
+   heights[k]=m[j]?Math.max(.001,depth):(depth<0?depth:-Math.max(.5,surface-ground[wet]))
+  }
+  let covered=0;
+  for(let b=y*factor;b<(y+1)*factor;b++){
+   const row=Y.negative[b]?0:6,t=Y.weight[b];
+   const a0=heights[3]+(heights[row]-heights[3])*t;
+   const a1=heights[4]+(heights[row+1]-heights[4])*t;
+   const a2=heights[5]+(heights[row+2]-heights[5])*t;
+   for(let a=x*factor;a<(x+1)*factor;a++){
+    const side=X.negative[a]?a0:a2;
+    if(a1+(side-a1)*X.weight[a]>=0)covered++
    }
   }
-  let sum=0,rb=0,g=0;
-  for(let x=0;x<diameter;x++){sum+=columns[x];rb+=redBlue[x];g+=green[x]}
-  for(let x=radius;x<width-radius;x++){
-   if(x>radius){
-    const hi=x+radius,lo=x-radius-1;
-    sum+=columns[hi]-columns[lo];rb+=redBlue[hi]-redBlue[lo];g+=green[hi]-green[lo]
-   }
-   if(sum===0||sum===254*area||sum>=missing)continue;
-   const i=base+x,v=m[i],mean=sum/area;
-   const blend=Math.min(.94,Math.abs(mean-v)/87);
-   const ink=outline ? .55*Math.max(0,Math.min(1,(v-mean)/90))*Math.min(1,mean/32):0;
-   const from=(1-blend)*(1-ink),to=blend*(1-ink)/area,p=i*4;
-   dst[p]=src[p]*from+(rb&65535)*to+10*ink;
-   dst[p+1]=src[p+1]*from+g*to+101*ink;
-   dst[p+2]=src[p+2]*from+(rb>>>16)*to+109*ink
+  const fraction=covered/(factor*factor),mix=v?1-fraction:fraction;
+  const adjacent=m[l]||m[r]||m[i+u]||m[i+d];
+  const ink=outline&&!v ? .55*Math.max(adjacent&&scale>=metres ? .5 : 0,4*fraction*(1-fraction)):0;
+  const p=i*4,q=other*4;
+  for(let c=0;c<3;c++){
+   const color=src[p+c]+mix*(src[q+c]-src[p+c]);
+   dst[p+c]=color+ink*((c===0?10:c===1?101:109)-color)
   }
  }
  return shoreImage
 }
-$('missing').onchange=draw;
-$('outline').onchange=draw;
-$('softness').oninput=()=>{
- $('radiusText').textContent=$('softness').value+' px';draw()
-};
-$('clean').onchange=()=>{
- $('softness').disabled=$('outline').disabled=!$('clean').checked;
- draw()
-};
+function shoreline(left=0,top=0,runs=null){
+ const factor=Number($('edgeFactor').value);
+ if(factor===1&&!$('outline').checked)return img;
+ if(!shoreImage||shoreImage.width!==width||shoreImage.height!==height)
+  shoreImage=ctx.createImageData(width,height);
+ const dst=shoreImage.data,m=shoreMask;
+ if(!runs){
+  dst.set(img.data);runs=[[0,0,width,height]]
+ }else for(const [x,y,right,bottom] of runs)for(let row=y;row<bottom;row++){
+  const p=(row*width+x)*4;
+  dst.set(img.data.subarray(p,p+(right-x)*4),p)
+ }
+ if(factor>1)return refinedShore(factor,left,top,runs);
+ // Native mode keeps wet pixels intact and draws only the optional dry rim.
+ for(const [x0,y0,x1,y1] of runs)for(let y=Math.max(1,y0);y<Math.min(height-1,y1);y++)
+ for(let i=y*width+Math.max(1,x0);i<y*width+Math.min(width-1,x1);i++){
+  if(m[i]!==0)continue;
+  const edge=Math.max(m[i-1],m[i+1],m[i-width],m[i+width]);
+  if(edge!==254)continue;
+  const p=i*4;
+  dst[p]=dst[p]*.45+10*.55;
+  dst[p+1]=dst[p+1]*.45+101*.55;
+  dst[p+2]=dst[p+2]*.45+109*.55
+ }
+ return shoreImage
+}
+for(const id of ['missing','outline','edgeFactor'])$(id).onchange=draw;

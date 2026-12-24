@@ -1,9 +1,10 @@
 const panel=canvas.parentElement, pointers=new Map(), photos=new Map();
+let fitNorth=true;
 let width=1200,height=1200, scale=1, preview=false, settle;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 // Estimate the pixel budget from measured render time. Resize in steps to
 // avoid reallocating the canvas on every frame or every small wheel movement.
-const targetFPS=()=>Number($('fps').value)||20;
+const targetFPS=()=>Number($('fps').value)||30;
 const period=()=>1000/targetFPS();
 let panBudget=600*600,panCost=0,panResize=0;
 let overBudget=0,underBudget=0;
@@ -50,7 +51,7 @@ function report(start,initial=false){
  lastPaint=now;
  if(!initial)adapt(now-start,now);
  const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
- $('stats').textContent=width+' × '+height+' px · '+metres+' m'+(rate?' · '+rate:'');
+ $('stats').textContent=width+' × '+height+' px · '+metres+' m · '+engine+(rate?' · '+rate:'');
 }
 function settings(){
  $('goal').textContent=targetFPS()+' FPS';
@@ -61,16 +62,22 @@ for(const id of ['auto','limit','fps'])$(id).oninput=settings;
 settings();
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+ if(fitNorth)span=5000*Math.min(w,h)/w;
  const factor=edgeLimit(w,h)/Math.max(w,h);
  const W=Math.round(w*factor),H=Math.round(h*factor);
  if(W!==width||H!==height){
   canvas.width=width=W;canvas.height=height=H;
   img=ctx.createImageData(W,H)
  }
- scale=span/Math.min(width,height);
+ // Fit the surveyed width and anchor its north edge until the first pan or zoom.
+ if(fitNorth){
+  scale=5000/width;span=scale*Math.min(width,height);
+  cx=2500;cy=scale*height/2
+ }else scale=span/Math.min(width,height);
  cx=clamp(cx,-5000,10000);cy=clamp(cy,-5000,10000)
 }
 function move(){
+ fitNorth=false;
  preview=true;clearTimeout(settle);draw();
  settle=setTimeout(()=>{preview=false;draw()},130)
 }
@@ -139,17 +146,15 @@ document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable)return;
   if(e.target.matches('textarea,select,input:not([type="range"])'))return;
   e.preventDefault();
-  if(!e.repeat)$('play').click();
+  if(!e.repeat)togglePlayback();
   return
  }
  if(e.key==='Escape'){panel.classList.remove('expanded');screenState()}
  if(['INPUT','SELECT'].includes(e.target.tagName)&&!(e.target===$('scrub')&&e.key==='f'))return;
  const n=span*.1,actions={ArrowLeft:()=>cx-=n,ArrowRight:()=>cx+=n,ArrowDown:()=>cy+=n,ArrowUp:()=>cy-=n,
  '+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),f:()=>$('screen').click()};
- if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();move()}
+ if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();if(e.key.startsWith('Arrow'))move()}
 });
-$('quick').onclick=()=>$('play').click();
-$('zin').onclick=()=>zoom(.75);$('zout').onclick=()=>zoom(4/3);
 $('opacity').oninput=()=>{
  $('opacityText').textContent=$('opacity').value+' %';draw()
 };
@@ -224,12 +229,12 @@ function surroundings(left,top){
   if(error)credits.push('Plan indisponible');
   else if(!loaded)credits.push('Chargement du plan…')
  }
- $('credit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
+ $('pageCredit').textContent=$('credit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
 }
 $('nativeGrid').onchange=draw;
 canvas.onmouseleave=()=>{$('alt').textContent=''};
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'||pointers.size){$('alt').textContent='';return}
  const [x,y]=point(e),z=elevation(cx+x*span,cy+y*span);
- $('alt').textContent=z===null?'':('Terrain · '+z.toFixed(2).replace('.',',')+' m IGN69')
+ $('alt').textContent=z===null?'':('Terrain · '+z.toFixed(2).replace('.',',')+' m')
 });

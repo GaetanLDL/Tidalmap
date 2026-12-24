@@ -9,3 +9,6 @@ log
 analysis/tides/*.csv
 analysis/tides/ros.txt
 analysis/tides/harmonics.json
+
+/site/
+/Tregastel-partage.zip
