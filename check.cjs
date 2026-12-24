@@ -23,6 +23,16 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  cells.fill(255);assert.equal(coarsen(cells,2)[0],255);
  const one=new Uint8ClampedArray([126,92,128,0]);
  grid.set('0,0',{1:[one]});assert.equal(elevation(0,0),-4.2);grid.clear();
+ for(const step of [1,2,4,8]){
+  metres=scale=step;width=8;height=1;
+  grid.set('0,0',{[step]:[new Uint8ClampedArray(32).fill(255)]});
+  const pixels=new Uint8ClampedArray(32);
+  $('missing').checked=true;sampleView(0,0,pixels);
+  assert.ok(pixels.every(channel=>channel===255));
+  $('missing').checked=false;sampleView(0,0,pixels);
+  assert.deepEqual([...pixels.slice(0,4)],[59,67,76,0]);
+ }
+ grid.clear();width=height=1200;metres=scale=1;
  $('auto').checked=true;$('limit').value=1440;$('fps').value=20;
  assert.equal(period(),50);
  assert.equal(edgeLimit(1920,1080),1440);
@@ -78,12 +88,15 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  addresses=new Uint32Array([0]);level=-1;
  function held(minimum,peak,loss){
   const retained=poolLevels([],0,level,loss,false,peak,1);
-  paintTide(img.data,true,false,retained,minimum);
+  paintTide(img.data,true,retained,minimum);
   return shoreMask[0]>0
  }
  assert(!held(0,0,0));assert(held(0,.004,0));
  assert(!held(0,1,6));assert(held(0,1,5.6));assert(!held(1,1,5.6));
  assert(!held(5,1,1));assert(held(5,1,.9));assert(!held(6,1,0));
+ for(const [h,mask] of [[-.01,0],[0,254],[.01,254],[-.01,0]]){
+  level=h;paintTide(img.data,true,null,0);assert.equal(shoreMask[0],mask)
+ }
  count=0;
  const depths=poolLevels(cycle,6*hr,-4,0,true);
  assert.equal(depths[480]-250,230);assert(Number.isNaN(depths[1000]));
@@ -92,17 +105,17 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(poolLevels(cycle,6*hr,-4,2,true,4,5)[600],590);
  assert(Number.isNaN(poolLevels(cycle,6*hr,-4,0,true,-2)[480]));
  assert.equal(poolLevels(cycle,3*hr,0,0,true)[480],600);
- assert.equal(coverage(86,86,0),0);assert.equal(coverage(87,86,0),.5);assert.equal(coverage(87,86,25),0);assert.equal(coverage(89,86,25),1);
  zoom(.5,[.25,0]);assert.equal(cx+.25*span,3750);
  const pt=(pointerId,clientX)=>({pointerId,clientX,clientY:500,button:0});
  canvas.onpointerdown(pt(1,250));canvas.onpointermove(pt(1,350));
  assert.equal(cx,2875);
  canvas.onpointerdown(pt(2,650));canvas.onpointermove(pt(2,950));
  assert.equal(span,1250);
- canvas.onpointerup(pt(1));canvas.onpointerup(pt(2));$('whole').click();
- assert.equal(span,5000);assert.equal(cx,2500);
+ canvas.onpointerup(pt(1));canvas.onpointerup(pt(2));
+ cx=cy=2500;span=5000;
  $('mode').value='old';day.value='2026-12-24';hour.value='12:38';choose();
  assert(Math.abs(level+4.06)<.001);
+ $('forwardDay').click();assert.equal(day.value,'2026-12-25');$('backDay').click();assert.equal(day.value,'2026-12-24');
  $('nextDay').click();assert.equal(day.value,'2026-12-25');assert.equal(hour.value,'12:38:00');
  assert.equal($('fullDay').value,day.value);
  $('prevDay').click();assert.equal(day.value,'2026-12-24');
@@ -115,10 +128,14 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  manual.value=-4.5;manual.oninput();assert(Math.abs(previous-4.18)<.001);
  manual.value=5;manual.oninput();manual.value=-5;manual.oninput();assert.equal(previous,5);
  choose();assert.equal(manualMode,false);
- for(const step of [1,10,60]){
-  $('step').value=step;let before=selected;$('play').click();
+ const sim=playbackClock(0,20,100);
+ assert.equal(sim.at(1020),100000);
+ sim.change(1020,10);
+ assert.equal(sim.at(1520),105000);
+ for(const step of [1,10,100,200,500,1000]){
+  $('multiplier').value=step;let before=Math.floor(selected/1000)*1000,start=performance.now();$('play').click();
   await new Promise(r=>setTimeout(r,150));stop();
-  assert(selected>before);assert.equal((selected-before)%(step*1000),0)
+  assert(selected>before);assert((selected-before)/step<=performance.now()-start+1)
  }
  $('mode').value='harmonic';
  const t=instant('2026-12-24T09:30:00');await update(t);
@@ -128,6 +145,6 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(renote(Date.UTC(2040,1,1)),null);
  for(const year of [2020,2025,2027,2035])assert(Number.isFinite(renote(Date.UTC(year,1,1))[0]));
  $('mode').value='weather';await update(Date.UTC(2026,1,1));assert.equal(level,null);
- console.log('Zoom, pan, pinch, reset, tide, playback and offline fallback passed');
+ console.log('Zoom, pan, pinch, day controls, tide, playback and offline fallback passed');
  process.exit()
 })()`)

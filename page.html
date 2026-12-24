@@ -59,8 +59,17 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 #rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
 #gaugePlot{width:100%;fill:#bbd4d7;font:12px system-ui}#gaugeValue{font-size:13px;margin:6px 0}
 #mode{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
+.group{margin:12px 0;padding:12px;border:1px solid #33515b;border-radius:12px}
+.group>summary{font-size:16px;font-weight:600}
+.group[open]>summary{margin-bottom:12px}
+.group label{line-height:1.9}
+#opacityText{float:right;color:#94dbd1}
+.dateRow{display:grid;grid-template-columns:auto minmax(0,1.25fr) auto minmax(0,1fr)}
+.dateRow>*{padding:8px 4px;font-size:14px}
+.dateRow button{padding:8px}
+@media(max-width:420px),(min-width:901px) and (max-width:1070px){.dateRow{grid-template-columns:auto 1fr auto}#hour{grid-column:1/-1}}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="reset" title="Recentrer">⌂</button><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div>
+<main><article><canvas width="1200" height="1200"></canvas><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="zout">−</button><button id="zin">+</button><button id="quick">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status"><span id="stamp"></span><span id="reading"></span></div><div id="credit"></div>
 <div id="timeline">
 <div class="dayControls">
 <button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>
@@ -71,24 +80,21 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 </div></article>
 <aside><small>CÔTES-D’ARMOR　 /　 0220_6880</small><h1>Trégastel · Île Renote</h1>
-<section><button id="whole">Dalle entière</button><button id="island">Île Renote</button><button id="around">Alentours</button><button id="minus">−</button><button id="plus">+</button></section>
 <h2 id="height">—</h2><output id="rate"></output><p id="note"></p>
-<select id="mode" aria-label="Source du niveau d’eau">
-<option value="harmonic">Marée harmonique · Renote</option>
-<option value="old">Ancienne interpolation · Ploumanac’h</option>
-<option value="weather">Modèle météo-marin · Open-Meteo</option></select>
-<details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
-<p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte de Renote.</p>
-<span style="color:#85e8d2">━ Calcul harmonique</span>　<span style="color:#ffb376">━ Mesures</span>
-<svg id="gaugePlot" viewBox="0 0 408 174" role="img" aria-label="Courbes à Roscoff en heure de Paris"></svg>
-<div id="gaugeValue"></div><small id="gaugeInfo"></small> <button id="reload">Actualiser</button>
-</details>
 <label for="day">Date et heure de Paris</label>
-<section><input type="date" id="day"><input type="time" step="1" id="hour"></section>
+<section class="dateRow"><button id="backDay" aria-label="Jour précédent">◀</button><input type="date" id="day"><button id="forwardDay" aria-label="Jour suivant">▶</button><input type="time" step="1" id="hour"></section>
 <section><button id="now">Maintenant</button><button id="play">▶ Animer</button></section>
-<section style="align-items:center"><label for="step">Pas par image</label><select id="step" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">1 seconde</option><option value="10">10 secondes</option><option value="60">1 minute</option></select></section>
+<section style="align-items:center"><label for="multiplier">Vitesse de lecture</label><select id="multiplier" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="200">×200</option><option value="500">×500</option><option value="1000" selected>×1000</option></select></section>
 <input id="clock" aria-label="Seconde de la journée" type="range" min="0" max="86399">
 <section><small>00 h</small><small style="text-align:center">12 h</small><small style="text-align:right">24 h</small></section>
+<details class="group" open><summary>Affichage</summary>
+<label for="opacity">Superposition · Plan IGN <output id="opacityText">0 %</output></label>
+<input id="opacity" type="range" min="0" max="100" step="1" value="0">
+<small>Plan IGN limité aux terres qui restent sèches à la plus haute mer prédite à Renote de 2020 à 2035 (+5,28 m IGN69).</small>
+<div><label><input id="clean" type="checkbox" checked> Lisser le trait de côte</label></div>
+<div style="display:flex;align-items:center;gap:10px"><label for="softness">Rayon</label><input id="softness" type="range" min="1" max="6" value="1"><output id="radiusText" style="white-space:nowrap;font-size:13px">1 px</output></div>
+<div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
+<div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
 <details id="quality"><summary>Fluidité et résolution</summary>
 <label>Forcer la grille de 1 m<input id="nativeGrid" type="checkbox"></label>
 <label>Résolution adaptative<input id="auto" type="checkbox" checked></label>
@@ -96,20 +102,21 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 <input id="fps" type="range" min="10" max="60" step="5" value="20">
 <label for="limit">Grand côté <output id="cap"></output></label>
 <input id="limit" type="range" min="320" max="2048" step="32" value="1920">
-Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain source à 1 m. En mode automatique, le zoom et le temps de rendu déterminent la résolution. En pause, la carte retrouve les détails utiles. À pas constant, une cadence plus élevée accélère la lecture.
-</details><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
+Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain source à 1 m. En mode automatique, le zoom et le temps de rendu déterminent la résolution. En pause, la carte retrouve les détails utiles. La cadence ne change pas la vitesse de lecture.
+</details></details>
+<details class="group"><summary>Physique de la marée</summary>
+<select id="mode" aria-label="Source du niveau d’eau">
+<option value="harmonic">Marée harmonique · Renote</option>
+<option value="old">Ancienne interpolation · Ploumanac’h</option>
+<option value="weather">Modèle météo-marin · Open-Meteo</option></select>
+<label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
-<p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. F ouvre le plein écran. Les photos IGN des alentours sont fixes. Le gris indique les données manquantes.</p>
-<div><label><input id="clean" type="checkbox"> Lisser le trait de côte</label></div>
-<div style="display:flex;align-items:center;gap:10px"><label for="softness">Rayon</label><input id="softness" disabled type="range" min="1" max="6" value="3"><output id="radiusText" style="white-space:nowrap;font-size:13px">3 px</output></div>
-<div><label><input id="outline" disabled type="checkbox"> Ajouter un fin liseré sombre</label></div>
-<label><input id="spread" type="checkbox" checked> Remplissage progressif des bassins</label>
 <div><label><input id="retain" type="checkbox" checked> Conserver l’eau dans les cuvettes</label></div>
 <details><summary>Réglages de rétention</summary>
 <label><input id="cycle" type="checkbox" checked> Entre deux pleines mers</label>
 <small style="display:block;white-space:pre-line" id="prior"></small>
 <output style="display:block;color:#ffce93" id="reference"></output>
-<section><label>Profondeur minimale (cm)<br><input id="minimum" aria-describedby="minimumHelp" type="number" min="0" max="600" value="5"></label>
+<section><label>Profondeur minimale (cm)<br><input id="minimum" aria-describedby="minimumHelp" type="number" min="0" max="600" value="0"></label>
 <label>Drainage (cm/h)<br><input id="drain" type="number" min="0" max="100" step="0.5" value="0"></label></section>
 <p id="minimumHelp">Pour remplir une cuvette, la pleine mer doit dépasser son seuil de sortie. La profondeur d’eau retenue au-dessus du fond doit être strictement supérieure à la valeur choisie. À 0 cm, toute profondeur positive compte.</p>
 <label><input id="custom" type="checkbox"> Imposer une pleine mer</label>
@@ -117,8 +124,17 @@ Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain so
 <label>Depuis l’isolement (h)<br><input id="elapsed" type="number" min="0" max="999" step=".5" value="6" disabled></label></section>
 Si la prochaine pleine mer est plus basse, le plafond de rétention descend linéairement entre les deux hauteurs. Sinon il reste fixé à la dernière pleine mer. Seuls les seuils franchis à la dernière pleine mer sont pris en compte. Décochez cette option pour conserver les remplissages plus anciens. Le drainage commence quand la mer redescend sous ce seuil. En mode manuel, le maximum connu et celui du curseur sont mémorisés jusqu’au retour à une date. Pour simuler une durée de drainage manuelle, imposez une pleine mer.
 </details>
+<p>Pour le calcul de la marée, les zones sans altitude reliées au large par le bord nord sont supposées toujours immergées. Leur profondeur reste inconnue.</p>
+</details>
+<details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
+<p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte de Renote.</p>
+<span style="color:#85e8d2">━ Calcul harmonique</span>　<span style="color:#ffb376">━ Mesures</span>
+<svg id="gaugePlot" viewBox="0 0 408 174" role="img" aria-label="Courbes à Roscoff en heure de Paris"></svg>
+<div id="gaugeValue"></div><small id="gaugeInfo"></small> <button id="reload">Actualiser</button>
+</details>
+<p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. Espace lance ou suspend l’animation. F ouvre le plein écran. Les photos aériennes IGN couvrent les zones sans altitude Litto3D. Elles restent fixes pendant la marée. En leur absence, ces zones apparaissent en gris.</p>
 <details><summary>Sources et limites</summary>
-Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Le remplissage progressif simule visuellement l’avancée de l’eau depuis les passages ouverts, selon la distance parcourue. À marée descendante, le même effet est inversé. Désactivez-le pour retrouver les seuils statiques au centimètre. Ce délai graphique ne prédit pas la vitesse réelle des courants. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
+Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. L’eau atteint chaque zone dès que la marée atteint son seuil de connexion à la mer. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
 Coefficient de <a href="https://services.data.shom.fr/hdm/vignette/grande/BREST?locale=fr">Brest (Shom)</a> associé à la pleine mer de Ploumanac’h. Il change à la basse mer locale. Le tiret indique une valeur indisponible.<br>
 Prédiction 2020–2035 calculée par analyse harmonique avec UTide des hauteurs du modèle <a href="https://tds1.ifremer.fr/thredds/dodsC/MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE.html">Ifremer MARC MANW250</a> à 48,845° N, 3,508° O. Niveau moyen local estimé à +0,45 m IGN69. Sans surcote météorologique. Rétention calculée à partir des deux jours UTC précédents et du jour sélectionné. Vitesse verticale du niveau marin, distincte du courant.<br>
 Roscoff · analyse indépendante des observations horaires validées de 2025, comparaison avec les mesures brutes de la station 54. <a href="https://doi.org/10.17183/REFMAR#RONIM">REFMAR / RONIM, Shom et partenaires</a>.<br>
@@ -158,14 +174,6 @@ const terrain=[[0,133,109,91],[6,157,126,97],[126,214,184,139],[202,248,226,180]
 function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i-1],b=stops[i];for(let j=a[0];j<=b[0];j++)out[j]=a.slice(1).map((x,k)=>x+(b[k+1]-x)*(j-a[0])/(b[0]-a[0]))}return out}
 const water=palette(sea);
 function draw(){if(frame==null)frame=requestAnimationFrame(()=>{frame=null;render()})}
-$('spread').onchange=draw;
-function coverage(stage,r,lag){
- const advance=stage-r-lag*.04;
- if(advance<=0)return 0;
- if(advance>=2)return 1;
- const t=advance*.5;
- return t*t*(3-2*t)
-}
 /*POOLS*/
 /*TERRAIN*/
 function render(){
@@ -176,18 +184,18 @@ function render(){
  updateReadout();
  $('quick').textContent=timer?'Ⅱ':'▶';
  metres=$('nativeGrid').checked?1:resolution(scale);
- const key=[width,height,cx,cy,span,metres,level!==null].join('/');
+ const key=[width,height,cx,cy,span,metres,level!==null,planThreshold(),$('missing').checked].join('/');
  const fresh=key!==viewKey;
  if(fresh){sampleView(left,top,img.data);viewKey=key}
- const retained=pools(),progressive=$('spread').checked,minimum=Math.max(0,+$('minimum').value);
+ const retained=pools(),minimum=Math.max(0,+$('minimum').value);
  let display=img;
  if(level!==null){
-  paintTide(img.data,fresh,progressive,retained,minimum);
+  paintTide(img.data,fresh,retained,minimum);
   if($('clean').checked&&!preview)display=shoreline()
  }
  ctx.putImageData(display,0,0);surroundings(left,top);
  report(startPaint,fresh&&!preview);
- $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m';
+ $('legend').textContent='↑ N grille · '+Math.round(width*scale)+' × '+Math.round(height*scale)+' m'+($('missing').checked?' · Blanc = altitude inconnue':'');
 }
 /*NAV*/
 function show(h,msg,rate){
@@ -251,8 +259,8 @@ function offsetDay(delta){
  const midnight=Date.parse(day.value+'T00:00:00Z');
  if(Number.isFinite(midnight))selectDay(new Date(midnight+delta*86400000).toISOString().slice(0,10))
 }
-$('prevDay').onclick=()=>offsetDay(-1);
-$('nextDay').onclick=()=>offsetDay(1);
+$('backDay').onclick=$('prevDay').onclick=()=>offsetDay(-1);
+$('forwardDay').onclick=$('nextDay').onclick=()=>offsetDay(1);
 $('fullDay').onfocus=()=>{stop();revealTimeline()};
 $('fullDay').onchange=()=>{
  if($('fullDay').value)selectDay($('fullDay').value);
@@ -272,9 +280,23 @@ manual.oninput=()=>{stop();seq++;
   }
  }
  previous=Math.max(previous,+manual.value);manualMode=true;show(+manual.value,'Mode manuel · heure déconnectée')};
-$('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';let due=performance.now()+period();const tick=async()=>{
+function playbackClock(time,now,factor){
+ return {
+  at(t){return Math.round(time+(t-now)*factor)},
+  change(t,next){time=this.at(t);now=t;factor=next}
+ }
+}
+let playback;
+$('multiplier').onchange=()=>{
+ if(timer)playback.change(performance.now(),Number($('multiplier').value))
+};
+$('play').onclick=()=>{if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;$('play').textContent='Ⅱ Pause';
+ const start=performance.now();
+ playback=playbackClock(selected,start,Number($('multiplier').value));
+ let due=start+period();
+ const tick=async()=>{
  const token=timer;
- await update(selected+1000*Number($('step').value));
+ await update(playback.at(performance.now()));
  if(timer===token){
   const now=performance.now(),dt=period();
   due=Math.max(due+dt,now+dt*.25);
@@ -286,15 +308,13 @@ setInterval(()=>{if(live)update(Date.now())},1000);
 $('now').click();
 async function init(blocks){
  let buf=document.createElement('canvas');buf.width=buf.height=1000;let b=buf.getContext('2d',{willReadFrequently:true});
- let loaded=0;for(const [key,src] of Object.entries(blocks)){const tiles=[],front=src.pop();await Promise.all(src.map((url,i)=>new Promise((resolve,reject)=>{let im=new Image();im.onerror=reject;im.onload=()=>{b.drawImage(im,0,0);tiles[i]=b.getImageData(0,0,1000,1000).data;$('progress').textContent=(++loaded)+' / '+(25*Object.keys(blocks).length);resolve()};im.src=url})))
- // Decode the travel mask into the unused alpha byte of each terrain sample.
- const mask=new Image();await new Promise((ok,fail)=>{mask.onload=ok;mask.onerror=fail;mask.src=front});
+ let loaded=0;for(const [key,src] of Object.entries(blocks)){const tiles=[],spillUrl=src.pop();await Promise.all(src.map((url,i)=>new Promise((resolve,reject)=>{let im=new Image();im.onerror=reject;im.onload=()=>{b.drawImage(im,0,0);tiles[i]=b.getImageData(0,0,1000,1000).data;$('progress').textContent=(++loaded)+' / '+(25*Object.keys(blocks).length);resolve()};im.src=url})))
+ const mask=new Image();await new Promise((ok,fail)=>{mask.onload=ok;mask.onerror=fail;mask.src=spillUrl});
  for(let i=0;i<25;i++){
   b.drawImage(mask,i%5*1000,Math.floor(i/5)*1000,1000,1000,0,0,1000,1000);
   const pixels=b.getImageData(0,0,1000,1000).data,terrainTile=tiles[i];
   terrainTile.spill=new Uint16Array(1000000);
   for(let p=0;p<pixels.length;p+=4){
-   terrainTile[p+3]=pixels[p];
    terrainTile.spill[p>>2]=(pixels[p+1]<<8)|pixels[p+2]
   }
  }

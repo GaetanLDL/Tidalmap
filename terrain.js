@@ -58,8 +58,18 @@ for(let code=0,i=1;code<65535;code++){
  for(let ch=0;ch<3;ch++)dryColor[code*3+ch]=terrain[i-1][ch+1]*(1-w)+terrain[i][ch+1]*w
 }
 let viewKey='',samples,addresses,spills,count=0,lastSea=0,metres=1;
+// Renote harmonic maximum, 2033-03-03 06:51:27 UTC (2020–2035).
+// Spill values are centimetres above -6 m IGN69.
+const highestTide=5.281555244647195;
+let planClip;
+function planThreshold(){
+ return +$('opacity').value>0?Math.floor(600+100*Math.max(highestTide,level??0)):0
+}
 function sampleView(left,top,a){
- const total=width*height,n=1000/metres;
+ const threshold=planThreshold();
+ planClip=threshold?new Path2D():null;
+ const land=threshold?new Uint8Array(width):null;
+ const total=width*height,n=1000/metres,highlight=$('missing').checked;
  shoreMask=new Uint8Array(total);
  if(!samples||samples.length<total){
   samples=new Uint32Array(total);addresses=new Uint32Array(total);spills=new Uint16Array(total)
@@ -72,45 +82,57 @@ function sampleView(left,top,a){
   const y=Math.floor((top+(j+.5)*scale)/metres),by=Math.floor(y/(5*n)),localY=y-by*5*n;
   const row=Math.floor(localY/n)*5,off=localY%n*n;
   let last=-99,block;
+  if(land)land.fill(0);
   for(let i=0;i<width;i++){
    const raw=cols[i],bx=Math.floor(raw/(5*n)),x=raw-bx*5*n;
    if(bx!==last){last=bx;block=grid.get(bx+','+by)?.[metres]}
    if(!block){shoreMask[p>>2]=255;a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
    const tile=block[row+Math.floor(x/n)],q=(off+x%n)*4;
    const z=tile[q]*256+tile[q+1],shade=tile[q+2];
-   if(z===65535){shoreMask[p>>2]=255;a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
+   if(z===65535){
+    shoreMask[p>>2]=255;
+    a[p++]=highlight?255:59;
+    a[p++]=highlight?255:67;
+    a[p++]=highlight?255:76;
+    a[p++]=highlight?255:0;continue
+   }
    const sill=tile.spill[q>>2];
+   if(land&&sill>threshold)land[i]=1;
    if(level!==null&&sill<=1200){
-    samples[count]=z|(shade<<16)|(tile[q+3]<<24);
+    samples[count]=z|(shade<<16);
     addresses[count]=p>>2;spills[count++]=sill;p+=4;continue
    }
    const c=z*3,l=shade/128;
    a[p++]=dryColor[c]*l;a[p++]=dryColor[c+1]*l;a[p++]=dryColor[c+2]*l;a[p++]=255
   }
+  // Combine consecutive land pixels into one horizontal clip per run.
+  if(land)for(let x=0;x<width;){
+   if(!land[x]){x++;continue}
+   const start=x++;
+   while(x<width&&land[x])x++;
+   planClip.rect(start,j,x-start,1)
+  }
  }
 }
-function paintTide(a,fresh,progressive,retained,minimum){
+function paintTide(a,fresh,retained,minimum){
  const tide=level*100+600,active=fresh?1200:Math.max(lastSea,tide)+5;
  lastSea=tide;
  for(let i=0;i<count;i++){
   const sample=samples[i],code=sample&65535,z=code-32168,sill=spills[i];
   if(sill>active&&sill<=z)continue;
   const l=((sample>>>16)&255)/128,p=addresses[i]*4,c=code*3;
-  let amount=0,depth=tide-z;
-  if(retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8){
-   depth=retained[sill]-z;amount=1
-  }else if(!sill)amount=1;
-  else if(progressive)amount=coverage(tide/5,sill/5,sample>>>24);
-  else amount=tide>=sill?1:0;
-  shoreMask[addresses[i]]=Math.round(amount*254);
-  if(amount===0){
+  const held=retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8;
+  const wet=held||tide>=sill;
+  shoreMask[addresses[i]]=wet?254:0;
+  if(!wet){
    a[p]=dryColor[c]*l;a[p+1]=dryColor[c+1]*l;a[p+2]=dryColor[c+2]*l
   }else{
-   const d=Math.min(599,Math.max(0,depth*amount*.2)),n=Math.floor(d);
-   const from=water[n],to=water[n+1],wl=(.55+.45*l)*amount,t=(d-n)*wl,f=wl-t,dry=(1-amount)*l;
-   a[p]=dryColor[c]*dry+from[0]*f+to[0]*t;
-   a[p+1]=dryColor[c+1]*dry+from[1]*f+to[1]*t;
-   a[p+2]=dryColor[c+2]*dry+from[2]*f+to[2]*t
+   const depth=(held?retained[sill]:tide)-z;
+   const d=Math.min(599,Math.max(0,depth*.2)),n=Math.floor(d);
+   const from=water[n],to=water[n+1],wl=.55+.45*l,t=(d-n)*wl,f=wl-t;
+   a[p]=from[0]*f+to[0]*t;
+   a[p+1]=from[1]*f+to[1]*t;
+   a[p+2]=from[2]*f+to[2]*t
   }
   a[p+3]=255
  }
@@ -173,6 +195,7 @@ function shoreline(){
  }
  return shoreImage
 }
+$('missing').onchange=draw;
 $('outline').onchange=draw;
 $('softness').oninput=()=>{
  $('radiusText').textContent=$('softness').value+' px';draw()

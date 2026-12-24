@@ -82,11 +82,6 @@ function zoom(f,[x,y]=[0,0]){
  const next=clamp(span*f,120,15000);
  cx+=x*(span-next);cy+=y*(span-next);span=next;move()
 }
-function center(x,y,s){cx=x;cy=y;span=s;move()}
-$('whole').onclick=()=>center(2500,2500,5000);
-$('island').onclick=()=>center(2970,930,1830);
-$('around').onclick=()=>center(2500,2500,15000);
-$('plus').onclick=()=>zoom(.75);$('minus').onclick=()=>zoom(4/3);
 canvas.onwheel=e=>{
  e.preventDefault();
  const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?500:1);
@@ -140,43 +135,96 @@ $('screen').onclick=async()=>{
 document.addEventListener('fullscreenchange',screenState);
 new ResizeObserver(draw).observe(panel);
 document.addEventListener('keydown',e=>{
+ if(e.key===' '){
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable)return;
+  if(e.target.matches('textarea,select,input:not([type="range"])'))return;
+  e.preventDefault();
+  if(!e.repeat)$('play').click();
+  return
+ }
  if(e.key==='Escape'){panel.classList.remove('expanded');screenState()}
  if(['INPUT','SELECT'].includes(e.target.tagName)&&!(e.target===$('scrub')&&e.key==='f'))return;
  const n=span*.1,actions={ArrowLeft:()=>cx-=n,ArrowRight:()=>cx+=n,ArrowDown:()=>cy+=n,ArrowUp:()=>cy-=n,
- '+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),Home:()=>$('whole').click(),f:()=>$('screen').click()};
+ '+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),f:()=>$('screen').click()};
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();move()}
 });
 $('quick').onclick=()=>$('play').click();
-$('zin').onclick=()=>$('plus').click();$('zout').onclick=()=>$('minus').click();
-$('reset').onclick=()=>$('whole').click();
-function photo(x,y){
- const key=x+','+y;
- if(photos.has(key))return photos.get(key);
+$('zin').onclick=()=>zoom(.75);$('zout').onclick=()=>zoom(4/3);
+$('opacity').oninput=()=>{
+ $('opacityText').textContent=$('opacity').value+' %';draw()
+};
+function photo(x,y,size=2500,plan=false){
+ const key=(plan?'plan/'+size+'/':'')+x+','+y;
+ if(photos.has(key)){
+  const cached=photos.get(key);
+  photos.delete(key);photos.set(key,cached);
+  return cached
+ }
  if(preview)return;
- const west=220000+x*2500,north=6880000-y*2500;
+ const west=220000+x*size,north=6880000-y*size;
  const image=new Image();
+ if(photos.size>=64)photos.delete(photos.keys().next().value);
  photos.set(key,image);
- image.onload=draw;image.onerror=()=>{photos.set(key,null);draw()};
+ image.onload=draw;image.onerror=()=>{if(photos.get(key)===image)photos.set(key,null);draw()};
  image.src='https://data.geopf.fr/wms-r/ows?'+new URLSearchParams({
-  SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:'ORTHOIMAGERY.ORTHOPHOTOS',
-  STYLES:'',CRS:'EPSG:2154',BBOX:[west,north-2500,west+2500,north].join(','),
-  FORMAT:'image/jpeg',WIDTH:1024,HEIGHT:1024
+  SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:plan?'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2':'ORTHOIMAGERY.ORTHOPHOTOS',
+  STYLES:'',CRS:'EPSG:2154',BBOX:[west,north-size,west+size,north].join(','),
+  FORMAT:plan?'image/png':'image/jpeg',WIDTH:1024,HEIGHT:1024
  });
  return image
 }
 function surroundings(left,top){
  let outside=false,failed=false,shown=false;
  for(let y=-2;y<4;y++)for(let x=-2;x<4;x++){
-  if(x>=0&&x<2&&y>=0&&y<2)continue;
+
   const u=(x*2500-left)/scale,v=(y*2500-top)/scale,d=2500/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
-  if(grid.has(Math.floor(x/2)+','+Math.floor(y/2)))continue;
+  const inside=grid.has(Math.floor(x/2)+','+Math.floor(y/2));
+  if(inside&&$('missing').checked)continue;
   outside=true;
   const im=photo(x,y);
   if(im===null)failed=true;
-  if(im?.naturalWidth){ctx.drawImage(im,Math.floor(u),Math.floor(v),Math.ceil(d)+1,Math.ceil(d)+1);shown=true}
+  if(im?.naturalWidth){
+   ctx.save();
+   if(inside)ctx.globalCompositeOperation='destination-over';
+   const x0=Math.round(u),y0=Math.round(v);
+   ctx.drawImage(im,x0,y0,Math.round(u+d)-x0,Math.round(v+d)-y0);
+   ctx.restore();
+   shown=true
+  }
  }
- $('credit').textContent=outside?((shown?'© IGN · photos hors simulation':'')+(failed?' · IGN indisponible':shown?'':'Chargement IGN…')):'';
+ if(!$('missing').checked){
+  ctx.save();
+  ctx.globalCompositeOperation='destination-over';
+  ctx.fillStyle='#3b434c';
+  ctx.fillRect(0,0,width,height);
+  ctx.restore()
+ }
+ const credits=[];
+ if(shown)credits.push('Photos hors simulation');
+ if(failed)credits.push('Photos indisponibles');
+ if(outside&&!shown&&!failed)credits.push('Chargement des photos…');
+ const alpha=Number($('opacity').value)/100;
+ if(alpha>0){
+  const size=scale<.8?625:scale<1.6?1250:scale<4?2500:5000;
+  let loaded=false,error=false;
+  ctx.save();ctx.clip(planClip);ctx.globalAlpha=alpha;
+  for(let y=Math.floor(top/size);y*size<top+height*scale;y++){
+   for(let x=Math.floor(left/size);x*size<left+width*scale;x++){
+    const im=photo(x,y,size,true);
+    if(im===null)error=true;
+    if(!im?.naturalWidth)continue;
+    const u=Math.round((x*size-left)/scale),v=Math.round((y*size-top)/scale);
+    ctx.drawImage(im,u,v,Math.round(((x+1)*size-left)/scale)-u,Math.round(((y+1)*size-top)/scale)-v);
+    loaded=true
+   }
+  }
+  ctx.restore();
+  if(loaded)credits.push('Plan IGN');
+  if(error)credits.push('Plan indisponible');
+  else if(!loaded)credits.push('Chargement du plan…')
+ }
+ $('credit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
 }
 $('nativeGrid').onchange=draw;
 canvas.onmouseleave=()=>{$('alt').textContent=''};

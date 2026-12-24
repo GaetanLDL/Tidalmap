@@ -40,14 +40,22 @@ r=np.empty_like(q)
 subprocess.run(['cc','-shared','-fPIC','-O3',str(root/'flood.c'),'-o',str(root/'flood.so')],check=True)
 flood=c.CDLL(str(root/'flood.so')).flood
 flood.restype=c.c_int
+# Only gaps continuously connected to the open sea can transmit water.
+# Reuse flood on a binary grid. Seed only the northern edge by padding
+# the east and west with impermeable columns. Keep z intact for display.
+def marine_gaps(z):
+    gaps=np.full((h,w+2),1201,'int16')
+    gaps[:,1:-1][np.isnan(z)]=0
+    connected=np.empty_like(gaps)
+    if flood(w+2,h,c.c_void_p(gaps.ctypes.data),c.c_void_p(connected.ctypes.data)):
+        sys.exit('Not enough memory for marine connectivity')
+    return connected[:,1:-1]==0
+
+# Zero is the hydraulic lower bound (-6 m IGN69), not a measured depth.
+q[marine_gaps(z)]=0
 if flood(w,h,c.c_void_p(q.ctypes.data),c.c_void_p(r.ctypes.data)):
     sys.exit('Not enough memory for connectivity calculation')
 del q
-lag=np.empty_like(r,dtype=np.uint8)
-front=c.CDLL(str(root/'flood.so')).front
-front.restype=c.c_int
-if front(w,h,c.c_void_p(r.ctypes.data),c.c_void_p(lag.ctypes.data)):
-    sys.exit('Not enough memory for visual front')
 for bx,by in sorted(blocks):
     dest=root/'tiles'
     if (bx,by)!=(0,0):
@@ -69,7 +77,7 @@ for bx,by in sorted(blocks):
             # Keep the original 1 m flood graph, including unreachable cells.
             spill=r[s]
             mask[j*1000:(j+1)*1000,i*1000:(i+1)*1000]=np.stack(
-                [lag[s],spill>>8,spill&255],axis=2)
+                [np.zeros_like(spill),spill>>8,spill&255],axis=2)
             dy,dx=np.gradient(a)
             shade=np.nan_to_num((1+dx*.75+dy*.9)/np.sqrt(1+dx*dx+dy*dy),nan=1).clip(.38,1.42)
             data=np.stack([encoded>>8,encoded&255,shade*128],axis=2)
