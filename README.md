@@ -1,4 +1,5 @@
-# Renote Tides
+# Tidalmap
+afficher la marée sur les cartes
 
 Interactive tide map for Île Renote, Trégastel, France. The interface is in French.
 
