@@ -27,8 +27,9 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 <hr><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
 <p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. F ouvre le plein écran. Les photos IGN des alentours sont fixes. Le gris indique les données manquantes.</p>
+<label><input id="spread" type="checkbox" checked> Remplissage progressif des bassins</label>
 <details><summary>Sources et limites</summary>
-Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Simulation statique des zones connectées à la mer, avec fondu entre les seuils de 5 cm. Sans houle ni rétention. Hors navigation.<br>
+Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. Le remplissage progressif simule visuellement l’avancée de l’eau depuis les passages ouverts, selon la distance parcourue. À marée descendante, le même effet est inversé. Désactivez-le pour retrouver les seuils statiques de 5 cm. Ce délai graphique ne prédit pas la vitesse réelle des courants. Sans houle ni rétention. Hors navigation.<br>
 Du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
 Autres dates selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé de +0,45 m d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
@@ -46,6 +47,14 @@ const terrain=[[0,133,109,91],[6,157,126,97],[126,214,184,139],[202,248,226,180]
 function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i-1],b=stops[i];for(let j=a[0];j<=b[0];j++)out[j]=a.slice(1).map((x,k)=>x+(b[k+1]-x)*(j-a[0])/(b[0]-a[0]))}return out}
 const land=palette(terrain),water=palette(sea);
 function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render)}
+$('spread').onchange=draw;
+function coverage(stage,r,lag){
+ const advance=stage-r-lag*.04;
+ if(advance<=0)return 0;
+ if(advance>=2)return 1;
+ const t=advance*.5;
+ return t*t*(3-2*t)
+}
 function render(){
  if(!ready)return;
  resize();
@@ -54,6 +63,7 @@ function render(){
  $('quick').textContent=timer?'Ⅱ':'▶';
  let k=level===null?-1:Math.floor(level*20+120),a=img.data,p=0;
  const mix=level===null?0:level*20+120-k;
+ const progressive=$('spread').checked,stage=k+mix;
  const cols=new Int32Array(width);
  for(let i=0;i<width;i++)cols[i]=Math.floor(left+(i+.5)*scale);
  for(let j=0;j<height;j++){
@@ -68,7 +78,19 @@ function render(){
  let l=l0;
  if(r===255){a[p++]=59;a[p++]=67;a[p++]=76;a[p++]=255;continue}
  let c=land[g];
- if(r<=k+1 && r<=240 && level!==null){
+ if(progressive && r>0 && r<=240 && r<=k+1 && level!==null){
+   const amount=coverage(stage,r,tile[q+3]);
+   if(amount>0){
+    // Fade in shallow water first, then deepen it as the front passes.
+    const d=Math.max(0,stage+6-g+(g<6?(6-g)*40:0))*amount;
+    const n=Math.floor(d),b=d-n,wl=(.55+.45*l)*amount;
+    const dry=(1-amount)*l,lo=wl*(1-b),hi=wl*b;
+    const u=water[n],v=water[n+1];
+    a[p++]=c[0]*dry+u[0]*lo+v[0]*hi;
+    a[p++]=c[1]*dry+u[1]*lo+v[1]*hi;
+    a[p++]=c[2]*dry+u[2]*lo+v[2]*hi;a[p++]=255;continue
+   }
+ }else if(r<=k+1 && r<=240 && level!==null){
    const depth=k+6-g+(g<6?(6-g)*40:0), wl=.55+.45*l;
    if(r===k+1||depth>=0){
     const from=r===k+1?c:water[depth],to=water[Math.max(0,depth+1)];
@@ -127,7 +149,14 @@ setInterval(()=>{if(live)update(Date.now())},1000);
 $('now').click();
 async function init(blocks){
  let buf=document.createElement('canvas');buf.width=buf.height=1000;let b=buf.getContext('2d',{willReadFrequently:true});
- let loaded=0;for(const [key,src] of Object.entries(blocks)){const tiles=[];await Promise.all(src.map((url,i)=>new Promise((resolve,reject)=>{let im=new Image();im.onerror=reject;im.onload=()=>{b.drawImage(im,0,0);tiles[i]=b.getImageData(0,0,1000,1000).data;$('progress').textContent=(++loaded)+' / '+(25*Object.keys(blocks).length);resolve()};im.src=url})))
+ let loaded=0;for(const [key,src] of Object.entries(blocks)){const tiles=[],front=src.pop();await Promise.all(src.map((url,i)=>new Promise((resolve,reject)=>{let im=new Image();im.onerror=reject;im.onload=()=>{b.drawImage(im,0,0);tiles[i]=b.getImageData(0,0,1000,1000).data;$('progress').textContent=(++loaded)+' / '+(25*Object.keys(blocks).length);resolve()};im.src=url})))
+ // Decode the travel mask into the unused alpha byte of each terrain sample.
+ const mask=new Image();await new Promise((ok,fail)=>{mask.onload=ok;mask.onerror=fail;mask.src=front});
+ for(let i=0;i<25;i++){
+  b.drawImage(mask,i%5*1000,Math.floor(i/5)*1000,1000,1000,0,0,1000,1000);
+  const pixels=b.getImageData(0,0,1000,1000).data,terrainTile=tiles[i];
+  for(let p=0;p<pixels.length;p+=4)terrainTile[p+3]=pixels[p]
+ }
  grid.set(key,tiles)}
  ready=true;$('progress').remove();render()
 }

@@ -42,11 +42,19 @@ flood=c.CDLL(str(root/'flood.so')).flood
 flood.restype=c.c_int
 if flood(w,h,c.c_void_p(q.ctypes.data),c.c_void_p(r.ctypes.data)):
     sys.exit('Not enough memory for connectivity calculation')
+del q
+lag=np.empty_like(r,dtype=np.uint8)
+front=c.CDLL(str(root/'flood.so')).front
+front.restype=c.c_int
+if front(w,h,c.c_void_p(r.ctypes.data),c.c_void_p(lag.ctypes.data)):
+    sys.exit('Not enough memory for visual front')
 for bx,by in sorted(blocks):
     dest=root/'tiles'
     if (bx,by)!=(0,0):
         dest=dest/f'{bx},{by}'
     dest.mkdir(exist_ok=True,parents=True)
+    ox,oy=bx*5000-xmin,by*5000-ymin
+    Image.fromarray(lag[oy:oy+5000,ox:ox+5000]).save(dest/'front.png',compress_level=2)
     for j in range(5):
         for i in range(5):
             x=5000*bx+1000*i-xmin

@@ -5,6 +5,7 @@ root=Path(__file__).parent
 def images(folder):
     files=sorted(folder.glob('[0-4][0-4].png'))
     assert len(files)==25, folder
+    files.append(folder/'front.png')
     return ['data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode() for f in files]
 blocks={'0,0':images(root/'tiles')}
 for path in sorted((root/'tiles').glob('*,*')):

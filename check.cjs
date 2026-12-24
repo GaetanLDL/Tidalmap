@@ -13,6 +13,7 @@ Object.assign(global,{
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
+ assert.equal(coverage(86,86,0),0);assert.equal(coverage(87,86,0),.5);assert.equal(coverage(87,86,25),0);assert.equal(coverage(89,86,25),1);
  zoom(.5,[.25,0]);assert.equal(cx+.25*span,3750);
  const pt=(pointerId,clientX)=>({pointerId,clientX,clientY:500,button:0});
  canvas.onpointerdown(pt(1,250));canvas.onpointermove(pt(1,350));

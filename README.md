@@ -43,3 +43,7 @@ Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after buildi
 ## Publishing
 
 The project owner can run `./publish.sh` with an authenticated GitHub CLI to create the private GaetanLDL/renote-tides repository if needed and push main without force.
+
+### Progressive basin filling
+
+The default rendering uses a separate front.png per block. A second traversal across the connected grid assigns an illustrative cost of 0.25 mm of equivalent tide rise per metre traveled beyond a sill, capped at 51 cm. Water fades in over another 10 cm. Falling water reverses that effect. Missing terrain can hide channels and change the route. Disable “Remplissage progressif des bassins” to compare the static thresholds. The visual timing is not a hydraulic prediction.
