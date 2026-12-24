@@ -50,6 +50,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  $('outline').checked=true;assert(shoreline().data[78*4+1]<255);
  $('outline').checked=false;
  assert.equal(filtered[74*4],original[74*4]);assert.deepEqual(shoreline().data,filtered);
+ $('softness').value=1;assert.notDeepEqual(shoreline().data,filtered);
+ $('softness').value=3;shoreMask[77]=255;assert.equal(shoreline().data[78*4],original[78*4]);
  width=height=1200;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const depths=poolLevels(cycle,6*hr,-4,0,true);

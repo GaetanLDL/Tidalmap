@@ -119,45 +119,65 @@ function paintTide(a,fresh,progressive,retained,minimum){
 // Antialias only mixed land/water neighborhoods. The original terrain pixels
 // stay intact, so the filter never builds up across frames.
 let shoreMask,shoreImage;
+function rgb(src,i){const p=i*4;return src[p]|(src[p+1]<<8)|(src[p+2]<<16)}
 function shoreline(){
  if(!shoreImage||shoreImage.width!==width||shoreImage.height!==height)
   shoreImage=ctx.createImageData(width,height);
  const src=img.data,dst=shoreImage.data,m=shoreMask;
  const outline=$('outline').checked;
  dst.set(src);
- // Check four adjacent mask values at once on aligned rows.
- const words=width%4===0?new Uint32Array(m.buffer):null;
- const stride=width>>2;
- for(let y=1;y<height-1;y++){
-  const end=(y+1)*width-1;
-  for(let i=y*width+1;i<end;i++){
-   if(words&&(i&3)===0&&i+4<=end){
-    const j=i>>2,bits=words[j];
-    if((bits===0||bits===0xfefefefe||bits===0xffffffff)&&
-       bits===words[j-stride]&&bits===words[j+stride]&&
-       m[i-1]===m[i]&&m[i+4]===m[i]){i+=3;continue}
+ // Filter only where the visible water coverage changes. The high bits of
+ // each rolling column sum flag missing data, which must never bleed in.
+ const radius=Math.min(7,Math.max(1,Math.round((+$('softness').value||3)*width/(canvas.clientWidth||width))));
+ const diameter=radius*2+1,area=diameter*diameter;
+ const columns=new Int32Array(width),redBlue=new Uint32Array(width),green=new Int32Array(width);
+ const colors=new Uint32Array(src.buffer);
+ const little=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
+ const missing=65536;
+ for(let j=0;j<diameter;j++){
+  const start=j*width;
+  for(let x=0;x<width;x++){
+   const color=little?colors[start+x]:rgb(src,start+x);
+   redBlue[x]+=color&0xff00ff;green[x]+=(color>>>8)&255;
+   const v=m[start+x];columns[x]+=v===255?missing:v
+  }
+ }
+ for(let y=radius;y<height-radius;y++){
+  const base=y*width;
+  if(y>radius){
+   const add=base+radius*width,remove=base-(radius+1)*width;
+   for(let x=0;x<width;x++){
+    const hi=little?colors[add+x]:rgb(src,add+x),lo=little?colors[remove+x]:rgb(src,remove+x);
+    redBlue[x]+=(hi&0xff00ff)-(lo&0xff00ff);
+    green[x]+=((hi>>>8)&255)-((lo>>>8)&255);
+    const u=m[add+x],v=m[remove+x];
+    columns[x]+=(u===255?missing:u)-(v===255?missing:v)
    }
-   const v=m[i];
-   if(v===255)continue;
-   const n=m[i-width],s=m[i+width],e=m[i+1],w=m[i-1];
-   if(v===n&&v===s&&v===e&&v===w)continue;
-   if(n===255||s===255||e===255||w===255)continue;
-   const nw=m[i-width-1],ne=m[i-width+1],sw=m[i+width-1],se=m[i+width+1];
-   if(nw===255||ne===255||sw===255||se===255)continue;
-   const mean=((n+s+e+w)*2+nw+ne+sw+se)/12;
-   const blend=Math.min(.48,Math.abs(mean-v)*.0034);
-   const ink=outline ? .56*Math.min(1,Math.max(0,(v-mean)/90))*Math.min(1,mean/32) : 0;
-   const p=i*4,d=width*4;
-   for(let c=0;c<3;c++){
-    const q=p+c;
-    const neighbors=((src[q-4]+src[q+4]+src[q-d]+src[q+d])*2+
-       src[q-d-4]+src[q-d+4]+src[q+d-4]+src[q+d+4])/12;
-    const tone=c===0?10:c===1?101:109;
-    dst[q]=(src[q]*(1-blend)+neighbors*blend)*(1-ink)+tone*ink
+  }
+  let sum=0,rb=0,g=0;
+  for(let x=0;x<diameter;x++){sum+=columns[x];rb+=redBlue[x];g+=green[x]}
+  for(let x=radius;x<width-radius;x++){
+   if(x>radius){
+    const hi=x+radius,lo=x-radius-1;
+    sum+=columns[hi]-columns[lo];rb+=redBlue[hi]-redBlue[lo];g+=green[hi]-green[lo]
    }
+   if(sum===0||sum===254*area||sum>=missing)continue;
+   const i=base+x,v=m[i],mean=sum/area;
+   const blend=Math.min(.94,Math.abs(mean-v)/87);
+   const ink=outline ? .55*Math.max(0,Math.min(1,(v-mean)/90))*Math.min(1,mean/32):0;
+   const from=(1-blend)*(1-ink),to=blend*(1-ink)/area,p=i*4;
+   dst[p]=src[p]*from+(rb&65535)*to+10*ink;
+   dst[p+1]=src[p+1]*from+g*to+101*ink;
+   dst[p+2]=src[p+2]*from+(rb>>>16)*to+109*ink
   }
  }
  return shoreImage
 }
 $('outline').onchange=draw;
-$('clean').onchange=()=>{$('outline').disabled=!$('clean').checked;draw()};
+$('softness').oninput=()=>{
+ $('radiusText').textContent=$('softness').value+' px';draw()
+};
+$('clean').onchange=()=>{
+ $('softness').disabled=$('outline').disabled=!$('clean').checked;
+ draw()
+};
