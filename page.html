@@ -87,7 +87,6 @@ Grilles de 1, 2, 4 ou 8 m selon le zoom. Le survol indique la cote du terrain so
 </details><label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
 <input id="manual" type="range" min="-6" max="6" step=".01">
 <p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. F ouvre le plein écran. Les photos IGN des alentours sont fixes. Le gris indique les données manquantes.</p>
-<div><label><input id="fineShore" type="checkbox" checked> Détail du rivage à 1 m</label></div>
 <div><label><input id="clean" type="checkbox"> Lisser le trait de côte</label></div>
 <div style="display:flex;align-items:center;gap:10px"><label for="softness">Rayon</label><input id="softness" disabled type="range" min="1" max="6" value="3"><output id="radiusText" style="white-space:nowrap;font-size:13px">3 px</output></div>
 <div><label><input id="outline" disabled type="checkbox"> Ajouter un fin liseré sombre</label></div>
@@ -162,12 +161,10 @@ function render(){
  const fresh=key!==viewKey;
  if(fresh){sampleView(left,top,img.data);viewKey=key}
  const retained=pools(),progressive=$('spread').checked,minimum=Math.max(1,+$('minimum').value);
- const refine=level!==null&&$('fineShore').checked&&scale>1&&(!timer||metres>1)&&!preview;
  let display=img;
  if(level!==null){
   paintTide(img.data,fresh,progressive,retained,minimum);
-  if(refine)display=refineShore(left,top,progressive,retained,minimum);
-  if($('clean').checked&&!preview)display=shoreline(display,refine?fineMask:shoreMask)
+  if($('clean').checked&&!preview)display=shoreline()
  }
  ctx.putImageData(display,0,0);surroundings(left,top);
  report(startPaint,fresh&&!preview);

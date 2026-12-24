@@ -70,7 +70,3 @@ The renderer chooses the largest spacing no greater than the metres per rendered
 ### Shoreline
 
 “Lisser le trait de côte” blends mixed wet/dry edges with a 1–6 px adjustable radius (default 3 px). The optional “Ajouter un fin liseré sombre” accent is off by default. It operates on a separate image, leaves the underlying grid and model intact, and skips missing-data boundaries. During navigation the filter pauses until the view settles.
-
-### Shoreline detail
-
-“Détail du rivage à 1 m” is on by default. Where adjacent overview pixels straddle half water coverage, the renderer samples the native grid on both sides. Playback uses a single cell per edge pixel. Paused views use four subpixel samples where the display covers more than one metre per pixel. The refinement pauses while dragging. Features that disappear entirely in an overview may have no detectable edge. Zoom in to inspect them. Underlying terrain and flood data remain unchanged. The separate smoothing effect is off by default.

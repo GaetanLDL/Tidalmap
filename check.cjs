@@ -52,23 +52,6 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(filtered[74*4],original[74*4]);assert.deepEqual(shoreline().data,filtered);
  $('softness').value=1;assert.notDeepEqual(shoreline().data,filtered);
  $('softness').value=3;shoreMask[77]=255;assert.equal(shoreline().data[78*4],original[78*4]);
- // A coarse shore crossing a source pixel with two dry and two wet samples.
- width=height=5;scale=2;level=0;timer=null;
- img=ctx.createImageData(5,5);img.data.fill(255);
- shoreMask=new Uint8Array(25);
- for(let i=0;i<25;i++)if(i%5>=2)shoreMask[i]=254;
- const detail=new Uint8ClampedArray(40000);
- detail.spill=new Uint16Array(10000);
- for(let i=0;i<10000;i++){
-  detail.set([128,0,128,0],4*i);detail.spill[i]=i%1000<5?700:500;
- }
- grid.set('0,0',{1:[detail]});
- const refined=refineShore(0,0,false,null,5);
- assert.equal(fineMask[12],127);assert.equal(shoreMask[12],254);
- assert.equal(edgeCount,6);assert.equal(refined.data[0],255);
- assert.deepEqual([...img.data],Array(100).fill(255));
- timer=1;refineShore(0,0,false,null,5);assert.equal(fineMask[12],254);
- timer=null;grid.clear();
  width=height=1200;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
  const depths=poolLevels(cycle,6*hr,-4,0,true);

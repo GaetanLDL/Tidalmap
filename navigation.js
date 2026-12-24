@@ -50,7 +50,7 @@ function report(start,initial=false){
  lastPaint=now;
  if(!initial)adapt(now-start,now);
  const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
- $('stats').textContent=width+' × '+height+' px · '+metres+' m'+($('fineShore').checked&&metres>1&&!preview&&level!==null?' · rivage 1 m':'')+(rate?' · '+rate:'');
+ $('stats').textContent=width+' × '+height+' px · '+metres+' m'+(rate?' · '+rate:'');
 }
 function settings(){
  $('goal').textContent=targetFPS()+' FPS';
