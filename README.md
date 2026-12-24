@@ -69,4 +69,4 @@ The renderer chooses the largest spacing no greater than the metres per rendered
 
 ### Shoreline
 
-“Lisser le trait de côte” blends mixed wet/dry edges and accents the wet side. It operates on a separate image, leaves the underlying grid and model intact, and skips missing-data boundaries. During navigation the filter pauses until the view settles.
+“Lisser le trait de côte” blends mixed wet/dry edges. The optional “Ajouter un fin liseré sombre” accent is off by default. It operates on a separate image, leaves the underlying grid and model intact, and skips missing-data boundaries. During navigation the filter pauses until the view settles.

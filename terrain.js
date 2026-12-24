@@ -123,6 +123,7 @@ function shoreline(){
  if(!shoreImage||shoreImage.width!==width||shoreImage.height!==height)
   shoreImage=ctx.createImageData(width,height);
  const src=img.data,dst=shoreImage.data,m=shoreMask;
+ const outline=$('outline').checked;
  dst.set(src);
  // Check four adjacent mask values at once on aligned rows.
  const words=width%4===0?new Uint32Array(m.buffer):null;
@@ -145,7 +146,7 @@ function shoreline(){
    if(nw===255||ne===255||sw===255||se===255)continue;
    const mean=((n+s+e+w)*2+nw+ne+sw+se)/12;
    const blend=Math.min(.48,Math.abs(mean-v)*.0034);
-   const ink=.56*Math.min(1,Math.max(0,(v-mean)/90))*Math.min(1,mean/32);
+   const ink=outline ? .56*Math.min(1,Math.max(0,(v-mean)/90))*Math.min(1,mean/32) : 0;
    const p=i*4,d=width*4;
    for(let c=0;c<3;c++){
     const q=p+c;
@@ -158,4 +159,5 @@ function shoreline(){
  }
  return shoreImage
 }
-$('clean').onchange=draw;
+$('outline').onchange=draw;
+$('clean').onchange=()=>{$('outline').disabled=!$('clean').checked;draw()};

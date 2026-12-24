@@ -46,6 +46,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  const original=img.data.slice(),filtered=shoreline().data.slice();
  assert.deepEqual(img.data,original);
  assert.notEqual(filtered[78*4],original[78*4]);
+ assert.equal(filtered[78*4+1],255);
+ $('outline').checked=true;assert(shoreline().data[78*4+1]<255);
+ $('outline').checked=false;
  assert.equal(filtered[74*4],original[74*4]);assert.deepEqual(shoreline().data,filtered);
  width=height=1200;
  const hr=3600000,cycle=[[0,4],[6*hr,-4],[12*hr,2],[18*hr,-4]];
