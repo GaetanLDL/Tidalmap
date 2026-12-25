@@ -1,6 +1,7 @@
 // UTide astronomical arguments and nodal factors sampled weekly after
 // removal of each constituent's fast rotation. UTC throughout.
 const models=/*HARMONICS*/;
+const station=isPleubian?models.pleubian:models.renote;
 const HOUR=3600000,DAY=24*HOUR;
 function harmonic(st,t){
  const h=(t-models.epoch)/HOUR,week=Math.floor(h/168),u=h/168-week;
@@ -16,9 +17,9 @@ function harmonic(st,t){
  return [z,rate*100]
 }
 let curveDay,curve,turns;
-function renote(t){
+function localTide(t){
  if(t<Date.UTC(2020,0,1)-HOUR||t>=Date.UTC(2036,0,1)-HOUR)return null;
- const [height,rate]=harmonic(models.renote,t);
+ const [height,rate]=harmonic(station,t);
  const start=Math.floor(t/DAY)*DAY;
  if(curveDay!==start){
   curveDay=start;curve=[];turns=[];
@@ -27,16 +28,16 @@ function renote(t){
   // Include the following high even for an instant just before midnight.
   let priorRate;
   for(let at=start-2*DAY;at<=start+2*DAY;at+=HOUR/12){
-   const [z,v]=harmonic(models.renote,at);
+   const [z,v]=harmonic(station,at);
    if(priorRate>0&&v<=0||priorRate<0&&v>=0){
     const high=priorRate>0;
     let lo=at-HOUR/12,hi=at;
     while(hi-lo>100){
      const mid=(lo+hi)/2;
-     if((harmonic(models.renote,mid)[1]>0)===high)lo=mid;else hi=mid
+     if((harmonic(station,mid)[1]>0)===high)lo=mid;else hi=mid
     }
     const peak=(lo+hi)/2;
-    const height=harmonic(models.renote,peak)[0];
+    const height=harmonic(station,peak)[0];
     if(peak<Date.UTC(2036,0,1)-HOUR)turns.push([peak,height,high]);
     if(high)curve.push([peak,height])
    }
@@ -143,9 +144,9 @@ function plotDay(date){
  const tomorrow=new Date(Date.parse(date+'T00:00:00Z')+DAY).toISOString().slice(0,10);
  const start=instant(date+'T00:00:00'),end=instant(tomorrow+'T00:00:00');
  const points=[];
- for(let at=start;at<=end;at+=HOUR/12)points.push([at,harmonic(models.renote,at)[0]]);
+ for(let at=start;at<=end;at+=HOUR/12)points.push([at,harmonic(station,at)[0]]);
  // The cached extrema cover two days on either side of the UTC date.
- renote(start+12*HOUR);
+ localTide(start+12*HOUR);
  return {start,end,points,events:turns.filter(([at])=>at>=start&&at<end)}
 }
 let dailyPlot;
@@ -186,7 +187,7 @@ function updatePlot(){
   svg.setAttribute('aria-label','Marée harmonique du '+$('plotDate').textContent+'. '+labels.join('. '));
   svg.innerHTML=html+'<line id="plotCursor" y1="42" y2="226" stroke="white" opacity=".65"/><circle id="plotDot" r="4" fill="white" stroke="#082732"/>'
  }
- const px=dailyPlot.x(selected),h=harmonic(models.renote,selected)[0];
+ const px=dailyPlot.x(selected),h=harmonic(station,selected)[0];
  $('plotCursor').setAttribute('x1',px);$('plotCursor').setAttribute('x2',px);
  $('plotDot').setAttribute('cx',px);$('plotDot').setAttribute('cy',y(h));
  $('plotValue').textContent=hour.value+' · '+plotHeight(h)

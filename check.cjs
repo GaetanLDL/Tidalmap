@@ -6,16 +6,22 @@ const node=id=>nodes[id]??={
  setPointerCapture(){},getContext:()=>({createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}}})
 };
 Object.assign(global,{
+ location:{search:""},window:{addEventListener(){}},
  document:{getElementById:node,querySelector:node,addEventListener(){}},
  ResizeObserver:class{observe(){}},cancelAnimationFrame(){},requestAnimationFrame(){},
  fetch:async()=>{throw Error('offline')},assert:require('node:assert/strict')
 });
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
-for(const id of ['changes','gpu'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
+for(const id of ['changes','gpu','mosaic'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
+ assert.deepEqual(views.pleubian,[-10000,-10000,25000]);
+ for(let row=0;row<5;row++)for(let col=0;col<5;col++){
+  const id='0'+(240+5*col)+'_'+(6890-5*row);
+  assert.deepEqual(views[id],[(col-2)*5000,(row-2)*5000,5000]);
+ }
  assert.deepEqual([.2,1,1.99,2,3.8,4,8,50].map(resolution),[1,1,1,2,2,4,8,8]);
  const cells=new Uint8ClampedArray([128,0,100,0,128,10,120,1,128,40,140,2,128,90,160,3]);
  cells.spill=new Uint16Array([600,610,645,690]);
@@ -111,7 +117,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  historyAt(peaks,12*hr,true);assert.equal(previous,2);
  const midnight=instant('2026-12-25T00:00:00');
  for(const at of [midnight-1000,midnight,midnight+1000]){
-  historyAt(renote(at)[2],at,false);
+  historyAt(localTide(at)[2],at,false);
   assert(lastHigh[0]<at&&nextHigh[0]>at);
   assert.equal(highReference(at,lastHigh,nextHigh),lastHigh[1])
  }
@@ -171,9 +177,14 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  }
  $('mode').value='harmonic';
  const t=instant('2026-12-24T09:30:00');await update(t);
- assert(level!==null&&renote(t)[3]<-100);
- const numeric=(renote(t+1000)[0]-renote(t-1000)[0])*180000;
- assert(Math.abs(renote(t)[3]-numeric)<.002);
+ assert(level!==null&&localTide(t)[3]<-100);
+ assert.equal(models.pleubian.mean,.426);
+ const peakTime=instant('2026-12-24T06:35:00');
+ assert(Math.abs(harmonic(models.pleubian,peakTime)[0]-4.56)<.01);
+ assert(harmonic(models.pleubian,peakTime-60000)[1]>0);
+ assert(harmonic(models.pleubian,peakTime+60000)[1]<0);
+ const numeric=(localTide(t+1000)[0]-localTide(t-1000)[0])*180000;
+ assert(Math.abs(localTide(t)[3]-numeric)<.002);
  await update(instant('2026-12-24T22:40:00'));
  assert.equal($('dayText').textContent,'24/12/2026');
  assert.equal($('fullDayText').textContent,'24/12/2026');
@@ -186,8 +197,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   assert(sign*harmonic(models.renote,at+60000)[1]<0);
   assert.equal(h,harmonic(models.renote,at)[0]);
  }
- assert.equal(renote(Date.UTC(2040,1,1)),null);
- for(const year of [2020,2025,2027,2035])assert(Number.isFinite(renote(Date.UTC(year,1,1))[0]));
+ assert.equal(localTide(Date.UTC(2040,1,1)),null);
+ for(const year of [2020,2025,2027,2035])assert(Number.isFinite(localTide(Date.UTC(year,1,1))[0]));
  $('mode').value='weather';await update(Date.UTC(2026,1,1));assert.equal(level,null);
  // The left tile is open water, the far right tile a disconnected pool.
  // Changing one must not invalidate the other or leave stale edge colours.

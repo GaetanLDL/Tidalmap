@@ -44,8 +44,9 @@ function elevation(x,y){
  const group=grid.get(bx+','+by);
  if(!group)return null;
  x-=bx*5000;y-=by*5000;
- const t=group[1][Math.floor(y/1000)*5+Math.floor(x/1000)];
- const p=(y%1000*1000+x%1000)*4,z=t[p]*256+t[p+1];
+ const index=Math.floor(y/1000)*5+Math.floor(x/1000);
+ const step=group[1][index]?1:4,t=group[step][index];
+ const p=(Math.floor(y%1000/step)*(1000/step)+Math.floor(x%1000/step))*4,z=t[p]*256+t[p+1];
  return z===65535?null:(z-32768)/100
 }
 // Interpolate the original colour stops directly at centimetre precision.
@@ -58,9 +59,10 @@ for(let code=0,i=1;code<65535;code++){
  for(let ch=0;ch<3;ch++)dryColor[code*3+ch]=terrain[i-1][ch+1]*(1-w)+terrain[i][ch+1]*w
 }
 let viewKey='',samples,addresses,spills,count=0,metres=1;
-// Renote harmonic maximum, 2033-03-03 06:51:27 UTC (2020–2035).
+// Harmonic maxima over 2020–2035 from analysis/tides/peak.cjs.
 // Spill values are centimetres above -6 m IGN69.
-const highestTide=5.281555244647195;
+const highestTide=isPleubian?5.690681487465287:5.281555244647195;
+if(isPleubian)$('peakInfo').textContent='à Pleubian de 2020 à 2035 (+5,69 m IGN69)';
 let planClip,ground,poolSurface;
 function planThreshold(){
  return +$('opacity').value>0?Math.floor(600+100*Math.max(highestTide,level??0)):0

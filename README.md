@@ -1,13 +1,14 @@
 # Tidalmap
 [Ouvrir la carte interactive](https://gaetanldl.github.io/Tidalmap/) · [Télécharger la carte hors ligne (ZIP)](https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip)
 
-Décompressez le fichier ZIP puis ouvrez `Tregastel.html` dans un navigateur. Les photos et le plan IGN, les observations et le modèle météo nécessitent Internet. Simulation indicative, hors navigation.
+Décompressez tout le ZIP, gardez le dossier `Tidalmap-data` à côté de la page, puis ouvrez `Tregastel.html` dans un navigateur. Les photos et le plan IGN, les observations et le modèle météo nécessitent Internet. Simulation indicative, hors navigation.
 
-Interactive tide map for Île Renote, Trégastel, France. The interface is in French.
+Interactive tide map for Île Renote (Trégastel) and Pleubian, France. The interface is in French.
 
-Run `python3 make.py` and open `index.html` in a browser. The repository includes all 25 encoded terrain grids for Litto3D block 0220_6880. The portable HTML embeds these grids and works offline.
+Run `python3 make.py` and open `index.html` in a browser. The repository includes one Litto3D block for Renote (0220_6880) and a 25 × 25 km Pleubian mosaic with 475 supplied 1 km grids. Keep the offline data directory next to the HTML. The 25 overviews load at startup for Pleubian. Zooming loads visible 1 km grids, with up to 64 cached. The viewer stays at 4 m when a finer view would exceed this budget.
 
-- The initial view fits the entire 5 km width of the central tile, aligned with the northern edge. It follows window resizing until the first pan or zoom.
+- Open `?dalle=pleubian` for the whole mosaic or use a block number for a 5 km view. Switching between Pleubian views preserves the selected time and settings. All 25 Pleubian blocks share one tide prediction and a connected flood calculation.
+- The initial view fits the width of the selected area, aligned with the northern edge. It follows window resizing until the first pan or zoom.
 - Drag to pan, pinch or scroll to zoom around the pointer. Double-click zooms in, Shift + double-click zooms out.
 - Press F to toggle fullscreen, Escape to leave, and Space to play or pause. Arrow keys move the map.
 - Zooming out reveals neighbouring blocks. Where no terrain is installed, the browser requests static orthophotos directly from IGN Géoplateforme via WMS in Lambert-93. These photographs do not change with tide. Dark blue-gray margins mean no imagery is available. Gray inside a terrain block means missing elevation data.
@@ -15,7 +16,7 @@ Run `python3 make.py` and open `index.html` in a browser. The repository include
 
 ## Adding terrain
 
-Download adjacent [Shom / IGN Litto3D Bretagne](https://diffusion.shom.fr/donnees/altimetrie-littorale/litto-3d/litto3d-bretagne-2018-2021.html) archives where available. Expected grid identifiers from north to south are shown below.
+Download adjacent [Shom / IGN Litto3D Bretagne](https://diffusion.shom.fr/donnees/altimetrie-littorale/litto3d-bretagne-2018-2021.html) archives where available. Expected grid identifiers from north to south are shown below.
 
 | West | Center | East |
 |---|---|---|
@@ -23,14 +24,15 @@ Download adjacent [Shom / IGN Litto3D Bretagne](https://diffusion.shom.fr/donnee
 | 0215_6880 | 0220_6880 | 0225_6880 |
 | 0215_6875 | 0220_6875 | 0225_6875 |
 
-Extract the MNT1m ASCII grids for the center and all available neighbors into a directory. With Python 3, NumPy, Pillow and a C compiler on Linux, run
+Extract the MNT1m ASCII grids for the center and all available neighbors into a directory. With Python 3, NumPy, Pillow and a C++17 compiler on Linux, run
 
 ```sh
 python3 build.py /path/to/extracted/grids
+python3 build.py --origin 0250_6880 /path/to/pleubian/{0240,0245,0250,0255,0260}_{6870,6875,6880,6885,6890}
 python3 make.py
 ```
 
-Include all source grids together so the flood calculation crosses boundaries. The script writes blocks into tiles/, with signed east,south offsets for neighbors. A full nine-block build needs several GB of RAM. Only load trusted local data. The raw archives are excluded from Git.
+Include all source grids together so the flood calculation crosses boundaries. The script writes blocks into tiles/, with signed east,south offsets for neighbors. The flood runs on one signed 16-bit grid with a queue of frontier indices. Temporary terrain arrays are cached on disk. Only load trusted local data. The raw archives are excluded from Git.
 
 ## Model and sources
 
@@ -38,7 +40,7 @@ Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m re
 
 The default offline harmonic model covers 2020–2035. See [sources, validation and rebuild](analysis/tides/README.md). Height and vertical rate are computed at the selected second. The Roscoff comparison uses independent Roscoff predictions and raw REFMAR measurements for that station only.
 
-The optional historical cosine table covers 23 December 2026 05:25 through 29 December 2026 22:41 Paris time. Local extrema from [Ploumanac’h](https://camonte.fr/ploumanac-h) are cosine-interpolated and reduced by 5.05 m to IGN69. Tide data provided by [api-maree.fr](https://api-maree.fr/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculated from Ifremer / PREVIMER harmonic components (CC BY) and calibrated using REFMAR observations (Shom and partners, Licence Ouverte 2.0, July 2026).
+The optional Renote historical cosine table covers 23 December 2026 05:25 through 29 December 2026 22:41 Paris time. Local extrema from [Ploumanac’h](https://camonte.fr/ploumanac-h) are cosine-interpolated and reduced by 5.05 m to IGN69. Tide data provided by [api-maree.fr](https://api-maree.fr/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), calculated from Ifremer / PREVIMER harmonic components (CC BY) and calibrated using REFMAR observations (Shom and partners, Licence Ouverte 2.0, July 2026).
 
 The optional weather mode uses [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) where available (CC BY). The hourly sea level model uses an approximate +0.45 m offset to local IGN69. These are interpolated estimates, not measured water levels. Without data the map shows terrain only until a manual level is selected.
 

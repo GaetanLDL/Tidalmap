@@ -51,7 +51,7 @@ function report(start,initial=false){
  lastPaint=now;
  if(!initial)adapt(now-start,now);
  const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
- $('stats').textContent=width+' × '+height+' px · '+metres+' m · '+engine+(rate?' · '+rate:'');
+ $('stats').textContent=width+' × '+height+' px · '+metres+' m · '+engine+(rate?' · '+rate:'')+(isPleubian&&detailMessage?' · '+detailMessage:'');
 }
 function settings(){
  $('goal').textContent=targetFPS()+' FPS';
@@ -60,9 +60,12 @@ function settings(){
 }
 for(const id of ['auto','limit','fps'])$(id).oninput=settings;
 settings();
+const areaMin=isPleubian?views.pleubian[0]:-5000;
+const areaMax=isPleubian?areaMin+views.pleubian[2]:10000;
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
- if(fitNorth)span=5000*Math.min(w,h)/w;
+ const [west,north,extent]=views[activeView];
+ if(fitNorth)span=extent*Math.min(w,h)/w;
  const factor=edgeLimit(w,h)/Math.max(w,h);
  const W=Math.round(w*factor),H=Math.round(h*factor);
  if(W!==width||H!==height){
@@ -71,10 +74,10 @@ function resize(){
  }
  // Fit the surveyed width and anchor its north edge until the first pan or zoom.
  if(fitNorth){
-  scale=5000/width;span=scale*Math.min(width,height);
-  cx=2500;cy=scale*height/2
+  scale=extent/width;span=scale*Math.min(width,height);
+  cx=west+extent/2;cy=north+scale*height/2
  }else scale=span/Math.min(width,height);
- cx=clamp(cx,-5000,10000);cy=clamp(cy,-5000,10000)
+ cx=clamp(cx,areaMin,areaMax);cy=clamp(cy,areaMin,areaMax)
 }
 function move(){
  fitNorth=false;
@@ -86,7 +89,7 @@ function point(e){
  return [(e.clientX-b.left-b.width/2)/d,(e.clientY-b.top-b.height/2)/d]
 }
 function zoom(f,[x,y]=[0,0]){
- const next=clamp(span*f,120,15000);
+ const next=clamp(span*f,120,isPleubian?30000:15000);
  cx+=x*(span-next);cy+=y*(span-next);span=next;move()
 }
 canvas.onwheel=e=>{
@@ -107,7 +110,7 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return;
  const [x,y,d]=gesture();pointers.set(e.pointerId,point(e));
- const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,15000):span;
+ const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,isPleubian?30000:15000):span;
  cx+=x*span-u*next;cy+=y*span-v*next;span=next;move()
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
@@ -159,14 +162,14 @@ $('opacity').oninput=()=>{
  $('opacityText').textContent=$('opacity').value+' %';draw()
 };
 function photo(x,y,size=2500,plan=false){
- const key=(plan?'plan/'+size+'/':'')+x+','+y;
+ const key=(plan?'plan/':'photo/')+size+'/'+x+','+y;
  if(photos.has(key)){
   const cached=photos.get(key);
   photos.delete(key);photos.set(key,cached);
   return cached
  }
  if(preview)return;
- const west=220000+x*size,north=6880000-y*size;
+ const west=zoneWest+x*size,north=zoneNorth-y*size;
  const image=new Image();
  if(photos.size>=64)photos.delete(photos.keys().next().value);
  photos.set(key,image);
@@ -180,14 +183,17 @@ function photo(x,y,size=2500,plan=false){
 }
 function surroundings(left,top){
  let outside=false,failed=false,shown=false;
- for(let y=-2;y<4;y++)for(let x=-2;x<4;x++){
-
-  const u=(x*2500-left)/scale,v=(y*2500-top)/scale,d=2500/scale;
+ // At overview scale one orthophoto per 5 km block keeps the visible
+ // imagery and plan within the cache, even when all 25 blocks are shown.
+ const sizePhoto=isPleubian&&Math.max(width,height)*scale>12500?5000:2500;
+ const first=areaMin/sizePhoto,end=areaMax/sizePhoto;
+ for(let y=first;y<end;y++)for(let x=first;x<end;x++){
+  const u=(x*sizePhoto-left)/scale,v=(y*sizePhoto-top)/scale,d=sizePhoto/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
-  const inside=grid.has(Math.floor(x/2)+','+Math.floor(y/2));
+  const inside=grid.has(Math.floor(x*sizePhoto/5000)+','+Math.floor(y*sizePhoto/5000));
   if(inside&&$('missing').checked)continue;
   outside=true;
-  const im=photo(x,y);
+  const im=photo(x,y,sizePhoto);
   if(im===null)failed=true;
   if(im?.naturalWidth){
    ctx.save();
@@ -214,8 +220,8 @@ function surroundings(left,top){
   const size=scale<.8?625:scale<1.6?1250:scale<4?2500:5000;
   let loaded=false,error=false;
   ctx.save();ctx.clip(planClip);ctx.globalAlpha=alpha;
-  for(let y=Math.floor(top/size);y*size<top+height*scale;y++){
-   for(let x=Math.floor(left/size);x*size<left+width*scale;x++){
+  for(let y=Math.floor(Math.max(areaMin,top)/size);y*size<Math.min(areaMax,top+height*scale);y++){
+   for(let x=Math.floor(Math.max(areaMin,left)/size);x*size<Math.min(areaMax,left+width*scale);x++){
     const im=photo(x,y,size,true);
     if(im===null)error=true;
     if(!im?.naturalWidth)continue;
@@ -238,3 +244,36 @@ canvas.addEventListener('pointermove',e=>{
  const [x,y]=point(e),z=elevation(cx+x*span,cy+y*span);
  $('alt').textContent=z===null?'':('Terrain · '+z.toFixed(2).replace('.',',')+' m')
 });
+
+// Keep labels in CSS pixels, independent of the terrain rendering resolution.
+let tileView='';
+$('tileGrid').onchange=draw;
+function updateTileGrid(left,top){
+ const layer=$('tileLayer'),enabled=$('tileGrid').checked;
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ const key=[enabled,left,top,scale,width,height,w,h,grid.size].join('/');
+ if(tileView===key)return;
+ tileView=key;
+ layer.hidden=!enabled;
+ if(!enabled)return;
+ const sx=w/(width*scale),sy=h/(height*scale);
+ const boxes=[];
+ for(const id of grid.keys()){
+  const [bx,by]=id.split(',').map(Number);
+  const x=(bx*5000-left)*sx,y=(by*5000-top)*sy;
+  const x0=Math.max(0,x),x1=Math.min(w,x+5000*sx);
+  const y0=Math.max(0,y),y1=Math.min(h,y+5000*sy);
+  if(x1<=x0||y1<=y0)continue;
+  const box=document.createElement('div');
+  box.style.cssText='left:'+x+'px;top:'+y+'px;width:'+5000*sx+'px;height:'+5000*sy+'px';
+  const name=String(zoneWest/1000+5*bx).padStart(4,'0')+'_'+(zoneNorth/1000-5*by);
+  const label=document.createElement('span');
+  label.textContent=name;
+  const labelY=Math.max(y0+18,Math.min(y0+(y1-y0)/2,y0+72));
+  label.style.left=((x0+x1)/2-x)+'px';
+  label.style.top=(labelY-y)+'px';
+  label.hidden=x1-x0<(w<600?65:85)||y1-y0<38;
+  box.append(label);boxes.push(box)
+ }
+ layer.replaceChildren(...boxes)
+}

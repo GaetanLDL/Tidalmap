@@ -12,3 +12,6 @@ analysis/tides/harmonics.json
 
 /site/
 /Tregastel-partage.zip
+/analysis/tides/pleubian/*.csv
+/tidalmap-*/
+/Tidalmap-data/

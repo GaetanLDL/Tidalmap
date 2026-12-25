@@ -6,7 +6,7 @@ for start in range(idx('2026-12-01'),idx('2026-12-24'),96*31):
  end=min(start+96*31,idx('2026-12-24'))-1
  name='test'+'.csv'
  if os.path.exists(name):continue
- q=f'[{start}:8:{end}][177][207]'
+ q=f"[{start}:8:{end}][{os.getenv('ROW','177')}][{os.getenv('COL','207')}]"
  for n in range(3):
   try:
    s=get('XE'+q+',DELTA_XE'+q)

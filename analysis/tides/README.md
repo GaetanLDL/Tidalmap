@@ -11,3 +11,23 @@ Pour Renote, on ajuste 35 composantes à 4 726 valeurs du modèle entre novembre
 UTide fournit les facteurs astronomiques. Après retrait de la rotation rapide, on interpole les enveloppes complexes hebdomadaires et on réintroduit la rotation à l’instant UTC demandé. La dérivée analytique inclut la variation de l'enveloppe. Les prédictions éloignées de la période d’ajustement sont des extrapolations.
 
 Contrôles du 24 décembre 2026 avec la version navigateur : écart quadratique moyen de 7,9 cm sur les 276 points Ifremer réservés du 1 au 23 décembre (même modèle, sans validation du zéro vertical). Écarts absolus moyens sur les 27 extrêmes de la table de Ploumanac’h du 23 au 29 décembre : 2,36 min et 22,2 cm. Aucune de ces comparaisons ne mesure l’erreur face à la mer réelle à Renote.
+
+## Pleubian · 0250_6880
+
+Le point Ifremer [194,325] se situe à 48,883292° N, 3,110738° O. Le niveau moyen de Port-Béni est utilisé sur toute la dalle. Les [références altimétriques maritimes du Shom](https://services.data.shom.fr/INSPIRE/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=RAM_BDD_WLD_WGS84G_WFS:ram_3857&outputFormat=application/json) donnent NM = 5,70 m au-dessus du zéro hydrographique et ZH = −5,274 m IGN69. Leur somme vaut +0,426 m IGN69. Ce transfert est approximatif, en particulier dans les chenaux.
+
+Depuis ce répertoire, après génération du fichier principal Renote et Roscoff, utiliser un cache séparé pour Pleubian.
+
+```sh
+mkdir -p pleubian
+cd pleubian
+ROW=194 COL=325 python ../fetch.py
+ROW=194 COL=325 python ../validate.py
+python ../fit.py --pleubian
+cd ../../..
+node analysis/tides/peak.cjs
+```
+
+Le dernier script recherche le maximum de chaque série entre 2020 et 2035 pour le masque IGN dans terrain.js. Vérifier les dates des fichiers récupérés avant chaque ajustement. Les indices temporels du serveur peuvent évoluer.
+
+Pour Pleubian, l’ajustement des 35 composantes utilise 4 726 valeurs de novembre 2025 à novembre 2026. L’écart quadratique moyen sur les 276 points réservés de décembre 2026 est de 9,2 cm relativement au modèle Ifremer. Ce contrôle ne mesure ni les erreurs du modèle océanographique, ni celles du rattachement à IGN69.
