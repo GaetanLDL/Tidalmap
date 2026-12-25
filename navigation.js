@@ -171,6 +171,55 @@ document.addEventListener('keydown',e=>{
 $('opacity').oninput=()=>{
  $('opacityText').textContent=$('opacity').value+' %';draw()
 };
+// Mean RGB sampled on IGN orthophotos over Litto3D depths below −4 m IGN69.
+// Use a fixed colour per area to avoid seams between neighbouring WMS images.
+const offshoreRGB=isPleubian?[45,66,78]:[44,65,75];
+const offshoreFill='rgb('+offshoreRGB.join(',')+')';
+function fillPhotoGaps(data,w,h,rgb){
+ // IGN returns opaque white offshore. Require a large edge-connected patch
+ // with a pure white core, preserving isolated highlights and pale beaches.
+ let queue,changed=false;
+ function enqueue(i,end){
+  const p=i*4;
+  if(data[p+3]!==255||data[p]<244||data[p+1]<244||data[p+2]<244)return end;
+  if(!queue)queue=new Int32Array(w*h);
+  queue[end]=i;data[p+3]=254;
+  return end+1
+ }
+ function patch(start){
+  let end=enqueue(start,0),white=0;
+  if(!end)return;
+  for(let j=0;j<end;j++){
+   const i=queue[j],p=i*4;
+   if(data[p]===255&&data[p+1]===255&&data[p+2]===255)white++;
+   if(i>=w)end=enqueue(i-w,end);
+   if(i+w<w*h)end=enqueue(i+w,end);
+   if(i%w)end=enqueue(i-1,end);
+   if(i%w!==w-1)end=enqueue(i+1,end)
+  }
+  const fill=end>=256&&white>=32;
+  for(let j=0;j<end;j++){
+   const p=queue[j]*4;
+   if(fill){data[p]=rgb[0];data[p+1]=rgb[1];data[p+2]=rgb[2]}
+   data[p+3]=255
+  }
+  if(fill)changed=true
+ }
+ for(let x=0;x<w;x++){patch(x);patch((h-1)*w+x)}
+ for(let y=1;y<h-1;y++){patch(y*w);patch(y*w+w-1)}
+ return changed
+}
+function preparePhoto(image){
+ const w=image.naturalWidth,h=image.naturalHeight;
+ const surface=document.createElement('canvas');
+ surface.width=w;surface.height=h;
+ const context=surface.getContext('2d',{willReadFrequently:true});
+ context.drawImage(image,0,0);
+ const pixels=context.getImageData(0,0,w,h);
+ if(!fillPhotoGaps(pixels.data,w,h,offshoreRGB)){surface.width=0;return image}
+ context.putImageData(pixels,0,0);
+ return surface
+}
 function photo(x,y,size=2500,plan=false){
  const key=(plan?'plan/':'photo/')+size+'/'+x+','+y;
  if(photos.has(key)){
@@ -181,9 +230,18 @@ function photo(x,y,size=2500,plan=false){
  if(preview)return;
  const west=zoneWest+x*size,north=zoneNorth-y*size;
  const image=new Image();
+ if(!plan)image.crossOrigin="anonymous";
  if(photos.size>=64)photos.delete(photos.keys().next().value);
  photos.set(key,image);
- image.onload=draw;image.onerror=()=>{if(photos.get(key)===image)photos.set(key,null);draw()};
+ image.onload=()=>{
+  if(photos.get(key)!==image)return;
+  if(!plan){
+   try{photos.set(key,preparePhoto(image))}
+   catch(error){console.warn('Photo IGN conservée sans correction',error)}
+  }
+  draw()
+ };
+ image.onerror=()=>{if(photos.get(key)===image)photos.set(key,null);draw()};
  image.src='https://data.geopf.fr/wms-r/ows?'+new URLSearchParams({
   SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:plan?'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2':'ORTHOIMAGERY.ORTHOPHOTOS',
   STYLES:'',CRS:'EPSG:2154',BBOX:[west,north-size,west+size,north].join(','),
@@ -206,7 +264,7 @@ function surroundings(left,top){
   outside=true;
   const im=photo(x,y,sizePhoto);
   if(im===null)failed=true;
-  if(im?.naturalWidth){
+  if(im?.width){
    ctx.save();
    if(inside)ctx.globalCompositeOperation='destination-over';
    const x0=Math.round(u),y0=Math.round(v);
@@ -218,7 +276,7 @@ function surroundings(left,top){
  if(!$('missing').checked){
   ctx.save();
   ctx.globalCompositeOperation='destination-over';
-  ctx.fillStyle='#3b434c';
+  ctx.fillStyle=offshoreFill;
   ctx.fillRect(0,0,width,height);
   ctx.restore()
  }

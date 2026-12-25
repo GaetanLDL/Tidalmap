@@ -23,6 +23,17 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   assert.deepEqual(views[id],[(col-2)*5000,(row-2)*5000,5000]);
  }
  assert.deepEqual([.2,1,1.99,2,3.8,4,8,50].map(resolution),[1,1,1,2,2,4,8,8]);
+ const photoPixels=new Uint8ClampedArray(64*64*4);
+ for(let i=0;i<64*64;i++)photoPixels.set([40,65,73,255],i*4);
+ photoPixels.fill(255,0,64*10*4);
+ photoPixels.fill(255,64*32*4+32*4,64*32*4+33*4);
+ photoPixels.fill(255,photoPixels.length-12);
+ assert(fillPhotoGaps(photoPixels,64,64,[45,66,78]));
+ assert.deepEqual([...photoPixels.slice(0,4)],[45,66,78,255]);
+ assert.equal(photoPixels[(64*32+32)*4],255);
+ assert.equal(photoPixels.at(-4),255);
+ assert.equal(photoPixels[64*11*4],40);
+ assert(!fillPhotoGaps(photoPixels,64,64,[45,66,78]));
  const cells=new Uint8ClampedArray([128,0,100,0,128,10,120,1,128,40,140,2,128,90,160,3]);
  cells.spill=new Uint16Array([600,610,645,690]);
  const overview=coarsen(cells,2);
