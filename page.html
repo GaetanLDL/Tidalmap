@@ -24,13 +24,13 @@ nav button,#status{background:#082732e8;color:white;border:1px solid #ffffff44;f
 @media(max-width:1120px){#stats{top:55px;left:10px}}
 
 #status{font-variant-numeric:tabular-nums}
-article:is(:fullscreen,.expanded) #status{font-size:clamp(14px,1.18vw,21px);padding:10px 15px;line-height:1.55;text-align:right}
+article:is(:fullscreen,.expanded,.webkitFull) #status{font-size:clamp(14px,1.18vw,21px);padding:10px 15px;line-height:1.55;text-align:right}
 @media(max-width:760px){
- article:is(:fullscreen,.expanded) #legend{bottom:92px}
+ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:92px}
 }
 
 #timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(670px,calc(100% - 790px));padding:4px 11px 4px 6px;background:#082732ad;backdrop-filter:blur(7px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity .22s,background .2s;font-size:12px;font-variant-numeric:tabular-nums;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr)}
-article:is(:fullscreen,.expanded) #timeline{display:grid}
+article:is(:fullscreen,.expanded,.webkitFull) #timeline{display:grid}
 #timeline.visible,#timeline:has(:focus-visible,:active,#fullDay:focus){opacity:1;pointer-events:auto}
 #timeline:is(:hover,:focus-within){background:#082732e0}
 #timeline .dayControls,#timeline .ticks{display:flex;align-items:center;justify-content:space-between}
@@ -46,11 +46,11 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 #scrub::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#a5f2e1;border-radius:50%;margin-top:-3.5px}
 @media(max-width:1060px){
  #timeline{left:10px;transform:none;width:calc(100% - 365px)}
- article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #legend{visibility:hidden}
+ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #legend{visibility:hidden}
 }
 @media(max-width:820px){
  #timeline{width:calc(100% - 20px);gap:6px}
- article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(59px + env(safe-area-inset-bottom));font-size:13px;padding:5px 10px}
+ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(59px + env(safe-area-inset-bottom));font-size:13px;padding:5px 10px}
  #timeline .dayControls>*{padding:2px}
  #timeline .ticks span:nth-child(even){display:none}
 }
@@ -67,15 +67,15 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 .dateRow{display:grid;grid-template-columns:auto minmax(0,1.25fr) auto minmax(0,1fr)}
 .dateRow>*{padding:8px 4px;font-size:14px}
 .dateRow button{padding:8px}
-article:not(:fullscreen,.expanded){height:min(74dvh,calc(100vw - 16px))}
+article:not(:fullscreen,.expanded,.webkitFull){height:min(74dvh,calc(100vw - 16px))}
 #pageCredit:not(:empty){border-top:1px solid #33515b;padding:12px 0;text-align:center;color:#94dbd1;font-size:12px}
 #status{max-width:calc(100% - 20px);text-align:right}
 @media(min-width:761px){#stats{top:12px}}
 @media(max-width:760px){#legend{bottom:82px;max-width:calc(100% - 24px)}}
-article:is(:fullscreen,.expanded) #legend{bottom:36px}
+article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 @media(max-width:760px){
- article:is(:fullscreen,.expanded) #legend{bottom:102px}
- article:is(:fullscreen,.expanded) #status{bottom:34px}
+ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:102px}
+ article:is(:fullscreen,.expanded,.webkitFull) #status{bottom:34px}
 }
 .dashboard,.settings{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .settings{margin-top:14px}
@@ -113,23 +113,23 @@ article:is(:fullscreen,.expanded) #legend{bottom:36px}
 .dateBox input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .dateBox:focus-within{outline:2px solid #8ee4cf}
 #hour{text-align:center;font-variant-numeric:tabular-nums}
-#status,article:is(:fullscreen,.expanded) #status{display:flex;align-items:center;padding:9px 4px;line-height:1.4;text-align:center;font-size:12px;color:#a6d8d6}
+#status,article:is(:fullscreen,.expanded,.webkitFull) #status{display:flex;align-items:center;padding:9px 4px;line-height:1.4;text-align:center;font-size:12px;color:#a6d8d6}
 #status>div{padding:0 12px}
 #status>div+div{border-left:1px solid #ffffff28}
 #status strong{display:block;font-size:15px;color:white;white-space:nowrap}
 #status #height,#status #rate{color:#8ee4cf}
-article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(67px + env(safe-area-inset-bottom))}
-@media(max-width:850px){#legend,article:is(:fullscreen,.expanded) #legend{bottom:auto;top:86px}}
+article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(67px + env(safe-area-inset-bottom))}
+@media(max-width:850px){#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:auto;top:86px}}
 @media(max-width:600px){
- #status,article:is(:fullscreen,.expanded) #status{left:6px;right:6px;max-width:none;bottom:7px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px 0;font-size:10px;padding:6px 2px}
+ #status,article:is(:fullscreen,.expanded,.webkitFull) #status{left:6px;right:6px;max-width:none;bottom:7px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px 0;font-size:10px;padding:6px 2px}
  #status>div{grid-column:span 2;padding:0}
  #status>div:nth-child(n+4){grid-column:span 3}
  #status>div:nth-child(4){border:none}
  #status strong{font-size:13px}
- article:is(:fullscreen,.expanded) #status{bottom:34px}
+ article:is(:fullscreen,.expanded,.webkitFull) #status{bottom:34px}
 }
 @media(max-width:760px){
- #legend,article:is(:fullscreen,.expanded) #legend{bottom:auto;top:86px}
+ #legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:auto;top:86px}
  #alt:not(:empty){top:120px}
 }
 #daily{margin:16px 0;padding:14px;background:#061f29;border-radius:12px;font-variant-numeric:tabular-nums}
@@ -146,20 +146,20 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
 #touchPlay{display:none}
 @media (pointer:coarse) and (max-width:1024px),(max-width:600px){
  main{padding:6px}
- article:not(:fullscreen,.expanded){height:min(58dvh,112vw);min-height:300px}
- article.expanded{height:100dvh}
- body:has(article.expanded){overflow:hidden}
+ article:not(:fullscreen,.expanded,.webkitFull){height:min(58dvh,112vw);min-height:300px}
+ article:is(:fullscreen,.expanded,.webkitFull){height:100dvh}
+ body:has(article:is(:fullscreen,.expanded,.webkitFull)){overflow:hidden}
  main{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
  article{--top:7px;--right:7px;--left:7px;--dock:7px}
- article.expanded{--top:calc(7px + env(safe-area-inset-top));--right:calc(7px + env(safe-area-inset-right));--left:calc(7px + env(safe-area-inset-left));--dock:calc(7px + env(safe-area-inset-bottom))}
+ article:is(:fullscreen,.expanded,.webkitFull){--top:calc(7px + env(safe-area-inset-top));--right:calc(7px + env(safe-area-inset-right));--left:calc(7px + env(safe-area-inset-left));--dock:calc(7px + env(safe-area-inset-bottom))}
  nav{right:var(--right);top:var(--top)}
  .controls button,.dateBox,select,#hour{min-height:44px;min-width:44px}
  #touchPlay,#screen{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#08273266;color:white;border:1px solid #ffffff59;padding:0;text-shadow:0 1px 3px #001c25;font:26px/1 system-ui;backdrop-filter:blur(3px)}
  #touchPlay{position:absolute;left:var(--left);bottom:var(--dock);font-size:18px;color:#c0ffef;background:#06232db8}
- article.expanded #screen{font-size:32px;font-weight:300}
- #stats,#legend,article:is(:fullscreen,.expanded) #legend{left:calc(var(--left) + 2px);top:var(--top);bottom:auto;max-width:calc(100% - 85px);font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;background:transparent;color:#ffffffdc;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;visibility:visible}
- #legend,article:is(:fullscreen,.expanded) #legend{top:calc(var(--top) + 15px)}
- article.expanded:has(#timeline.visible,#timeline:focus-within) #legend{visibility:visible}
+ article:is(:fullscreen,.expanded,.webkitFull) #screen{font-size:32px;font-weight:300}
+ #stats,#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{left:calc(var(--left) + 2px);top:var(--top);bottom:auto;max-width:calc(100% - 85px);font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;background:transparent;color:#ffffffdc;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;visibility:visible}
+ #legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{top:calc(var(--top) + 15px)}
+ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #legend{visibility:visible}
  #alt{display:none}
  #timeline{width:calc(100% - var(--left) - var(--right));left:var(--left);transform:none;bottom:calc(5px + env(safe-area-inset-bottom));gap:7px;padding:3px 6px}
  #timeline .dayControls button{width:42px;height:44px}
@@ -167,7 +167,7 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
  #scrub{height:34px}
  #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
  #scrub::-moz-range-thumb{height:20px;width:20px}
- article.expanded:has(#timeline.visible,#timeline:focus-within){--dock:calc(62px + env(safe-area-inset-bottom))}
+ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within){--dock:calc(62px + env(safe-area-inset-bottom))}
  #status{pointer-events:none}
  #zone{width:100%}
  .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
@@ -185,29 +185,29 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
 @media(max-width:600px){
  #timeline{grid-template-columns:1fr;gap:0}
  #timeline .dayControls{justify-content:center;gap:14px}
- article.expanded:has(#timeline.visible,#timeline:focus-within){--dock:calc(108px + env(safe-area-inset-bottom))}
+ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within){--dock:calc(108px + env(safe-area-inset-bottom))}
  .dashboard h1{font-size:19px;margin-top:8px}
  #status strong{font-size:12px}
  #turns:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
- article:not(:fullscreen,.expanded){height:84dvh;min-height:240px}
- #status strong,article:is(:fullscreen,.expanded) #status strong{font-size:12px}
+ article:not(:fullscreen,.expanded,.webkitFull){height:84dvh;min-height:240px}
+ #status strong,article:is(:fullscreen,.expanded,.webkitFull) #status strong{font-size:12px}
  #status>div{padding:0 6px}
 }
 @media(max-width:600px) and (orientation:portrait){
- article:not(:fullscreen,.expanded){height:calc(100vw + 48px)}
+ article:not(:fullscreen,.expanded,.webkitFull){height:calc(100vw + 48px)}
  #progress{top:62px;left:8px;max-width:calc(100% - 16px)}
  #tileLayer span{font-size:9px;padding:2px 3px}
  #timeline .dayControls button{width:44px}
 }
 @media (pointer:coarse) and (max-width:1024px),(max-width:600px){
- article #status,article.expanded #status,article.expanded:has(#timeline.visible,#timeline:focus-within) #status{
+ article #status,article:is(:fullscreen,.expanded,.webkitFull) #status,article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #status{
   left:calc(var(--left) + 49px);right:var(--right);bottom:var(--dock);width:auto;max-width:465px;height:44px;
   padding:0 2px;display:flex;justify-content:space-evenly;gap:0;line-height:1.35;font-size:clamp(9px,2.4vw,11px);background:#06232dcc;border:0;border-radius:11px
  }
  article #status>div{padding:0 2px;flex:auto}
- article #status strong,article.expanded #status strong{font-size:clamp(9px,2.87vw,13px);letter-spacing:-.15px}
+ article #status strong,article:is(:fullscreen,.expanded,.webkitFull) #status strong{font-size:clamp(9px,2.87vw,13px);letter-spacing:-.15px}
  article #status>div+div{border-left:1px solid #ffffff26}
 }
 </style>
@@ -270,6 +270,8 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <p>Pour le calcul de la marée, les zones sans altitude reliées au large par le bord nord sont supposées toujours immergées. Leur profondeur reste inconnue.</p>
 </details>
 <details class="group" open><summary>Affichage</summary>
+<div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
+<small>Le navigateur peut afficher un message temporaire. Décochez pour agrandir la carte dans la page.</small></div>
 <div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
 <label for="opacity">Superposition · Plan IGN <output id="opacityText">0 %</output></label>
 <input id="opacity" type="range" min="0" max="100" step="1" value="0">

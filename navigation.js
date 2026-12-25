@@ -121,7 +121,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 const timeline=$('timeline');
 let hideTimeline;
 function revealTimeline(){
- if(!document.fullscreenElement&&!panel.classList.contains('expanded'))return;
+ if(!nativePanel()&&!panel.classList.contains('expanded'))return;
  timeline.classList.add('visible');
  clearTimeout(hideTimeline);
  hideTimeline=setTimeout(()=>timeline.classList.remove('visible'),2600)
@@ -133,21 +133,38 @@ timeline.onpointerup=timeline.onpointercancel=revealTimeline;
 timeline.onkeydown=e=>{
  if(e.key==='f'||e.key==='Escape')$('scrub').blur()
 };
+const nativePanel=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('nativeScreenRow').hidden=!mobile||!(panel.requestFullscreen||panel.webkitRequestFullscreen);
 function screenState(){
- const full=!!document.fullscreenElement||panel.classList.contains('expanded');
+ panel.classList.toggle('webkitFull',document.webkitFullscreenElement===panel);
+ const full=!!nativePanel()||panel.classList.contains('expanded');
  if(full)revealTimeline();else timeline.classList.remove('visible');
  $('screen').textContent=full?(mobile?'×':'↙ Quitter'):(mobile?'⛶':'⛶ Plein écran');
  $('screen').setAttribute('aria-label',full?'Quitter le plein écran':'Plein écran');
  draw()
 }
 $('screen').onclick=async()=>{
- if(document.fullscreenElement)await document.exitFullscreen();
- else if(panel.classList.contains('expanded'))panel.classList.remove('expanded');
- else if(mobile)panel.classList.add('expanded');
- else try{await panel.requestFullscreen()}catch{panel.classList.add('expanded')}
+ if(nativePanel()){
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  if(exit)await exit.call(document)
+ }else if(panel.classList.contains('expanded')){
+  panel.classList.remove('expanded')
+ }else if(mobile&&!$('nativeScreen').checked){
+  panel.classList.add('expanded')
+ }else{
+  try{
+   if(panel.requestFullscreen)await panel.requestFullscreen(mobile?{navigationUI:'hide'}:undefined);
+   else if(panel.webkitRequestFullscreen)panel.webkitRequestFullscreen();
+   else panel.classList.add('expanded')
+  }catch{panel.classList.add('expanded')}
+ }
  screenState()
 };
 document.addEventListener('fullscreenchange',screenState);
+document.addEventListener('webkitfullscreenchange',screenState);
+panel.addEventListener('webkitfullscreenerror',()=>{
+ if(!nativePanel()){panel.classList.add('expanded');screenState()}
+});
 new ResizeObserver(draw).observe(panel);
 document.addEventListener('keydown',e=>{
  if(e.key===' '){
