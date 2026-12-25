@@ -321,8 +321,11 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <div id="maskRow" hidden>
 <label for="planTransparency">Transparence supplémentaire du plan IGN · <output id="planPercent" for="planTransparency">50 %</output></label>
 <input id="planTransparency" type="range" min="0" max="100" step="1" value="50">
-<label for="planZoomText">Grossissement maximal des noms IGN avec le zoom · <output id="planZoomPercent" for="planZoomText">40 %</output></label>
-<input id="planZoomText" type="range" min="0" max="100" step="5" value="40">
+<label for="planBaseText">Taille des noms IGN au zoom 0 · <output id="planBaseValue" for="planBaseText">14 px</output></label>
+<input id="planBaseText" type="range" min="8" max="30" step="1" value="14">
+<label for="planZoomText">Coefficient de zoom du texte · <output id="planZoomValue" for="planZoomText">0,05</output></label>
+<input id="planZoomText" type="range" min="0" max="1" step="0.01" value="0.05">
+<small>Zoom 0 lorsque la zone tient en largeur. À 0, la taille reste fixe. À 1, le texte suit le grossissement de la carte.</small>
 <label><input id="planMask" type="checkbox"> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Renote de 2020 à 2035 (+5,28 m IGN69)</span>.</small></div>
 <section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
 <select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">

@@ -16,26 +16,20 @@ function planScript(src,hash){
   document.head.append(script)
  })
 }
-function planTextSize(size,percent){
- if(!percent)return size;
- const stops=size.stops??[[12,size]];
- const zooms=[...new Set([...stops.map(([z])=>z),12,13,14,15,16,17,18])].sort((a,b)=>a-b);
- return {stops:zooms.map(z=>{
-  const i=stops.findIndex(([level])=>level>=z);
-  let px=stops[i<0?stops.length-1:i][1];
-  if(i>0){
-   const [prev,value]=stops[i-1];
-   px=value+(px-value)*(z-prev)/(stops[i][0]-prev)
-  }
-  return [z,px*(1+Math.min(6,Math.max(0,z-12))*percent/600)]
- })}
+function planTextSize(){
+ // Zoom zero fits the survey width. MapLibre draws in backing pixels.
+ const magnification=views[activeView][2]/(width*scale);
+ const base=Number($('planBaseText').value);
+ const coefficient=Number($('planZoomText').value);
+ return base*(1+coefficient*(magnification-1))*width/Math.max(1,canvas.clientWidth)
 }
 const planFrame=document.createElement('canvas');
 let planMap,planHost,planKey='',planReady=false,planLibraries;
 $('planMask').onchange=draw;
 let applyPlanLabels,planLabelTimer;
-$('planZoomText').oninput=()=>{
- $('planZoomPercent').textContent=$('planZoomText').value+' %';
+$('planBaseText').oninput=$('planZoomText').oninput=()=>{
+ $('planBaseValue').textContent=$('planBaseText').value+' px';
+ $('planZoomValue').textContent=$('planZoomText').value.replace('.',',');
  clearTimeout(planLabelTimer);
  planLabelTimer=setTimeout(()=>applyPlanLabels?.(),150)
 };
@@ -83,13 +77,12 @@ $('plan').onchange=async()=>{
    return true
   });
   // IGN's sports outline currently declares a fill property on a line.
-  const labelSizes=new Map();
-  const initialZoomText=Number($('planZoomText').value);
+  const labelIds=[];
+  const initialSize=planTextSize();
   for(const layer of style.layers){
-   const size=layer.layout?.['text-size'];
-   if(layer.layout?.['text-field']&&(typeof size==='number'||size?.stops)){
-    labelSizes.set(layer.id,size);
-    layer.layout['text-size']=planTextSize(size,initialZoomText)
+   if(layer.layout?.['text-field']){
+    labelIds.push(layer.id);
+    layer.layout['text-size']=initialSize
    }
    if(layer.type==='line'&&layer.paint?.['fill-opacity']!=null){
     layer.paint['line-opacity']??=layer.paint['fill-opacity'];
@@ -106,12 +99,12 @@ $('plan').onchange=async()=>{
    fadeDuration:0});
   map.once('load',()=>{
    if(map!==planMap)return;
-   let applied=initialZoomText;
+   let applied=initialSize;
    applyPlanLabels=()=>{
-    const percent=Number($('planZoomText').value);
-    if(applied===percent)return;
-    for(const [id,size] of labelSizes)map.setLayoutProperty(id,'text-size',planTextSize(size,percent));
-    applied=percent
+    const size=planTextSize();
+    if(Math.abs(applied-size)<1e-6)return;
+    for(const id of labelIds)map.setLayoutProperty(id,'text-size',size);
+    applied=size
    };
    applyPlanLabels()
   });
@@ -135,11 +128,12 @@ $('plan').onchange=async()=>{
 };
 function drawPlan(credits){
  if(!planMap)return;
- const key=[width,height,cx,cy,scale].join('/');
+ const key=[activeView,width,height,canvas.clientWidth,cx,cy,scale].join('/');
  if(key!==planKey){
   if(preview)return;
   planKey=key;planReady=false;
   planHost.style.width=width+'px';planHost.style.height=height+'px';
+  applyPlanLabels?.();
   planMap.resize().jumpTo(planCamera())
  }
  if(!planReady)return;
