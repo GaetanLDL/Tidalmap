@@ -63,6 +63,21 @@ $('plan').onchange=async()=>{
   });
   // IGN's sports outline currently declares a fill property on a line.
   for(const layer of style.layers){
+   // Keep IGN's own size stops and add up to 40% at close zoom.
+   const size=layer.layout?.['text-size'];
+   if(layer.layout?.['text-field']&&(typeof size==='number'||size?.stops)){
+    const stops=size.stops??[[12,size]];
+    const zooms=[...new Set([...stops.map(([z])=>z),12,13,14,15,16,17,18])].sort((a,b)=>a-b);
+    layer.layout['text-size']={stops:zooms.map(z=>{
+     const i=stops.findIndex(([level])=>level>=z);
+     let px=stops[i<0?stops.length-1:i][1];
+     if(i>0){
+      const [prev,value]=stops[i-1];
+      px=value+(px-value)*(z-prev)/(stops[i][0]-prev)
+     }
+     return [z,px*(1+Math.min(6,Math.max(0,z-12))/15)]
+    })}
+   }
    if(layer.type==='line'&&layer.paint?.['fill-opacity']!=null){
     layer.paint['line-opacity']??=layer.paint['fill-opacity'];
     delete layer.paint['fill-opacity']
