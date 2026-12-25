@@ -12,12 +12,11 @@ h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;lette
 }
 article:fullscreen,article.expanded{position:fixed;inset:0;max-width:none;max-height:none;width:100vw;height:100dvh;border-radius:0;z-index:20;aspect-ratio:auto}
 nav{display:flex;position:absolute;right:10px;top:10px;gap:4px;flex-wrap:wrap;justify-content:end}
-nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1px solid #ffffff44;font-size:14px}
-#status,#credit{position:absolute;right:10px;bottom:10px;border-radius:8px;pointer-events:none}
-#credit:not(:empty){bottom:55px;padding:5px}
+nav button,#status{background:#082732e8;color:white;border:1px solid #ffffff44;font-size:14px}
+#status{position:absolute;right:10px;bottom:10px;border-radius:8px;pointer-events:none}
 #status{padding:7px}#legend{pointer-events:none}
 #legend,#status{font-size:clamp(10px,1vw,14px)}
-@media(max-width:600px){nav button{padding:7px}#legend{bottom:48px}#credit:not(:empty){bottom:85px}}
+@media(max-width:600px){nav button{padding:7px}#legend{bottom:48px}}
 #stats{position:absolute;left:12px;top:12px;background:#082732dc;padding:6px 9px;border-radius:6px;pointer-events:none;color:#b9efe4;font-size:12px;font-variant-numeric:tabular-nums}
 #quality{margin:12px 0;padding:9px 12px;border:1px solid #33515b;border-radius:10px}
 #quality label{display:flex;justify-content:space-between;align-items:center;gap:6px}
@@ -26,10 +25,8 @@ nav button,#status,#credit:not(:empty){background:#082732e8;color:white;border:1
 
 #status{font-variant-numeric:tabular-nums}
 article:is(:fullscreen,.expanded) #status{font-size:clamp(14px,1.18vw,21px);padding:10px 15px;line-height:1.55;text-align:right}
-article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:clamp(100px,7vw,125px)}
 @media(max-width:760px){
  article:is(:fullscreen,.expanded) #legend{bottom:92px}
- article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:130px;font-size:11px}
 }
 
 #timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(670px,calc(100% - 790px));padding:4px 11px 4px 6px;background:#082732ad;backdrop-filter:blur(7px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity .22s,background .2s;font-size:12px;font-variant-numeric:tabular-nums;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr)}
@@ -71,18 +68,15 @@ article:is(:fullscreen,.expanded) #timeline{display:grid}
 .dateRow>*{padding:8px 4px;font-size:14px}
 .dateRow button{padding:8px}
 article:not(:fullscreen,.expanded){height:min(74dvh,calc(100vw - 16px))}
-article:not(:fullscreen,.expanded) #credit{display:none}
 #pageCredit:not(:empty){border-top:1px solid #33515b;padding:12px 0;text-align:center;color:#94dbd1;font-size:12px}
 #status{max-width:calc(100% - 20px);text-align:right}
 @media(min-width:761px){#stats{top:12px}}
 @media(max-width:760px){#legend{bottom:82px;max-width:calc(100% - 24px)}}
-article:is(:fullscreen,.expanded) #credit:not(:empty){bottom:6px;left:12px;right:auto;font-size:11px;padding:3px 6px}
 article:is(:fullscreen,.expanded) #legend{bottom:36px}
 @media(max-width:760px){
  article:is(:fullscreen,.expanded) #legend{bottom:102px}
  article:is(:fullscreen,.expanded) #status{bottom:34px}
 }
-article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #credit{bottom:auto;top:95px}
 .dashboard,.settings{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .settings{margin-top:14px}
 .settings .group{margin:0;min-width:0}
@@ -169,7 +163,6 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
  #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
  #scrub::-moz-range-thumb{height:20px;width:20px}
  article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(62px + env(safe-area-inset-bottom))}
- article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #credit{display:none}
  #status{pointer-events:none}
  #zone{width:100%}
  .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
@@ -219,7 +212,7 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
 <div>Coef.<strong id="mapCoef"></strong></div>
 <div>Hauteur<strong id="height"></strong></div>
 <div>Vitesse<strong id="rate"></strong></div>
-</div><div id="credit"></div>
+</div>
 <div id="timeline">
 <div class="dayControls">
 <button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>

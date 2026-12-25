@@ -235,7 +235,7 @@ function surroundings(left,top){
   if(error)credits.push('Plan indisponible');
   else if(!loaded)credits.push('Chargement du plan…')
  }
- $('pageCredit').textContent=$('credit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
+ $('pageCredit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
 }
 $('nativeGrid').onchange=draw;
 canvas.onmouseleave=()=>{$('alt').textContent=''};
