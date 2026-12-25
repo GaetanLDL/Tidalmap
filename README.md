@@ -25,7 +25,7 @@ Download adjacent [Shom / IGN Litto3D Bretagne](https://diffusion.shom.fr/donnee
 | 0215_6880 | 0220_6880 | 0225_6880 |
 | 0215_6875 | 0220_6875 | 0225_6875 |
 
-Extract the MNT1m ASCII grids for the center and all available neighbors into a directory. With Python 3, NumPy, Pillow and a C++17 compiler on Linux, run
+Extract the MNT1m ASCII grids for the center and all available neighbors into a directory. With Python 3, NumPy, Pillow, libzstd and a C++17 compiler on Linux, run
 
 ```sh
 python3 build.py /path/to/extracted/grids
@@ -57,9 +57,9 @@ Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after buildi
 
 ## Publishing
 
-The online viewer revalidates the terrain catalog once per page load. When browser storage permits, it keeps up to 96 verified PNGs in Cache Storage and fetches only missing or changed images. It falls back to normal HTTP loading if the catalog or storage is unavailable. This cache does not include IGN layers or replace the offline ZIP.
+The online viewer revalidates the terrain catalog once per page load. When browser storage permits, it keeps up to 96 verified Zstandard grids in Cache Storage and fetches only missing or changed images. It falls back to normal HTTP loading if the catalog or storage is unavailable. This cache does not include IGN layers or replace the offline ZIP.
 
-Each push to main tests and publishes only the website. PNG files are served from https://gaetanldl.github.io/Tidalmap-data/tiles/ by a separate Pages workflow. Publish changes in the data repository first. For new coverage, update the block layout in make.py and the corresponding viewer configuration after deployment.
+Each push to main tests and publishes only the website. Zstandard frames are served from https://gaetanldl.github.io/Tidalmap-data/tiles/ by a separate Pages workflow. Publish changes in the data repository first. For new coverage, update the block layout in make.py and the corresponding viewer configuration after deployment.
 
 Run **Publish offline download** manually in GitHub Actions to refresh the latest ZIP from both repositories. Until then the link serves the last packaged version. Locally, use `python3 make.py --archive` for the ZIP or `python3 make.py --publish` for both builds. Extract the HTML and Tidalmap-data folder together.
 
@@ -90,3 +90,10 @@ The renderer chooses the largest spacing no greater than the metres per rendered
 The renderer indexes visible samples in 32 × 32 pixel blocks. It tracks the lowest sea connection and the range of possible retention thresholds in each block. During animation it refreshes potentially affected blocks and neighbouring pixels needed by the shoreline filter. A change of viewpoint, grid, rendering backend or shoreline style invalidates the cache.
 
 Hardware WebGL 2 is enabled by default. The GPU applies the water palette, wet/dry classification, shoreline supersampling and optional rim. The CPU still computes harmonic tides and retained water levels. The map shows the active backend. Disable “Accélération GPU” under “Affichage → Fluidité et résolution” to compare the CPU path. The viewer falls back to CPU when no suitable context is available or the context is lost. Small colour rounding differences between backends are possible.
+
+
+### Terrain compression
+
+Each .zst frame contains four byte planes (low then high for elevation, low then high for spill residual). Both fields use row-wise 16-bit zigzag deltas. Elevation is in centimetres offset by 32768, with 65535 reserved for gaps. The residual is relative to elevation minus 32168 clamped to 0–1201. See terrain_codec.py for the reference encoder and decoder. A worker reconstructs hillshade from the current grid and transfers the decoded buffers to the viewer. Overview shading may differ from earlier PNGs. The portable build embeds the same worker and decoder for file URLs.
+
+The vendored JavaScript and WebAssembly files come from @bokuweb/zstd-wasm 0.0.28 (dist/web). License notices are included in the worker.

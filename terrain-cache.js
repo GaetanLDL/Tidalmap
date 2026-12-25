@@ -1,4 +1,4 @@
-// One conditional catalog request per page. Cache only the PNGs actually viewed.
+// One conditional catalog request per page. Cache only the grids actually viewed.
 let terrainCatalog;
 async function openTerrainCache(base){
  const controller=new AbortController();

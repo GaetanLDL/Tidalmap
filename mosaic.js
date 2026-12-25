@@ -28,17 +28,13 @@ async function overview(blocks){
   if(document.hidden)await whenVisible();
   $('progress').textContent='Vue d’ensemble · '+count+' / '+entries.length;
   if(!urls[25].endsWith('.js')&&navigator.onLine===false){failed.push(key);continue}
-  let ctx;
   try{
-   ctx=await rasterContext(urls[mobile?26:25]);
-   const n=mobile?125:250;
-   if(ctx.canvas.width!==5*n||ctx.canvas.height!==10*n)throw new Error('Dimensions de grille invalides');
-   const tiles=splitBlock(ctx,n);
+   const tiles=await readGrid(urls[mobile?26:25],mobile?8:4);
    grid.set(key,{1:[],2:[],4:mobile?[]:tiles,8:mobile?tiles:tiles.map(t=>coarsen(t,250)),urls})
   }catch(error){
    console.warn('Dalle indisponible',key,error);
    failed.push(key)
-  }finally{if(ctx)ctx.canvas.width=0}
+  }
  }
  return failed
 }
@@ -50,16 +46,15 @@ function pumpDetails(){
   if(pending.has(url)||detailErrors.has(url)||detailCache.has(url))continue;
   const {group,index}=item;
   pending.add(url);activeLoads++;
-  rasterContext(url).then(ctx=>{
+  readGrid(url,index===25?4:1).then(tiles=>{
    if(wanted.has(url)){
-    if(index===25)group[4]=splitBlock(ctx,250);
+    if(index===25)group[4]=tiles;
     else{
-     const tile=unpack(ctx,0,0,1000,1000);
+     const tile=tiles[0];
      group[1][index]=tile;group[2][index]=coarsen(tile,1000);
     }
     detailCache.set(url,item)
    }
-   ctx.canvas.width=0
   }).catch(()=>detailErrors.add(url)).finally(()=>{
    pending.delete(url);activeLoads--;pumpDetails();
    if(!activeLoads)draw()

@@ -1,14 +1,12 @@
 """Regression check for the tidal crossing at Pont Canada after build.py."""
-from PIL import Image
-import numpy as np
+from terrain_codec import decode
 from terrain_paths import terrain
 
 block = terrain/'0250_6880'/'-2,1'
-for name, step, left, top in [('33.png', 1, 0, 0), ('overview.png', 4, 3000, 3000), ('mobile.png', 8, 3000, 3000)]:
-    cells = np.asarray(Image.open(block/name)).astype(int)
-    heights, thresholds = np.split(cells, 2)
-    height = heights[:,:,0]*256 + heights[:,:,1] - 32768
-    spill = thresholds[:,:,1]*256 + thresholds[:,:,2] - 600
+for name, step, left, top in [('33.zst', 1, 0, 0), ('overview.zst', 4, 3000, 3000), ('mobile.zst', 8, 3000, 3000)]:
+    z, s = decode((block/name).read_bytes(), 1000 if step == 1 else 5000//step)
+    height = z.astype(int) - 32768
+    spill = s.astype(int) - 600
     # Compare surveyed channel margins above and below the bridge.
     for y in (165, 260):
         for x in (354, 444):

@@ -6,7 +6,7 @@ from terrain_paths import terrain
 # Keep the website build independent of the large data checkout.
 def mosaic(zone,radius,extra=()):
     blocks={}
-    names=[f'{i}{j}.png' for i in range(5) for j in range(5)]+['overview.png','mobile.png']
+    names=[f'{i}{j}.zst' for i in range(5) for j in range(5)]+['overview.zst','mobile.zst']
     offsets=range(-radius,radius+1)
     for x,y in [(0,0)]+[(x,y) for x in offsets for y in offsets if x or y]+list(extra):
         key=f'{x},{y}'
@@ -16,7 +16,11 @@ def mosaic(zone,radius,extra=()):
 zones={'0220_6880':mosaic('0220_6880',0),'0250_6880':mosaic('0250_6880',2,[(-3,1),(-3,2),(-1,3),(0,3)])}
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
-html=html.replace('/*TERRAIN_CACHE*/',(root/'terrain-cache.js').read_text())
+html=html.replace('/*TERRAIN_CACHE*/',(root/'terrain-cache.js').read_text()+'\n'+(root/'terrain-loader.js').read_text())
+vendor=root/'vendor'
+notices='\n'.join(path.read_text() for path in sorted(vendor.glob('LICENSE*.txt')))
+glue=(vendor/'zstd.js').read_text().split('export default createZstdModule;')[0]
+worker='/*\n'+notices+'*/\n'+glue+'\n'+(root/'terrain-worker.js').read_text()
 for script in ('changes','gpu','mosaic','plan','velocity'):
     html=html.replace('/*'+script.upper()+'*/',(root/(script+'.js')).read_text())
 html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
@@ -28,10 +32,10 @@ portable=root/'index.html'
 # External scripts let file:// browsers load only the visible detailed grids.
 assets=[]
 def offline(f):
-    path=Path('Tidalmap-data')/f.with_suffix('.js')
+    path=Path('Tidalmap-data')/f.with_suffix('.zst.js')
     dest=root/path
     dest.parent.mkdir(parents=True,exist_ok=True)
-    dest.write_bytes(b'document.currentScript.raster="data:image/png;base64,'+
+    dest.write_bytes(b'document.currentScript.terrain="'+
                      base64.b64encode((terrain/f).read_bytes())+b'";')
     assets.append(path)
     return path.as_posix()
@@ -39,10 +43,14 @@ if '--site' not in sys.argv:
     if not terrain.is_dir():
         sys.exit(f'Missing {terrain}. Clone GaetanLDL/Tidalmap-data next to this repository or set TIDALMAP_TILES.')
     icon=base64.b64encode((root/'app/renote-32.png').read_bytes()).decode()
-    portable.write_text(viewer(offline).replace('<title>',f'<link rel="icon" href="data:image/png;base64,{icon}"><title>'))
+    binary=base64.b64encode((vendor/'zstd.wasm').read_bytes()).decode()
+    inline=worker.replace('/*BINARY*/null',json.dumps(binary))
+    portable.write_text(viewer(offline).replace('/*WORKER*/null',json.dumps(inline)).replace('<title>',f'<link rel="icon" href="data:image/png;base64,{icon}"><title>'))
 if '--site' in sys.argv or '--publish' in sys.argv:
     site=root/'site'
     site.mkdir(exist_ok=True)
+    (site/'terrain-worker-v1.js').write_text(worker)
+    shutil.copyfile(vendor/'zstd.wasm',site/'zstd-028.wasm')
     online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix())
     for f in (root/'app').glob('*'):
         shutil.copyfile(f,site/f.name)

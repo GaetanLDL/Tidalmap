@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import ctypes as c
 import numpy as np
-from PIL import Image
+from terrain_codec import encode
 
 root=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
@@ -87,21 +87,18 @@ def encode_block(block):
             spill=r[s]
             reach=np.stack(
                 [np.zeros_like(spill),spill>>8,spill&255],axis=2)
-            dy,dx=np.gradient(a)
-            shade=np.nan_to_num((1+dx*.75+dy*.9)/np.sqrt(1+dx*dx+dy*dy),nan=1).clip(.38,1.42)
-            data=np.stack([encoded>>8,encoded&255,shade*128],axis=2)
-            data=data.round().astype('uint8')
+            data=np.stack([encoded>>8,encoded&255,np.zeros_like(encoded)],axis=2).astype('uint8')
             data=np.concatenate((data,reach.astype('uint8')))
             mask_trieux(data, west+xmin+x, north-ymin-y)
             small=reduce_grid(reduce_grid(data))
             for k in range(2):
                 row=1250*k+j*250
                 mask[row:row+250,i*250:i*250+250]=small[k*250:k*250+250]
-            Image.fromarray(data).save(dest/f'{j}{i}.png',compress_level=2)
-    Image.fromarray(mask).save(dest/'overview.png',compress_level=2)
-    Image.fromarray(reduce_grid(mask)).save(dest/'mobile.png',compress_level=2)
+            (dest/f'{j}{i}.zst').write_bytes(encode(data))
+    (dest/'overview.zst').write_bytes(encode(mask))
+    (dest/'mobile.zst').write_bytes(encode(reduce_grid(mask)))
     print(dest,flush=True)
 
-# Independent PNG encoders share the read-only connectivity map.
+# Independent Zstandard encoders share the read-only connectivity map.
 with ThreadPoolExecutor(max_workers=2) as workers:
     list(workers.map(encode_block,sorted(blocks)))
