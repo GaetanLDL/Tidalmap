@@ -37,7 +37,9 @@ Include all source grids together so the flood calculation crosses boundaries. T
 
 ## Model and sources
 
-Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. The renderer uses centimetre flood thresholds. One water level is applied across the map. Retention is approximate. Currents and wave run-up are omitted. Do not use for navigation, crossing times or flood safety.
+Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. At Pont Canada on the Jaudy, a local hydraulic opening connects the surveyed channel margins through the unsurveyed centre during flood calculation. Only missing cells in the Lambert-93 window 243350 ≤ X < 243440 and 6871730 < Y ≤ 6871840 can transmit flow under this assumption. They remain missing in the displayed terrain. The crossing contributes no additional sill, so downstream thresholds still apply. This is a connectivity assumption, not measured bathymetry. Run `python3 check_jaudy.py` after rebuilding the Presqu’île sauvage mosaic.
+
+The renderer uses centimetre flood thresholds. One water level is applied across the map. Retention is approximate. Currents and wave run-up are omitted. Do not use for navigation, crossing times or flood safety.
 
 The default offline harmonic model covers 2020–2035. See [sources, validation and rebuild](analysis/tides/README.md). Height and vertical rate are computed at the selected second. The Roscoff comparison uses independent Roscoff predictions and raw REFMAR measurements for that station only.
 

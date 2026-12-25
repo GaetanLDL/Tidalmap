@@ -297,7 +297,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <label>Depuis l’isolement (h)<br><input id="elapsed" type="number" min="0" max="999" step=".5" value="6" disabled></label></section>
 Si la prochaine pleine mer est plus basse, le plafond de rétention descend linéairement entre les deux hauteurs. Sinon il reste fixé à la dernière pleine mer. Seuls les seuils franchis à la dernière pleine mer sont pris en compte. Décochez cette option pour conserver les remplissages plus anciens. Le drainage commence quand la mer redescend sous ce seuil. En mode manuel, le maximum connu et celui du curseur sont mémorisés jusqu’au retour à une date. Pour simuler une durée de drainage manuelle, imposez une pleine mer.
 </details>
-<p>Pour le calcul de la marée, les zones sans altitude reliées au large par le bord nord sont supposées toujours immergées. Leur profondeur reste inconnue.</p>
+<p>Pour le calcul de la marée, les zones sans altitude reliées au large par le bord nord sont supposées toujours immergées. Leur profondeur reste inconnue. <span id="jaudyNote" hidden>Au pont Canada à Tréguier, le calcul laisse passer la marée sous le pont sans attribuer de profondeur au chenal non mesuré.</span></p>
 </details>
 <details class="group" open><summary>Affichage</summary>
 <div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
@@ -370,6 +370,7 @@ function zoneBlocks(blocks,view){
 }
 function syncZone(){
  zonePicker.value=activeView==='0220_6880'||!activeView.includes('_')?activeView:'pleubian';
+ $('jaudyNote').hidden=zonePicker.value!=='pleubian';
  if(zonePicker.value==='0220_6880')return;
  const option=zonePicker.selectedOptions[0];
  const label=option.dataset.name||option.textContent;

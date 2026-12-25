@@ -15,6 +15,7 @@ args=parser.parse_args()
 paths=args.paths
 west,north=(int(v)*1000 for v in args.origin.split('_'))
 from terrain_paths import terrain
+from hydraulics import open_jaudy_channel
 output=terrain/args.origin
 sources={}
 for folder in paths:
@@ -49,8 +50,12 @@ for (x,y),(f,nodata) in sorted(sources.items()):
 subprocess.run(['c++','-std=c++17','-shared','-fPIC','-O3',str(root/'flood.cpp'),'-o',str(root/'flood.so')],check=True)
 lib=c.CDLL(str(root/'flood.so'))
 print('Hydraulic connectivity',flush=True)
+opening=open_jaudy_channel(q,west+xmin,north-ymin)
 if lib.flood(w,h,c.c_void_p(q.ctypes.data)):
     sys.exit('Not enough memory for connectivity calculation')
+if opening is not None:
+    window, missing = opening
+    window[missing] = 1202
 r=q
 lib.reduce_grid.restype=None
 def reduce_grid(data):
