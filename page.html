@@ -1,15 +1,19 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Trégastel • Marées</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}
-main{max-width:1100px;margin-inline:auto;padding:10px;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--map-height) minmax(0,1fr);--map-height:min(60%,calc(100vw - 16px))}
-#belowMap{grid-row:2;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:12px;scrollbar-width:thin;scrollbar-color:#39717a transparent}
+main{height:100vh;height:100dvh;--map-height:min(60%,calc(100vw - 16px));--pad:10px;--top-pad:var(--pad);--left-pad:var(--pad);--right-pad:var(--pad);--bottom-pad:var(--pad)}
+/* The scroll surface spans the viewport. Only the map intercepts gestures. */
+#belowMap{height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-top:calc(var(--map-height) + 12px);scrollbar-width:thin;scrollbar-color:#39717a transparent}
+.mapDock,.settingsColumn{max-width:1100px;width:100%;margin-inline:auto;padding-inline:var(--left-pad) var(--right-pad)}
+.mapDock{height:var(--map-height);position:sticky;top:0;z-index:1;background:#082732;padding-top:var(--top-pad)}
+.settingsColumn{padding-bottom:var(--bottom-pad)}
 #belowMap:focus-visible{outline:2px solid #87e8d2;outline-offset:-2px}
-article{position:relative;width:100%;overflow:hidden;border-radius:14px}
+article{position:relative;width:100%;height:100%;touch-action:none;overflow:hidden;border-radius:14px}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 aside{padding:0 6px 24px;min-width:0}
 h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;letter-spacing:-1px;margin:14px 0 0}p{font-size:14px;color:#c1d7dc}button,input{font:inherit;color:inherit;background:#173f4c;border:none;border-radius:9px;padding:9px;min-width:0;color-scheme:dark;cursor:pointer}button:hover,button.on{color:#062932;background:#8ee4cf}section{display:flex;gap:6px;margin:9px 0}section>*{flex:auto}input[type=range]{width:100%;accent-color:#88e6cf;padding:0;margin:6px 0}label{font-size:13px;color:#b5cfd4}details{font-size:13px}summary{cursor:pointer}hr{border:none;border-top:1px solid #33515b;margin:18px 0}#note{min-height:44px;margin:0 0 10px}#legend{position:absolute;bottom:12px;left:12px;padding:7px 12px;background:#082732eb;border-radius:6px;font-size:13px}#progress{position:absolute;top:15px;left:15px;background:#082732;border-radius:7px}
 @media(max-width:900px){
- main{padding:8px}
+ main{--pad:8px}
  h1{font-size:24px}h2{font-size:28px}
 }
 article:fullscreen,article.expanded{position:fixed;inset:0;max-width:none;max-height:none;width:100vw;height:100dvh;border-radius:0;z-index:20;aspect-ratio:auto}
@@ -143,7 +147,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  main{--map-height:min(58%,calc(100vw + 48px))}
  article:is(:fullscreen,.expanded,.webkitFull){height:100dvh}
  body:has(article:is(:fullscreen,.expanded,.webkitFull)){overflow:hidden}
- main{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ main{--top-pad:max(6px,env(safe-area-inset-top));--right-pad:max(6px,env(safe-area-inset-right));--bottom-pad:max(6px,env(safe-area-inset-bottom));--left-pad:max(6px,env(safe-area-inset-left))}
  article{--top:7px;--right:7px;--left:7px;--dock:7px}
  article:is(:fullscreen,.expanded,.webkitFull){--top:0px;--right:calc(7px + env(safe-area-inset-right));--left:calc(7px + env(safe-area-inset-left));--dock:calc(7px + env(safe-area-inset-bottom))}
  nav{right:var(--right);top:var(--top)}
@@ -208,7 +212,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #progress{top:60px;left:8px;max-width:calc(100% - 16px);padding:6px 10px;font-size:13px;overflow-wrap:anywhere;z-index:2}
 #progress button{margin-left:8px;padding:8px;color:#a6f5e1}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
+<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
 <div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
@@ -222,9 +226,9 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <input type="range" min="0" max="86399" step="1" id="scrub" aria-label="Heure de Paris">
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
-</div></article>
-<div id="belowMap" role="region" aria-label="Informations et réglages de la carte" tabindex="0">
-<aside><div class="dashboard">
+</div></article></div>
+
+<div class="settingsColumn"><aside><div class="dashboard">
 <div class="place"><select id="zone" aria-label="Dalle Litto3D" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">0220_6880 · Île Renote</option><optgroup id="pleViews" label="Pleubian"><option value="pleubian">Pleubian · 25 dalles</option><option value="centre">Pleubian · 4 dalles centrales</option></optgroup></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
 <div id="turns" hidden>
 <div><strong>Prochaine pleine mer</strong><span id="nextHighTime"></span><b id="highLevel"></b></div>
@@ -306,7 +310,7 @@ Roscoff · analyse indépendante des observations horaires validées de 2025, co
 Ancien mode de Renote · du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
 Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé <span id="weatherDatum">de +0,45 m</span> d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
-</aside><footer id="pageCredit"></footer><!--DOWNLOAD--></div></main>
+</aside><footer id="pageCredit"></footer><!--DOWNLOAD--></div></div></main>
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
