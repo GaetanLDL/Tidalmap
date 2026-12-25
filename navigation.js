@@ -77,7 +77,9 @@ function resize(){
   scale=extent/width;span=scale*Math.min(width,height);
   cx=west+extent/2;cy=north+scale*height/2
  }else scale=span/Math.min(width,height);
- cx=clamp(cx,areaMin,areaMax);cy=clamp(cy,areaMin,areaMax)
+ // On tall screens the centre can lie beyond the last tile when fitting the width.
+ const maxY=mobile?Math.max(areaMax,areaMin+scale*height/2):areaMax;
+ cx=clamp(cx,areaMin,areaMax);cy=clamp(cy,areaMin,maxY)
 }
 function move(){
  fitNorth=false;
@@ -125,7 +127,7 @@ function revealTimeline(){
  hideTimeline=setTimeout(()=>timeline.classList.remove('visible'),2600)
 }
 panel.addEventListener('pointermove',revealTimeline);
-panel.addEventListener('pointerdown',revealTimeline);
+panel.addEventListener('pointerdown',e=>{if(e.target!==$('touchPlay'))revealTimeline()});
 timeline.onpointerdown=e=>{e.stopPropagation();clearTimeout(hideTimeline)};
 timeline.onpointerup=timeline.onpointercancel=revealTimeline;
 timeline.onkeydown=e=>{
@@ -134,11 +136,14 @@ timeline.onkeydown=e=>{
 function screenState(){
  const full=!!document.fullscreenElement||panel.classList.contains('expanded');
  if(full)revealTimeline();else timeline.classList.remove('visible');
- $('screen').textContent=full?'↙ Quitter':'⛶ Plein écran';draw()
+ $('screen').textContent=full?(mobile?'×':'↙ Quitter'):(mobile?'⛶':'⛶ Plein écran');
+ $('screen').setAttribute('aria-label',full?'Quitter le plein écran':'Plein écran');
+ draw()
 }
 $('screen').onclick=async()=>{
  if(document.fullscreenElement)await document.exitFullscreen();
  else if(panel.classList.contains('expanded'))panel.classList.remove('expanded');
+ else if(mobile)panel.classList.add('expanded');
  else try{await panel.requestFullscreen()}catch{panel.classList.add('expanded')}
  screenState()
 };
@@ -187,7 +192,8 @@ function surroundings(left,top){
  // imagery and plan within the cache, even when all 25 blocks are shown.
  const sizePhoto=isPleubian&&Math.max(width,height)*scale>12500?5000:2500;
  const first=areaMin/sizePhoto,end=areaMax/sizePhoto;
- for(let y=first;y<end;y++)for(let x=first;x<end;x++){
+ const south=mobile&&height>width?Math.max(end,Math.min(end+(+$('opacity').value>0?2:6),Math.ceil((top+height*scale)/sizePhoto))):end;
+ for(let y=first;y<south;y++)for(let x=first;x<end;x++){
   const u=(x*sizePhoto-left)/scale,v=(y*sizePhoto-top)/scale,d=sizePhoto/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
   const inside=grid.has(Math.floor(x*sizePhoto/5000)+','+Math.floor(y*sizePhoto/5000));
@@ -269,10 +275,11 @@ function updateTileGrid(left,top){
   const name=String(zoneWest/1000+5*bx).padStart(4,'0')+'_'+(zoneNorth/1000-5*by);
   const label=document.createElement('span');
   label.textContent=name;
-  const labelY=Math.max(y0+18,Math.min(y0+(y1-y0)/2,y0+72));
+  const minY=mobile?(x1>w-64?61:47):0;
+  const labelY=Math.max(minY,y0+18,Math.min(y0+(y1-y0)/2,y0+72));
   label.style.left=((x0+x1)/2-x)+'px';
   label.style.top=(labelY-y)+'px';
-  label.hidden=x1-x0<(w<600?57:85)||y1-y0<38;
+  label.hidden=x1-x0<(w<600?57:85)||y1-y0<38||labelY>y1-8;
   box.append(label);boxes.push(box)
  }
  layer.replaceChildren(...boxes)

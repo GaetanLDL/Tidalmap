@@ -41,6 +41,9 @@ if '--publish' in sys.argv:
             dest.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,dest)
     online=viewer(lambda f:f.relative_to(root).as_posix())
+    for f in (root/'app').glob('*'):
+        shutil.copyfile(f,site/f.name)
+    online=online.replace('<title>', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="tide-192.png"><title>')
     download='<p><a href="https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip">Télécharger la carte hors ligne (ZIP)</a> · <a href="https://github.com/GaetanLDL/Tidalmap">Code et données</a></p>'
     (site/'index.html').write_text(online.replace('</main>',download+'</main>'))
     with zipfile.ZipFile(root/'Tregastel-partage.zip','w',zipfile.ZIP_DEFLATED) as archive:

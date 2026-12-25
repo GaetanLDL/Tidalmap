@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trégastel • Marées</title>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Trégastel • Marées</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}
 main{max-width:1100px;margin-inline:auto;padding:10px}
@@ -149,20 +149,25 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
  article:not(:fullscreen,.expanded){height:min(58dvh,112vw);min-height:300px}
  article.expanded{height:100dvh}
  body:has(article.expanded){overflow:hidden}
- #touchPlay{display:block;color:#a6f5e1;font-size:18px}
- nav{right:7px;top:7px;gap:6px}
- nav button,.controls button,.dateBox,select,#hour{min-height:44px;min-width:44px}
- nav button{padding:7px 10px}
- #stats{top:7px;left:6px;max-width:calc(100% - 180px);font-size:10px;padding:4px 5px}
- #legend,article:is(:fullscreen,.expanded) #legend{left:6px;top:54px;bottom:auto;padding:3px 6px;font-size:10px}
+ main{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ article{--top:7px;--right:7px;--left:7px;--dock:7px}
+ article.expanded{--top:calc(7px + env(safe-area-inset-top));--right:calc(7px + env(safe-area-inset-right));--left:calc(7px + env(safe-area-inset-left));--dock:calc(7px + env(safe-area-inset-bottom))}
+ nav{right:var(--right);top:var(--top)}
+ .controls button,.dateBox,select,#hour{min-height:44px;min-width:44px}
+ #touchPlay,#screen{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#08273266;color:white;border:1px solid #ffffff59;padding:0;text-shadow:0 1px 3px #001c25;font:26px/1 system-ui;backdrop-filter:blur(3px)}
+ #touchPlay{position:absolute;left:var(--left);bottom:var(--dock);font-size:18px;color:#c0ffef;background:#06232db8}
+ article.expanded #screen{font-size:32px;font-weight:300}
+ #stats,#legend,article:is(:fullscreen,.expanded) #legend{left:calc(var(--left) + 2px);top:var(--top);bottom:auto;max-width:calc(100% - 85px);font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;background:transparent;color:#ffffffdc;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;visibility:visible}
+ #legend,article:is(:fullscreen,.expanded) #legend{top:calc(var(--top) + 15px)}
+ article.expanded:has(#timeline.visible,#timeline:focus-within) #legend{visibility:visible}
  #alt{display:none}
- #timeline{width:calc(100% - 16px);left:8px;transform:none;bottom:calc(5px + env(safe-area-inset-bottom));gap:7px;padding:3px 6px}
+ #timeline{width:calc(100% - var(--left) - var(--right));left:var(--left);transform:none;bottom:calc(5px + env(safe-area-inset-bottom));gap:7px;padding:3px 6px}
  #timeline .dayControls button{width:42px;height:44px}
  #timeline .dayControls .dateBox{min-width:88px;font-size:13px}
  #scrub{height:34px}
  #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
  #scrub::-moz-range-thumb{height:20px;width:20px}
- article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(62px + env(safe-area-inset-bottom))}
+ article.expanded:has(#timeline.visible,#timeline:focus-within){--dock:calc(62px + env(safe-area-inset-bottom))}
  #status{pointer-events:none}
  #zone{width:100%}
  .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
@@ -180,7 +185,7 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
 @media(max-width:600px){
  #timeline{grid-template-columns:1fr;gap:0}
  #timeline .dayControls{justify-content:center;gap:14px}
- article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(108px + env(safe-area-inset-bottom))}
+ article.expanded:has(#timeline.visible,#timeline:focus-within){--dock:calc(108px + env(safe-area-inset-bottom))}
  .dashboard h1{font-size:19px;margin-top:8px}
  #status strong{font-size:12px}
  #turns:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -191,22 +196,22 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
  #status>div{padding:0 6px}
 }
 @media(max-width:600px) and (orientation:portrait){
- article{background:#103642;--bar:56px;padding-top:var(--bar)}
- article:not(:fullscreen,.expanded){height:calc(100vw + 128px);padding-bottom:84px}
- #tileLayer{top:var(--bar)}
- article:not(:fullscreen,.expanded) #tileLayer{bottom:84px}
- #stats,#legend,article:is(:fullscreen,.expanded) #legend{left:6px;max-width:calc(100% - 172px);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px;background:transparent}
- #legend,article:is(:fullscreen,.expanded) #legend{top:29px}
- #stats{top:8px}
+ article:not(:fullscreen,.expanded){height:calc(100vw + 48px)}
  #progress{top:62px;left:8px;max-width:calc(100% - 16px)}
  #tileLayer span{font-size:9px;padding:2px 3px}
- #status{padding:5px 2px;gap:3px 0}
- #status,article:is(:fullscreen,.expanded) #status{font-size:10px}
- #status strong{font-size:12px}
  #timeline .dayControls button{width:44px}
 }
+@media (pointer:coarse) and (max-width:1024px),(max-width:600px){
+ article #status,article.expanded #status,article.expanded:has(#timeline.visible,#timeline:focus-within) #status{
+  left:calc(var(--left) + 49px);right:var(--right);bottom:var(--dock);width:auto;max-width:465px;height:44px;
+  padding:0 2px;display:flex;justify-content:space-evenly;gap:0;line-height:1.35;font-size:clamp(9px,2.4vw,11px);background:#06232dcc;border:0;border-radius:11px
+ }
+ article #status>div{padding:0 2px;flex:auto}
+ article #status strong,article.expanded #status strong{font-size:clamp(9px,2.87vw,13px);letter-spacing:-.15px}
+ article #status>div+div{border-left:1px solid #ffffff26}
+}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="touchPlay" aria-label="Lecture">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status">
+<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
 <div>Heure<strong id="mapHour"></strong></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
@@ -307,6 +312,7 @@ Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/mar
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
 if(mobile){
+ $('screen').textContent='⛶';
  $('limit').value='1024';
  $('detailCap').textContent='16';
 }
