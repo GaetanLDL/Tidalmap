@@ -119,17 +119,6 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  pointers.delete(e.pointerId);if(!pointers.size)canvas.style.cursor='grab'
 };
 const timeline=$('timeline');
-let hideTimeline;
-function revealTimeline(){
- if(!nativePanel()&&!panel.classList.contains('expanded'))return;
- timeline.classList.add('visible');
- clearTimeout(hideTimeline);
- hideTimeline=setTimeout(()=>timeline.classList.remove('visible'),2600)
-}
-panel.addEventListener('pointermove',revealTimeline);
-panel.addEventListener('pointerdown',e=>{if(e.target!==$('touchPlay'))revealTimeline()});
-timeline.onpointerdown=e=>{e.stopPropagation();clearTimeout(hideTimeline)};
-timeline.onpointerup=timeline.onpointercancel=revealTimeline;
 timeline.onkeydown=e=>{
  if(e.key==='f'||e.key==='Escape')$('scrub').blur()
 };
@@ -138,7 +127,6 @@ $('nativeScreenRow').hidden=!mobile||!(panel.requestFullscreen||panel.webkitRequ
 function screenState(){
  panel.classList.toggle('webkitFull',document.webkitFullscreenElement===panel);
  const full=!!nativePanel()||panel.classList.contains('expanded');
- if(full)revealTimeline();else timeline.classList.remove('visible');
  $('screen').textContent=full?(mobile?'×':'↙ Quitter'):(mobile?'⛶':'⛶ Plein écran');
  $('screen').setAttribute('aria-label',full?'Quitter le plein écran':'Plein écran');
  draw()

@@ -155,9 +155,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert(Math.abs(level+4.06)<.001);
  $('forwardDay').click();assert.equal(day.value,'2026-12-25');$('backDay').click();assert.equal(day.value,'2026-12-24');
  $('nextDay').click();assert.equal(day.value,'2026-12-25');assert.equal(hour.value,'12:38:00');
- assert.equal($('fullDay').value,day.value);
+ assert.equal($('dayText').textContent,'25/12/2026');
  $('prevDay').click();assert.equal(day.value,'2026-12-24');
- $('fullDay').value='2026-12-26';$('fullDay').onchange();assert.equal(day.value,'2026-12-26');
+ day.value='2026-12-26';day.onchange();assert.equal(day.value,'2026-12-26');
  selectDay('2026-12-24');assert.equal(hour.value,'12:38:00');
  $('scrub').value=86399;$('scrub').oninput();
  assert.equal(hour.value,'23:59:59');assert.equal(day.value,'2026-12-24');
@@ -187,7 +187,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert(Math.abs(localTide(t)[3]-numeric)<.002);
  await update(instant('2026-12-24T22:40:00'));
  assert.equal($('dayText').textContent,'24/12/2026');
- assert.equal($('fullDayText').textContent,'24/12/2026');
+ updateReadout();
+ assert.equal($('mapDate').textContent,'24/12/2026');
  assert($('nextLow').textContent.includes('25/12/2026 01:00'));
  assert($('nextHighTime').textContent.includes('25/12/2026 07:09'));
  for(const high of [false,true]){

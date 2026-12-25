@@ -30,15 +30,12 @@ article:is(:fullscreen,.expanded,.webkitFull) #status{font-size:clamp(14px,1.18v
 }
 
 #timeline{display:none;position:absolute;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));font-size:12px;font-variant-numeric:tabular-nums}
-article:is(:fullscreen,.expanded,.webkitFull) #timeline{display:block}
+article:is(:fullscreen,.expanded,.webkitFull) #timeline{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
 article:is(:fullscreen,.expanded,.webkitFull) nav{top:0}
 article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
-#timeline .dayControls,#timeline .ticks{display:flex;align-items:center;justify-content:space-between}
-#timeline .dayControls{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:#082732c9;border-radius:10px;padding:2px 6px;opacity:0;pointer-events:none;transition:opacity .2s}
-#timeline.visible .dayControls,#timeline .dayControls:focus-within{opacity:1;pointer-events:auto}
-#timeline .dayControls>*{padding:4px;background:transparent;font-size:12px;border-radius:6px}
-#timeline .dayControls button{width:26px;height:30px;font-size:10px}
-#timeline .dayControls button:hover{background:#ffffff33;color:white}
+#timeline button{width:44px;height:44px;padding:0;background:transparent;color:#e0fff8;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;font-size:16px;touch-action:manipulation}
+#timeline button:active{background:#08273299}
+#timeline .ticks{display:flex;justify-content:space-between}
 #timeline .ticks{color:white;text-shadow:0 1px 3px #00121d,0 0 2px #00121d;font-size:10px;line-height:12px;pointer-events:none}
 #scrub{display:block;height:21px;margin:0;cursor:ew-resize;touch-action:none;appearance:none;background:transparent}
 #scrub::-moz-range-track{height:3px;box-shadow:0 0 3px #00121d;background:#ffffffa6;border-radius:3px}
@@ -151,10 +148,8 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  #stats,#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{left:calc(var(--left) + 2px);top:var(--top);bottom:auto;max-width:calc(100% - 85px);font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;background:transparent;color:#ffffffdc;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;visibility:visible}
  #legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{top:calc(var(--top) + 15px)}
  #alt{display:none}
- #timeline{left:calc(var(--left) + 4px);right:calc(var(--right) + 4px);bottom:calc(var(--dock) + 49px)}
- #timeline .dayControls{gap:6px}
- #timeline .dayControls button{width:42px;height:44px}
- #timeline .dayControls .dateBox{min-width:88px;font-size:13px}
+ article:is(:fullscreen,.expanded,.webkitFull) :is(#stats,#legend){left:calc(var(--left) + clamp(24px,6vw,42px));max-width:calc(100% - var(--left) - var(--right) - 96px)}
+ #timeline{left:var(--left);right:var(--right);bottom:calc(var(--dock) + 49px)}
  #scrub{height:34px}
  #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
  #scrub::-moz-range-thumb{height:20px;width:20px}
@@ -173,7 +168,6 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  input,button,select,summary{touch-action:manipulation}
 }
 @media(max-width:600px){
- #timeline .dayControls{justify-content:center;gap:14px}
  .dashboard h1{font-size:19px;margin-top:8px}
  #status strong{font-size:12px}
  #turns:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -187,7 +181,6 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  article:not(:fullscreen,.expanded,.webkitFull){height:calc(100vw + 48px)}
  #progress{top:62px;left:8px;max-width:calc(100% - 16px)}
  #tileLayer span{font-size:9px;padding:2px 3px}
- #timeline .dayControls button{width:44px}
 }
 @media (pointer:coarse) and (max-width:1024px),(max-width:600px){
  article #status,article:is(:fullscreen,.expanded,.webkitFull) #status{
@@ -207,13 +200,11 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <div>Vitesse<strong id="rate"></strong></div>
 </div>
 <div id="timeline">
-<div class="dayControls">
 <button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>
-<label class="dateBox"><span id="fullDayText"></span><input id="fullDay" type="date" aria-label="Date à Paris"></label>
-<button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
-</div><div>
+<div>
 <input type="range" min="0" max="86399" step="1" id="scrub" aria-label="Heure de Paris">
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
+<button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
 </div></article>
 <aside><div class="dashboard">
 <div class="place"><select id="zone" aria-label="Dalle Litto3D" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">0220_6880 · Île Renote</option><optgroup id="pleViews" label="Pleubian"><option value="pleubian">Pleubian · 25 dalles</option><option value="centre">Pleubian · 4 dalles centrales</option></optgroup></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
@@ -458,8 +449,7 @@ async function update(t){
  if(!Number.isFinite(t)){stop();show(null,'Date ou heure invalide à Paris.');return}
  let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);clockBar.value=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
  const dateText=day.value.split('-').reverse().join('/');
- if($('dayText').textContent!==dateText)$('dayText').textContent=$('fullDayText').textContent=dateText;
- if($('fullDay').value!==day.value)$('fullDay').value=day.value;
+ if($('dayText').textContent!==dateText)$('dayText').textContent=dateText;
  $('scrub').value=clockBar.value;
  $('scrub').style.setProperty('--elapsed',100*Number(clockBar.value)/86399+'%');
 
@@ -485,9 +475,7 @@ async function update(t){
 }
 $('mode').onchange=()=>{if(live)update(Date.now());else choose()};
 function choose(){stop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
-for(const input of [day,$('fullDay')]){
- input.onclick=()=>{try{input.showPicker?.()}catch{}};
-}
+day.onclick=()=>{try{day.showPicker?.()}catch{}};
 day.onchange=()=>{if(day.value)selectDay(day.value);else update(selected)};
 hour.onfocus=()=>{stop();hour.select()};
 hour.onkeydown=e=>{if(e.key==='Enter')hour.blur()};
@@ -505,7 +493,7 @@ function selectDay(date){
  // Paris skips 02:00–02:59 on the spring transition.
  if(hour.value.startsWith('02:')&&instant(date+'T'+hour.value)===undefined)
   hour.value='03'+hour.value.slice(2);
- choose();revealTimeline()
+ choose()
 }
 function offsetDay(delta){
  const midnight=Date.parse(day.value+'T00:00:00Z');
@@ -513,16 +501,10 @@ function offsetDay(delta){
 }
 $('backDay').onclick=$('prevDay').onclick=()=>offsetDay(-1);
 $('forwardDay').onclick=$('nextDay').onclick=()=>offsetDay(1);
-$('fullDay').onfocus=()=>{stop();revealTimeline()};
-$('fullDay').onchange=()=>{
- if($('fullDay').value)selectDay($('fullDay').value);
- else $('fullDay').value=day.value
-};
 clockBar.oninput=()=>{hour.value=new Date(clockBar.value*1000).toISOString().slice(11,19);choose()};
 $('scrub').oninput=()=>{
  clockBar.value=$('scrub').value;
- clockBar.oninput();
- revealTimeline()
+ clockBar.oninput()
 };
 manual.oninput=()=>{stop();seq++;
  if(!manualMode){
