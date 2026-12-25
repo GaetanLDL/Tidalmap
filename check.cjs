@@ -67,7 +67,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  const overview=coarsen(cells,2);
  assert.deepEqual([...overview],[128,40,130,2]);assert.equal(overview.spill[0],645);
  cells.fill(255);assert.equal(coarsen(cells,2)[0],255);
- const one=new Uint8ClampedArray([126,92,128,0]);
+ const one=new Uint8ClampedArray([126,92,96,0]);
  one.spill=new Uint16Array([450]);
  grid.set('0,0',{1:[one]});
  const slope=(x,y)=>({z:600+3*x+4*y,sill:0});
@@ -104,6 +104,16 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   $('missing').checked=false;sampleView(0,0,pixels);
   assert.deepEqual([...pixels.slice(0,4)],[59,67,76,0]);
  }
+ width=height=metres=scale=1;
+ grid.set('0,0',{1:[one]});
+ const flat=new Uint8ClampedArray(4),lit=new Uint8ClampedArray(4);
+ level=0;$('hillshade').checked=false;sampleView(0,0,flat);
+ assert.equal(samples[0]>>>16,128);
+ $('hillshade').checked=true;sampleView(0,0,lit);
+ assert.equal(samples[0]>>>16,one[2]);
+ assert.notDeepEqual(lit,flat);
+ assert.deepEqual(terrainAt(0,0),probeCell);
+ level=null;
  grid.clear();width=height=1200;metres=scale=1;
  $('auto').checked=true;$('limit').value=1440;$('fps').value=20;
  assert.equal(period(),50);

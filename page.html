@@ -328,6 +328,7 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
 <div><label><input id="speedCoast" type="checkbox" aria-describedby="speedHelp"> Colorer le trait de côte selon sa vitesse</label></div>
 <small id="speedHelp">Du rose pâle au rouge vif selon la vitesse horizontale en m/h. Le rouge vif correspond aux 5 % les plus rapides de la vue, avec un seuil arrondi. Les pentes trop incertaines, les bassins isolés et les lacunes restent sans couleur.</small>
+<div><label><input id="hillshade" type="checkbox" checked> Ombrage du relief</label></div>
 <div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
 <details id="quality"><summary>Fluidité et résolution</summary>
 <label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
@@ -486,7 +487,7 @@ function render(){
  metres=availableResolution(metres,left,top);
  let useGPU=$('gpu').checked&&!gpuFailed&&level!==null;
  if(useGPU&&!gpu)try{gpu=createGPU()}catch(error){console.warn(error);gpuFailed=true;useGPU=false}
- const key=[useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('missing').checked].join('/');
+ const key=[useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('hillshade').checked,$('missing').checked].join('/');
  const fresh=key!==viewKey;
  if(fresh){speedGrid=null;sampleView(left,top,img.data);if(level!==null)indexRegions();viewKey=key}
  const retained=pools(),minimum=Math.max(0,+$('minimum').value);

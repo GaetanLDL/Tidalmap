@@ -81,7 +81,7 @@ function sampleView(left,top,a){
  const threshold=planThreshold();
  planClip=threshold?new Path2D():null;
  const land=threshold?new Uint8Array(width):null;
- const total=width*height,n=1000/metres,highlight=$('missing').checked;
+ const total=width*height,n=1000/metres,highlight=$('missing').checked,shaded=$('hillshade').checked;
  shoreMask=new Uint8Array(total);
  ground=new Int32Array(total);poolSurface=new Float32Array(total);
  if(!samples||samples.length<total){
@@ -101,7 +101,7 @@ function sampleView(left,top,a){
    if(bx!==last){last=bx;block=grid.get(bx+','+by)?.[metres]}
    if(!block){shoreMask[p>>2]=255;a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
    const tile=block[row+Math.floor(x/n)],q=(off+x%n)*4;
-   const z=tile[q]*256+tile[q+1],shade=tile[q+2];
+   const z=tile[q]*256+tile[q+1],shade=shaded?tile[q+2]:128;
    if(z===65535){
     shoreMask[p>>2]=255;
     a[p++]=highlight?255:59;
@@ -252,4 +252,4 @@ function shoreline(left=0,top=0,runs=null){
  }
  return shoreImage
 }
-for(const id of ['missing','outline','edgeFactor'])$(id).onchange=draw;
+for(const id of ['missing','hillshade','outline','edgeFactor'])$(id).onchange=draw;
