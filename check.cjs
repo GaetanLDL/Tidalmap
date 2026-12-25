@@ -55,6 +55,11 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  const one=new Uint8ClampedArray([126,92,128,0]);
  one.spill=new Uint16Array([450]);
  grid.set('0,0',{1:[one]});
+ const slope=(x,y)=>({z:600+3*x+4*y,sill:0});
+ for(const rate of [-100,0,100])assert.equal(shorelineSpeed(0,0,1,0,rate,2,slope),Math.abs(rate)/5);
+ assert.equal(shorelineSpeed(0,0,2,0,100,4,slope),20);
+ assert.equal(shorelineSpeed(0,0,1,0,100,2,()=>null),null);
+ assert.equal(shorelineSpeed(0,0,1,0,100,2,(x,y)=>({...slope(x,y),sill:700})),null);
  const probeCell=terrainAt(0,0);
  assert.deepEqual(probeCell,{z:180,sill:450});
  assert.equal(waterDepth(probeCell,-2,null,0),0);

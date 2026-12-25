@@ -110,6 +110,7 @@ function gesture(){
 }
 canvas.onpointerdown=e=>{
  if(e.button!==0)return;
+ tapStart=e.pointerType==='touch'&&!pointers.size?[e.clientX,e.clientY]:null;
  pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);clearProbe();
  if(e.pointerType==='mouse')canvas.dataset.pan='pressed'
 };
@@ -124,7 +125,11 @@ canvas.onpointermove=e=>{
  cx+=x*span-u*next;cy+=y*span-v*next;span=next;move()
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
- if(!pointers.delete(e.pointerId)||e.pointerType!=='mouse')return;
+ if(!pointers.delete(e.pointerId))return;
+ if(e.pointerType==='touch'&&tapStart&&e.type==='pointerup'&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<8){
+  probe=point(e);updateProbe()
+ }
+ if(e.pointerType!=='mouse')return;
  delete canvas.dataset.pan;
  if(e.type==='pointerup'&&!pointers.size&&canvas.matches(':hover')){
   probe=point(e);updateProbe()
@@ -299,6 +304,39 @@ function surroundings(left,top){
  $('pageCredit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
 }
 $('nativeGrid').onchange=draw;
+// Normal speed of the sea-level contour. Elevations and vertical rate
+// use centimetres, so dividing by a gradient in cm/m gives metres/hour.
+function shorelineSpeed(x,y,step,sea,rate,radius,sample=terrainAt){
+ if(sea===null||!Number.isFinite(rate))return null;
+ const h=600+100*sea;
+ let best=radius*radius,result=null;
+ const x0=(Math.floor(x/step)+.5)*step,y0=(Math.floor(y/step)+.5)*step;
+ const n=Math.ceil(radius/step),size=2*n+1;
+ const cells=Array.from({length:size*size},(_,i)=>
+  sample(x0+(i%size-n)*step,y0+(Math.floor(i/size)-n)*step));
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const k=j*size+i,a=cells[k];
+  if(!a||a.z>=h||a.sill>h)continue;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   if(i+dx<0||i+dx>=size||j+dy<0||j+dy>=size)continue;
+   const b=cells[k+dx+dy*size];
+   if(!b||b.z<h)continue;
+   const f=(h-a.z)/(b.z-a.z);
+   const d2=(x0+(i-n+dx*f)*step-x)**2+(y0+(j-n+dy*f)*step-y)**2;
+   if(d2>best)continue;
+   // Interpolate the transverse central difference at the crossing.
+   const t=dx?size:1;
+   if(dx?(j===0||j===size-1):(i===0||i===size-1))continue;
+   const l=k+dx+dy*size;
+   if(!cells[k+t]||!cells[k-t]||!cells[l+t]||!cells[l-t])continue;
+   const cross=((1-f)*(cells[k+t].z-cells[k-t].z)+f*(cells[l+t].z-cells[l-t].z))/2;
+   best=d2;
+   result=Math.abs(rate)*step/Math.hypot(b.z-a.z,cross)
+  }
+ }
+ return result
+}
+let verticalRate=null,tapStart=null;
 let probe=null,probePools=null,probeMinimum=0;
 function clearProbe(){
  probe=null;$('alt').textContent=''
@@ -311,10 +349,13 @@ function updateProbe(){
   const format=m=>m.toFixed(2).replace('.',',')+' m';
   const depth=waterDepth(cell,level,probePools,probeMinimum);
   text='Terrain · '+format((cell.z-600)/100)+' · Hauteur d’eau · '+(depth===null?'—':format(depth))
+  const radius=clamp(10*span/Math.min(canvas.clientWidth,canvas.clientHeight),metres,6*metres);
+  const velocity=shorelineSpeed(cx+x*span,cy+y*span,metres,level,verticalRate,radius);
+  if(velocity!==null)text+='\nLigne d’eau · ≈ '+velocity.toLocaleString('fr',{maximumFractionDigits:1})+' m/h'
  }
  if($('alt').textContent!==text)$('alt').textContent=text
 }
-canvas.onmouseleave=clearProbe;
+canvas.onpointerleave=e=>{if(e.pointerType!=='touch')clearProbe()};
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'||pointers.size)return clearProbe();
  probe=point(e);updateProbe()

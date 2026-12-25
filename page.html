@@ -58,7 +58,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
 #scrub::-moz-range-thumb{width:10px;height:10px;background:#a5f2e1;border:none}
 #scrub::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#88e6cf var(--elapsed,0%),#ffffffa6 var(--elapsed,0%));box-shadow:0 0 3px #00121d;border-radius:3px}
 #scrub::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#a5f2e1;border-radius:50%;margin-top:-3.5px}
-#alt:not(:empty){position:absolute;top:50px;left:12px;background:#082732dc;padding:5px 9px;border-radius:6px;color:#fff;font-size:12px;pointer-events:none}
+#alt:not(:empty){white-space:pre-line;position:absolute;top:50px;left:12px;background:#082732dc;padding:5px 9px;border-radius:6px;color:#fff;font-size:12px;pointer-events:none}
 @media(max-width:1120px){#alt:not(:empty){top:90px}}
 #rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
 #gaugePlot{width:100%;fill:#bbd4d7;font:12px system-ui}#gaugeValue{font-size:13px;margin:6px 0}
@@ -161,7 +161,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  article:is(:fullscreen,.expanded,.webkitFull) #screen{font-size:32px;font-weight:300}
  #stats,#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{left:calc(var(--left) + 2px);top:var(--top);bottom:auto;max-width:calc(100% - 85px);font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;background:transparent;color:#ffffffdc;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;visibility:visible}
  #legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{top:calc(var(--top) + 15px)}
- #alt{display:none}
+ #alt:not(:empty){display:block;max-width:calc(100% - 85px);top:58px}
  article:is(:fullscreen,.expanded,.webkitFull) :is(#stats,#legend){left:calc(var(--left) + clamp(24px,6vw,42px));max-width:calc(100% - var(--left) - var(--right) - 96px)}
  #timeline{left:var(--left);right:var(--right);bottom:calc(var(--dock) + 49px)}
  .timeTrack{--thumb-radius:10px;--track-y:17px}
@@ -256,7 +256,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
 <div>Hauteur<strong id="height"></strong></div>
-<div>Vitesse<strong id="rate"></strong></div>
+<div>Vitesse verticale<strong id="rate"></strong></div>
 </div>
 <div id="timeline">
 <button id="prevDay" aria-label="Jour précédent" title="Jour précédent">◀</button>
@@ -333,7 +333,7 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <input id="fps" type="range" min="10" max="60" step="5" value="30">
 <label for="limit">Grand côté <output id="cap"></output></label>
 <input id="limit" type="range" min="320" max="2048" step="32" value="1920">
-La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 8 m selon le zoom et la résolution. Le survol indique la cote du terrain à 1 m.
+La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 8 m selon le zoom et la résolution. Survolez ou touchez le rivage pour estimer la vitesse horizontale de la ligne d’eau, perpendiculairement à la côte. Elle correspond à la vitesse verticale absolue de la marée divisée par la pente locale de la grille affichée. L’estimation est sensible au zoom et aux erreurs de relief sur les faibles pentes. Elle ne mesure pas le courant.
 </details></details>
 </div><details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
 <p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte.</p>
@@ -507,6 +507,7 @@ function render(){
 }
 /*NAV*/
 function show(h,msg,rate){
+ verticalRate=rate;
  speed=speedText(rate);$('rate').textContent=speed||'—';
  if(h!==null&&(!Number.isFinite(h)||Math.abs(h)>6)){h=null;msg='Niveau hors plage.'}
  if(h===null||manualMode){$('turns').hidden=true;clearMarks()}
