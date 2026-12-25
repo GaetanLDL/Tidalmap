@@ -19,6 +19,10 @@ function planScript(src,hash){
 const planFrame=document.createElement('canvas');
 let planMap,planHost,planKey='',planReady=false,planLibraries;
 $('planMask').onchange=draw;
+$('planTransparency').oninput=()=>{
+ $('planPercent').textContent=$('planTransparency').value+' %';
+ draw()
+};
 $('plan').onchange=async()=>{
  const status=$('planStatus');
  $('maskRow').hidden=!$('plan').checked;
@@ -80,6 +84,7 @@ function drawPlan(credits){
  }
  if(!planReady)return;
  ctx.save();if(planClip)ctx.clip(planClip);
+ ctx.globalAlpha=1-Number($('planTransparency').value)/100;
  ctx.drawImage(planFrame,0,0,width,height);
  ctx.restore();credits.push('Plan IGN')
 }

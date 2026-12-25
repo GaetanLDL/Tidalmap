@@ -318,7 +318,10 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
 <div><label><input id="plan" type="checkbox"> Plan IGN · style transparent</label></div>
 <small id="planStatus" role="status"></small>
-<div id="maskRow" hidden><label><input id="planMask" type="checkbox" checked> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Renote de 2020 à 2035 (+5,28 m IGN69)</span>.</small></div>
+<div id="maskRow" hidden>
+<label for="planTransparency">Transparence supplémentaire du plan IGN · <output id="planPercent" for="planTransparency">0 %</output></label>
+<input id="planTransparency" type="range" min="0" max="100" step="1" value="0">
+<label><input id="planMask" type="checkbox" checked> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Renote de 2020 à 2035 (+5,28 m IGN69)</span>.</small></div>
 <section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
 <select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
 <option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
