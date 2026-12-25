@@ -249,7 +249,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(sim.at(1020),100000);
  sim.change(1020,10);
  assert.equal(sim.at(1520),105000);
- for(const step of [1,10,100,200,500,1000]){
+ assert.equal(playbackClock(0,0,3600).at(1000),3600000);
+ for(const step of [1,10,100,200,500,1000,3600]){
   $('multiplier').value=step;let before=Math.floor(selected/1000)*1000,start=performance.now();togglePlayback();
   await new Promise(r=>setTimeout(r,150));stop();
   assert(selected>before);assert((selected-before)/step<=performance.now()-start+1)
