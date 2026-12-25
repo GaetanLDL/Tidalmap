@@ -47,6 +47,10 @@ The optional Renote historical cosine table covers 23 December 2026 05:25 throug
 
 The optional weather mode uses [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) where available (CC BY). The hourly sea level model uses an approximate +0.45 m offset to local IGN69. These are interpolated estimates, not measured water levels. Without data the map shows terrain only until a manual level is selected.
 
+### Trieux south of Lézardrieux
+
+Open `?dalle=pleubian&vue=trieux` to centre on the channel. The four binary masks in `masks/trieux` are derived from Shom / IGN Litto3D Bretagne source rasters dated 2023-10-11 (Masque_Source, code 69). Only fictitious cells at −4.50 m IGN69 are hidden. The original flood calculation is retained. Regenerate these masks from the matching source rasters when updating the survey.
+
 ## Verification
 
 Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after building for a Firefox screenshot in view.png. Set FIREFOX to override the executable.

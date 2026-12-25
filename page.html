@@ -393,6 +393,7 @@ if(isPleubian){
 zonePicker.onchange=()=>{
  const link=new URL(location.href);
  link.searchParams.set('dalle',zonePicker.value);
+ link.searchParams.delete('vue');
  if(isPleubian&&zonePicker.value!=='0220_6880'){
   activeView=zonePicker.value;
   history.replaceState(null,'',link.href);

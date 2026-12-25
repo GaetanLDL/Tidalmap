@@ -16,6 +16,7 @@ paths=args.paths
 west,north=(int(v)*1000 for v in args.origin.split('_'))
 from terrain_paths import terrain
 from hydraulics import open_jaudy_channel
+from trieux import mask_trieux
 output=terrain/args.origin
 sources={}
 for folder in paths:
@@ -91,6 +92,7 @@ def encode_block(block):
             data=np.stack([encoded>>8,encoded&255,shade*128],axis=2)
             data=data.round().astype('uint8')
             data=np.concatenate((data,reach.astype('uint8')))
+            mask_trieux(data, west+xmin+x, north-ymin-y)
             small=reduce_grid(reduce_grid(data))
             for k in range(2):
                 row=1250*k+j*250

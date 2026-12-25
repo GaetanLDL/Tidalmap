@@ -76,6 +76,9 @@ function resize(){
  if(fitNorth){
   scale=extent/width;span=scale*Math.min(width,height);
   cx=west+extent/2;cy=north+scale*height/2
+  if(activeView==="pleubian"&&new URLSearchParams(location.search).get("vue")==="trieux"){
+   cx=1210;cy=9970;span=2080;scale=span/Math.min(width,height)
+  }
  }else scale=span/Math.min(width,height);
  // On tall screens the centre can lie beyond the last tile when fitting the width.
  const maxY=mobile||fitNorth?Math.max(areaSouth,north+scale*height/2):areaSouth;
