@@ -38,14 +38,15 @@ def offline(f):
 if '--site' not in sys.argv:
     if not terrain.is_dir():
         sys.exit(f'Missing {terrain}. Clone GaetanLDL/Tidalmap-data next to this repository or set TIDALMAP_TILES.')
-    portable.write_text(viewer(offline))
+    icon=base64.b64encode((root/'app/renote-32.png').read_bytes()).decode()
+    portable.write_text(viewer(offline).replace('<title>',f'<link rel="icon" href="data:image/png;base64,{icon}"><title>'))
 if '--site' in sys.argv or '--publish' in sys.argv:
     site=root/'site'
     site.mkdir(exist_ok=True)
     online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix())
     for f in (root/'app').glob('*'):
         shutil.copyfile(f,site/f.name)
-    online=online.replace('<title>', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="tide-192.png"><title>')
+    online=online.replace('<title>', '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="renote-32.png"><link rel="apple-touch-icon" sizes="180x180" href="renote-180.png"><title>')
     download='<p><a href="https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip">Télécharger la carte hors ligne (ZIP)</a> · <a href="https://github.com/GaetanLDL/Tidalmap">Code</a> · <a href="https://github.com/GaetanLDL/Tidalmap-data">Données</a></p>'
     (site/'index.html').write_text(online.replace('<!--DOWNLOAD-->',download))
 if '--archive' in sys.argv or '--publish' in sys.argv:
