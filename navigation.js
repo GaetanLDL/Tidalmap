@@ -78,7 +78,7 @@ function resize(){
   cx=west+extent/2;cy=north+scale*height/2
  }else scale=span/Math.min(width,height);
  // On tall screens the centre can lie beyond the last tile when fitting the width.
- const maxY=mobile?Math.max(areaMax,areaMin+scale*height/2):areaMax;
+ const maxY=mobile||fitNorth?Math.max(areaMax,north+scale*height/2):areaMax;
  cx=clamp(cx,areaMin,areaMax);cy=clamp(cy,areaMin,maxY)
 }
 function move(){

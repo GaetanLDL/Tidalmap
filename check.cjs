@@ -19,7 +19,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  assert.deepEqual(views.laneros,[0,-5000,10000]);
  const example={'0,0':1,'1,0':2,'0,-1':3,'1,-1':4,'-1,0':5};
- assert.deepEqual(Object.values(zoneBlocks(example,'laneros')),[1,2,3,4]);
+ assert.deepEqual(Object.values(zoneBlocks(example,'laneros')),[3,4,1,2]);
+ assert.deepEqual(views.paimpol,[5000,5000,10000]);
+ assert.deepEqual(Object.keys(zoneBlocks({},'paimpol')),['1,1','2,1','1,2','2,2']);
  assert.equal(zoneBlocks(example,'pleubian'),example);
  assert.deepEqual(views.pleubian,[-10000,-10000,25000]);
  for(let row=0;row<5;row++)for(let col=0;col<5;col++){

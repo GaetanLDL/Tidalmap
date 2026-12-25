@@ -258,7 +258,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 </div></div><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
-<div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="laneros">Pleubian — Laneros</option><option value="pleubian">Presqu'île sauvage</option></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
+<div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="laneros">Pleubian — Laneros</option><option value="pleubian">Presqu'île sauvage</option><option value="paimpol">Paimpol</option></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
 <div id="turns" hidden>
 <div><strong id="firstTurnLabel"></strong><span id="firstTurnTime"></span><b id="firstTurnLevel"></b></div>
 <div><strong id="secondTurnLabel"></strong><span id="secondTurnTime"></span><b id="secondTurnLevel"></b></div>
@@ -350,7 +350,7 @@ if(mobile){
 }
 const zonePicker=$('zone'),requestedZone=new URLSearchParams(location.search).get('dalle');
 // West and north offsets in metres, followed by the width to fit.
-const views={'0220_6880':[0,0,5000],pleubian:[-10000,-10000,25000],laneros:[0,-5000,10000]};
+const views={'0220_6880':[0,0,5000],pleubian:[-10000,-10000,25000],laneros:[0,-5000,10000],paimpol:[5000,5000,10000]};
 for(let y=6890;y>=6870;y-=5)for(let x=240;x<=260;x+=5){
  const name='0'+x+'_'+y;
  views[name]=[(x-250)*1000,(6880-y)*1000,5000];
@@ -358,12 +358,18 @@ for(let y=6890;y>=6870;y-=5)for(let x=240;x<=260;x+=5){
 }
 let activeView=Object.prototype.hasOwnProperty.call(views,requestedZone)?requestedZone:'0220_6880';
 if(requestedZone==='centre')activeView='laneros';
-const lanerosKeys=['0,0','1,0','0,-1','1,-1'];
 function zoneBlocks(blocks,view){
- return view==='laneros'?Object.fromEntries(lanerosKeys.map(key=>[key,blocks[key]])):blocks
+ if(view!=='laneros'&&view!=='paimpol')return blocks;
+ const [west,north,extent]=views[view];
+ const subset={};
+ for(let y=north;y<north+extent;y+=5000)for(let x=west;x<west+extent;x+=5000){
+  const key=(x/5000)+','+(y/5000);
+  subset[key]=blocks[key]
+ }
+ return subset
 }
 function syncZone(){
- zonePicker.value=activeView==='0220_6880'||activeView==='laneros'?activeView:'pleubian';
+ zonePicker.value=activeView==='0220_6880'||!activeView.includes('_')?activeView:'pleubian';
  if(zonePicker.value==='0220_6880')return;
  const label=zonePicker.selectedOptions[0].textContent;
  document.title=label+' • Marées';
