@@ -13,7 +13,7 @@ zones={'0220_6880':mosaic(root/'tiles'/'0220_6880'),'0250_6880':mosaic(root/'til
 assert set(zones['0250_6880'])=={f'{x},{y}' for x in range(-2,3) for y in range(-2,3)}
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
-for script in ('changes','gpu','mosaic'):
+for script in ('changes','gpu','mosaic','plan'):
     html=html.replace('/*'+script.upper()+'*/',(root/(script+'.js')).read_text())
 html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
 def viewer(url):

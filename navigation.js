@@ -168,9 +168,7 @@ document.addEventListener('keydown',e=>{
  '+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),f:()=>$('screen').click()};
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.prototype.hasOwnProperty.call(actions,e.key)){e.preventDefault();actions[e.key]();if(e.key.startsWith('Arrow'))move()}
 });
-$('opacity').oninput=()=>{
- $('opacityText').textContent=$('opacity').value+' %';draw()
-};
+/*PLAN*/
 // Mean RGB sampled on IGN orthophotos over Litto3D depths below −4 m IGN69.
 // Use a fixed colour per area to avoid seams between neighbouring WMS images.
 const offshoreRGB=isPleubian?[45,66,78]:[44,65,75];
@@ -220,8 +218,8 @@ function preparePhoto(image){
  context.putImageData(pixels,0,0);
  return surface
 }
-function photo(x,y,size=2500,plan=false){
- const key=(plan?'plan/':'photo/')+size+'/'+x+','+y;
+function photo(x,y,size=2500){
+ const key=size+'/'+x+','+y;
  if(photos.has(key)){
   const cached=photos.get(key);
   photos.delete(key);photos.set(key,cached);
@@ -230,22 +228,20 @@ function photo(x,y,size=2500,plan=false){
  if(preview)return;
  const west=zoneWest+x*size,north=zoneNorth-y*size;
  const image=new Image();
- if(!plan)image.crossOrigin="anonymous";
+ image.crossOrigin="anonymous";
  if(photos.size>=64)photos.delete(photos.keys().next().value);
  photos.set(key,image);
  image.onload=()=>{
   if(photos.get(key)!==image)return;
-  if(!plan){
-   try{photos.set(key,preparePhoto(image))}
-   catch(error){console.warn('Photo IGN conservée sans correction',error)}
-  }
+  try{photos.set(key,preparePhoto(image))}
+  catch(error){console.warn('Photo IGN conservée sans correction',error)}
   draw()
  };
  image.onerror=()=>{if(photos.get(key)===image)photos.set(key,null);draw()};
  image.src='https://data.geopf.fr/wms-r/ows?'+new URLSearchParams({
-  SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:plan?'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2':'ORTHOIMAGERY.ORTHOPHOTOS',
+  SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:'ORTHOIMAGERY.ORTHOPHOTOS',
   STYLES:'',CRS:'EPSG:2154',BBOX:[west,north-size,west+size,north].join(','),
-  FORMAT:plan?'image/png':'image/jpeg',WIDTH:1024,HEIGHT:1024
+  FORMAT:'image/jpeg',WIDTH:1024,HEIGHT:1024
  });
  return image
 }
@@ -255,7 +251,7 @@ function surroundings(left,top){
  // imagery and plan within the cache, even when all 25 blocks are shown.
  const sizePhoto=isPleubian&&Math.max(width,height)*scale>12500?5000:2500;
  const first=areaMin/sizePhoto,end=areaMax/sizePhoto;
- const south=mobile&&height>width?Math.max(end,Math.min(end+(+$('opacity').value>0?2:6),Math.ceil((top+height*scale)/sizePhoto))):end;
+ const south=mobile&&height>width?Math.max(end,Math.min(end+6,Math.ceil((top+height*scale)/sizePhoto))):end;
  for(let y=first;y<south;y++)for(let x=first;x<end;x++){
   const u=(x*sizePhoto-left)/scale,v=(y*sizePhoto-top)/scale,d=sizePhoto/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
@@ -284,26 +280,7 @@ function surroundings(left,top){
  if(shown)credits.push('Photos hors simulation');
  if(failed)credits.push('Photos indisponibles');
  if(outside&&!shown&&!failed)credits.push('Chargement des photos…');
- const alpha=Number($('opacity').value)/100;
- if(alpha>0){
-  const size=scale<.8?625:scale<1.6?1250:scale<4?2500:5000;
-  let loaded=false,error=false;
-  ctx.save();ctx.clip(planClip);ctx.globalAlpha=alpha;
-  for(let y=Math.floor(Math.max(areaMin,top)/size);y*size<Math.min(areaMax,top+height*scale);y++){
-   for(let x=Math.floor(Math.max(areaMin,left)/size);x*size<Math.min(areaMax,left+width*scale);x++){
-    const im=photo(x,y,size,true);
-    if(im===null)error=true;
-    if(!im?.naturalWidth)continue;
-    const u=Math.round((x*size-left)/scale),v=Math.round((y*size-top)/scale);
-    ctx.drawImage(im,u,v,Math.round(((x+1)*size-left)/scale)-u,Math.round(((y+1)*size-top)/scale)-v);
-    loaded=true
-   }
-  }
-  ctx.restore();
-  if(loaded)credits.push('Plan IGN');
-  if(error)credits.push('Plan indisponible');
-  else if(!loaded)credits.push('Chargement du plan…')
- }
+ if($('plan').checked)drawPlan(credits);
  $('pageCredit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
 }
 $('nativeGrid').onchange=draw;

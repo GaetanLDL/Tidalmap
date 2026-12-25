@@ -65,7 +65,7 @@ const highestTide=isPleubian?5.690681487465287:5.281555244647195;
 if(isPleubian)$('peakInfo').textContent='à Pleubian de 2020 à 2035 (+5,69 m IGN69)';
 let planClip,ground,poolSurface;
 function planThreshold(){
- return +$('opacity').value>0?Math.floor(600+100*Math.max(highestTide,level??0)):0
+ return $('plan').checked&&$('planMask').checked?Math.floor(600+100*Math.max(highestTide,level??0)):0
 }
 function sampleView(left,top,a){
  const threshold=planThreshold();

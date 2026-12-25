@@ -59,7 +59,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
 .group>summary{font-size:16px;font-weight:600}
 .group[open]>summary{margin-bottom:12px}
 .group label{line-height:1.9}
-#opacityText{float:right;color:#94dbd1}
+
 .dateRow{display:grid;grid-template-columns:auto minmax(0,1.25fr) auto minmax(0,1fr)}
 .dateRow>*{padding:8px 4px;font-size:14px}
 .dateRow button{padding:8px}
@@ -270,9 +270,9 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
 <small>Le navigateur peut afficher un message temporaire. Décochez pour agrandir la carte dans la page.</small></div>
 <div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
-<label for="opacity">Superposition · Plan IGN <output id="opacityText">0 %</output></label>
-<input id="opacity" type="range" min="0" max="100" step="1" value="0">
-<small>Plan IGN limité aux terres qui restent sèches à la plus haute mer prédite <span id="peakInfo">à Renote de 2020 à 2035 (+5,28 m IGN69)</span>.</small>
+<div><label><input id="plan" type="checkbox"> Plan IGN · style transparent</label></div>
+<small id="planStatus" role="status"></small>
+<div id="maskRow" hidden><label><input id="planMask" type="checkbox" checked> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Renote de 2020 à 2035 (+5,28 m IGN69)</span>.</small></div>
 <section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
 <select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
 <option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
