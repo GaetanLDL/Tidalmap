@@ -16,9 +16,29 @@ function planScript(src,hash){
   document.head.append(script)
  })
 }
+function planTextSize(size,percent){
+ if(!percent)return size;
+ const stops=size.stops??[[12,size]];
+ const zooms=[...new Set([...stops.map(([z])=>z),12,13,14,15,16,17,18])].sort((a,b)=>a-b);
+ return {stops:zooms.map(z=>{
+  const i=stops.findIndex(([level])=>level>=z);
+  let px=stops[i<0?stops.length-1:i][1];
+  if(i>0){
+   const [prev,value]=stops[i-1];
+   px=value+(px-value)*(z-prev)/(stops[i][0]-prev)
+  }
+  return [z,px*(1+Math.min(6,Math.max(0,z-12))*percent/600)]
+ })}
+}
 const planFrame=document.createElement('canvas');
 let planMap,planHost,planKey='',planReady=false,planLibraries;
 $('planMask').onchange=draw;
+let applyPlanLabels,planLabelTimer;
+$('planZoomText').oninput=()=>{
+ $('planZoomPercent').textContent=$('planZoomText').value+' %';
+ clearTimeout(planLabelTimer);
+ planLabelTimer=setTimeout(()=>applyPlanLabels?.(),150)
+};
 $('planTransparency').oninput=()=>{
  $('planPercent').textContent=$('planTransparency').value+' %';
  draw()
@@ -29,6 +49,7 @@ $('plan').onchange=async()=>{
  status.textContent='';
  draw();
  if(!$('plan').checked){
+  applyPlanLabels=null;
   planMap?.remove();planHost?.remove();planHost=planMap=null;
   planKey='';planReady=false;planFrame.width=0;return
  }
@@ -62,21 +83,13 @@ $('plan').onchange=async()=>{
    return true
   });
   // IGN's sports outline currently declares a fill property on a line.
+  const labelSizes=new Map();
+  const initialZoomText=Number($('planZoomText').value);
   for(const layer of style.layers){
-   // Keep IGN's own size stops and add up to 40% at close zoom.
    const size=layer.layout?.['text-size'];
    if(layer.layout?.['text-field']&&(typeof size==='number'||size?.stops)){
-    const stops=size.stops??[[12,size]];
-    const zooms=[...new Set([...stops.map(([z])=>z),12,13,14,15,16,17,18])].sort((a,b)=>a-b);
-    layer.layout['text-size']={stops:zooms.map(z=>{
-     const i=stops.findIndex(([level])=>level>=z);
-     let px=stops[i<0?stops.length-1:i][1];
-     if(i>0){
-      const [prev,value]=stops[i-1];
-      px=value+(px-value)*(z-prev)/(stops[i][0]-prev)
-     }
-     return [z,px*(1+Math.min(6,Math.max(0,z-12))/15)]
-    })}
+    labelSizes.set(layer.id,size);
+    layer.layout['text-size']=planTextSize(size,initialZoomText)
    }
    if(layer.type==='line'&&layer.paint?.['fill-opacity']!=null){
     layer.paint['line-opacity']??=layer.paint['fill-opacity'];
@@ -91,6 +104,17 @@ $('plan').onchange=async()=>{
    style,
    interactive:false,attributionControl:false,trackResize:false,pixelRatio:1,
    fadeDuration:0});
+  map.once('load',()=>{
+   if(map!==planMap)return;
+   let applied=initialZoomText;
+   applyPlanLabels=()=>{
+    const percent=Number($('planZoomText').value);
+    if(applied===percent)return;
+    for(const [id,size] of labelSizes)map.setLayoutProperty(id,'text-size',planTextSize(size,percent));
+    applied=percent
+   };
+   applyPlanLabels()
+  });
   map.on('error',e=>{console.warn(e.error);status.textContent='Plan IGN incomplet ou indisponible.'});
   map.on('render',()=>{
    if(map!==planMap||!map.isStyleLoaded())return;
