@@ -112,6 +112,27 @@ async function gauge(refresh=false){
 $('comparison').ontoggle=()=>gauge();
 $('reload').onclick=()=>gauge(true);
 
+let marksKey='';
+function clearMarks(){
+ marksKey='';
+ $('tideMarks').innerHTML=''
+}
+function showMarks(predictions,mode){
+ // The slider runs in Paris wall time, including on clock-change days.
+ const key=day.value+'/'+mode;
+ if(key===marksKey)return;
+ marksKey=key;
+ let html='';
+ for(const [at,h,high] of predictions){
+  const local=paris(at);
+  if(local.slice(0,10)!==day.value)continue;
+  const seconds=Number(local.slice(11,13))*3600+Number(local.slice(14,16))*60+Number(local.slice(17,19));
+  const name=high?'Pleine mer':'Basse mer';
+  const time=paris(Math.round(at/60000)*60000).slice(11,16);
+  html+='<span class="'+(high?'high':'low')+'" style="left:'+100*seconds/86399+'%" aria-label="'+name+' à '+time+', '+plotHeight(h)+'">'+(high?'PM':'BM')+'</span>'
+ }
+ $('tideMarks').innerHTML=html
+}
 function showTurns(t,mode,points){
  let predictions=turns;
  if(mode==='old')predictions=events.map(([at,h])=>[at,h,h>0]);
@@ -122,6 +143,7 @@ function showTurns(t,mode,points){
    if(h>a&&h>=b||h<a&&h<=b)predictions.push([at,h,h>a])
   }
  }
+ showMarks(predictions,mode);
  for(const high of [false,true]){
   const target=$(high?'nextHighTime':'nextLow');
   const next=predictions.find(([at,h,isHigh])=>at>=t&&isHigh===high);

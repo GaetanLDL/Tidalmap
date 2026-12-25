@@ -189,6 +189,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal($('dayText').textContent,'24/12/2026');
  updateReadout();
  assert.equal($('mapDate').textContent,'24/12/2026');
+ assert.equal(($('tideMarks').innerHTML.match(/>BM</g)||[]).length,2);
+ assert.equal(($('tideMarks').innerHTML.match(/>PM</g)||[]).length,2);
  assert($('nextLow').textContent.includes('25/12/2026 01:00'));
  assert($('nextHighTime').textContent.includes('25/12/2026 07:09'));
  for(const high of [false,true]){
