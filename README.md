@@ -5,7 +5,7 @@ Décompressez tout le ZIP, gardez le dossier `Tidalmap-data` à côté de la pag
 
 Interactive tide map for Île Renote (Trégastel) and Pleubian, France. The interface is in French.
 
-Run `python3 make.py` and open `index.html` in a browser. The repository includes one Litto3D block for Renote (0220_6880) and a 25 × 25 km Pleubian mosaic with 475 supplied 1 km grids. Keep the offline data directory next to the HTML. Startup loads one overview for Renote or 25 for Pleubian. Failed overviews are retried automatically and can be requested again with Réessayer. Zooming loads visible 1 km grids, with up to 64 cached. The desktop viewer stays at 4 m when a finer view would exceed this budget. Phones start with 8 m overviews, load 4 m blocks and 1 m grids on demand and cache up to 16 detailed images. Their initial rendering limit is 1024 px and can be changed under Affichage.
+Run `python3 make.py --site` and serve `site/` with `python3 -m http.server -d site` to use the published terrain. For offline builds, first run `git clone --depth 1 https://github.com/GaetanLDL/Tidalmap-data.git ../Tidalmap-data` or set `TIDALMAP_TILES` to the checkout’s tiles directory. Run `python3 make.py` and open `index.html` in a browser. The [data repository](https://github.com/GaetanLDL/Tidalmap-data) includes one Litto3D block for Renote (0220_6880) and a 25 × 25 km Pleubian mosaic with 475 supplied 1 km grids. Keep the offline data directory next to the HTML. Startup loads one overview for Renote or 25 for Pleubian. Failed overviews are retried automatically and can be requested again with Réessayer. Zooming loads visible 1 km grids, with up to 64 cached. The desktop viewer stays at 4 m when a finer view would exceed this budget. Phones start with 8 m overviews, load 4 m blocks and 1 m grids on demand and cache up to 16 detailed images. Their initial rendering limit is 1024 px and can be changed under Affichage.
 
 - Open `?dalle=pleubian` for the whole mosaic or use a block number for a 5 km view. Switching between Pleubian views preserves the selected time and settings. All 25 Pleubian blocks share one tide prediction and a connected flood calculation.
 - The initial view fits the width of the selected area, aligned with the northern edge. It follows window resizing until the first pan or zoom.
@@ -33,7 +33,7 @@ python3 build.py --origin 0250_6880 /path/to/pleubian/{0240,0245,0250,0255,0260}
 python3 make.py
 ```
 
-Include all source grids together so the flood calculation crosses boundaries. The script writes blocks into tiles/, with signed east,south offsets for neighbors. The flood runs on one signed 16-bit grid with a queue of frontier indices. Temporary terrain arrays are cached on disk. Only load trusted local data. The raw archives are excluded from Git.
+Include all source grids together so the flood calculation crosses boundaries. The script writes blocks into ../Tidalmap-data/tiles/ by default, with signed east,south offsets for neighbors. The flood runs on one signed 16-bit grid with a queue of frontier indices. Temporary terrain arrays are cached on disk. Only load trusted local data. The raw archives are excluded from Git.
 
 ## Model and sources
 
@@ -51,7 +51,9 @@ Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after buildi
 
 ## Publishing
 
-Each push to main runs the tests and publishes the website through GitHub Pages and the standalone viewer through GitHub Releases. Run `python3 make.py --publish` to build both locally. The site uses relative PNG URLs. The ZIP embeds all terrain files in one HTML document.
+Each push to main tests and publishes only the website. PNG files are served from https://gaetanldl.github.io/Tidalmap-data/tiles/ by a separate Pages workflow. Publish changes in the data repository first. For new coverage, update the block layout in make.py and the corresponding viewer configuration after deployment.
+
+Run **Publish offline download** manually in GitHub Actions to refresh the latest ZIP from both repositories. Until then the link serves the last packaged version. Locally, use `python3 make.py --archive` for the ZIP or `python3 make.py --publish` for both builds. Extract the HTML and Tidalmap-data folder together.
 
 ### Retained water
 

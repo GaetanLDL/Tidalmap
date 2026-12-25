@@ -15,7 +15,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -26,22 +26,10 @@ jobs:
         with:
           persist-credentials: false
       - run: node check.cjs
-      - name: Build website and standalone viewer
-        run: python3 make.py --publish
+      - name: Build website
+        run: python3 make.py --site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
-      - name: Publish offline download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="carte-${GITHUB_SHA:0:12}"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" Tregastel-partage.zip --clobber
-          else
-            gh release create "$tag" Tregastel-partage.zip --target "$GITHUB_SHA" --latest \
-              --title "Tidalmap · ${GITHUB_SHA:0:7}" \
-              --notes "Décompressez l’archive puis ouvrez Tregastel.html dans votre navigateur. La simulation fonctionne hors ligne. Les fonds IGN et les observations en direct nécessitent Internet."
-          fi
       - uses: actions/deploy-pages@v4
         id: deployment

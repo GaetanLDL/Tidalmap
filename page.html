@@ -607,6 +607,7 @@ async function loadRaster(url){
  for(let attempt=0;attempt<(local?1:2);attempt++){
   if(document.hidden)await whenVisible();
   const image=new Image();
+  if(!local)image.crossOrigin="anonymous";
   try{
    await new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(new Error('Délai dépassé')),25000);

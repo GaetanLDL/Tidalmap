@@ -14,7 +14,8 @@ parser.add_argument('paths',nargs='+',type=Path)
 args=parser.parse_args()
 paths=args.paths
 west,north=(int(v)*1000 for v in args.origin.split('_'))
-output=root/'tiles'/args.origin
+from terrain_paths import terrain
+output=terrain/args.origin
 sources={}
 for folder in paths:
     for f in folder.rglob('*MNT1M*IGN69.asc'):

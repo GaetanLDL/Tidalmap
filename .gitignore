@@ -15,3 +15,6 @@ analysis/tides/harmonics.json
 /analysis/tides/pleubian/*.csv
 /tidalmap-*/
 /Tidalmap-data/
+
+/tiles/
+/terrain-data/

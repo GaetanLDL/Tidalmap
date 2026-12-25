@@ -1,0 +1,32 @@
+name: Publish offline download
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: GaetanLDL/Tidalmap-data
+          path: terrain-data
+          persist-credentials: false
+      - run: node check.cjs
+      - run: python3 make.py --archive
+        env:
+          TIDALMAP_TILES: terrain-data/tiles
+      - name: Publish offline download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="carte-${GITHUB_SHA:0:12}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" Tregastel-partage.zip --clobber
+          else
+            gh release create "$tag" Tregastel-partage.zip --target "$GITHUB_SHA" --latest \
+              --title "Tidalmap · ${GITHUB_SHA:0:7}" \
+              --notes "Décompressez l’archive puis ouvrez Tregastel.html dans votre navigateur. La simulation fonctionne hors ligne. Les fonds IGN et les observations en direct nécessitent Internet."
+          fi

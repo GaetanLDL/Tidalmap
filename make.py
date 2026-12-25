@@ -2,15 +2,18 @@
 import json,base64,shutil,sys,zipfile
 from pathlib import Path
 root=Path(__file__).parent
-def images(folder):
-    files=sorted(folder.glob('[0-4][0-4].png'))
-    assert len(files)==25, folder
-    files.extend([folder/'overview.png',folder/'mobile.png'])
-    return files
-def mosaic(folder):
-    return {'0,0':images(folder), **{p.name:images(p) for p in sorted(folder.glob('*,*'))}}
-zones={'0220_6880':mosaic(root/'tiles'/'0220_6880'),'0250_6880':mosaic(root/'tiles'/'0250_6880')}
-assert set(zones['0250_6880'])=={f'{x},{y}' for x in range(-2,3) for y in range(-2,3)}
+from terrain_paths import terrain
+# Keep the website build independent of the large data checkout.
+def mosaic(zone,radius):
+    blocks={}
+    names=[f'{i}{j}.png' for i in range(5) for j in range(5)]+['overview.png','mobile.png']
+    offsets=range(-radius,radius+1)
+    for x,y in [(0,0)]+[(x,y) for x in offsets for y in offsets if x or y]:
+        key=f'{x},{y}'
+        folder=Path(zone) if key=='0,0' else Path(zone)/key
+        blocks[key]=[folder/name for name in names]
+    return blocks
+zones={'0220_6880':mosaic('0220_6880',0),'0250_6880':mosaic('0250_6880',2)}
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
 for script in ('changes','gpu','mosaic','plan'):
@@ -24,27 +27,27 @@ portable=root/'index.html'
 # External scripts let file:// browsers load only the visible detailed grids.
 assets=[]
 def offline(f):
-    path=Path('Tidalmap-data')/f.relative_to(root/'tiles').with_suffix('.js')
+    path=Path('Tidalmap-data')/f.with_suffix('.js')
     dest=root/path
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_bytes(b'document.currentScript.raster="data:image/png;base64,'+
-                     base64.b64encode(f.read_bytes())+b'";')
+                     base64.b64encode((terrain/f).read_bytes())+b'";')
     assets.append(path)
     return path.as_posix()
-portable.write_text(viewer(offline))
-if '--publish' in sys.argv:
+if '--site' not in sys.argv:
+    if not terrain.is_dir():
+        sys.exit(f'Missing {terrain}. Clone GaetanLDL/Tidalmap-data next to this repository or set TIDALMAP_TILES.')
+    portable.write_text(viewer(offline))
+if '--site' in sys.argv or '--publish' in sys.argv:
     site=root/'site'
-    for files in (group for blocks in zones.values() for group in blocks.values()):
-        for f in files:
-            dest=site/f.relative_to(root)
-            dest.parent.mkdir(exist_ok=True,parents=True)
-            shutil.copyfile(f,dest)
-    online=viewer(lambda f:f.relative_to(root).as_posix())
+    site.mkdir(exist_ok=True)
+    online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix())
     for f in (root/'app').glob('*'):
         shutil.copyfile(f,site/f.name)
     online=online.replace('<title>', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="tide-192.png"><title>')
-    download='<p><a href="https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip">Télécharger la carte hors ligne (ZIP)</a> · <a href="https://github.com/GaetanLDL/Tidalmap">Code et données</a></p>'
+    download='<p><a href="https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip">Télécharger la carte hors ligne (ZIP)</a> · <a href="https://github.com/GaetanLDL/Tidalmap">Code</a> · <a href="https://github.com/GaetanLDL/Tidalmap-data">Données</a></p>'
     (site/'index.html').write_text(online.replace('<!--DOWNLOAD-->',download))
+if '--archive' in sys.argv or '--publish' in sys.argv:
     with zipfile.ZipFile(root/'Tregastel-partage.zip','w',zipfile.ZIP_DEFLATED) as archive:
         archive.write(portable,'Tregastel.html')
         for path in assets:
