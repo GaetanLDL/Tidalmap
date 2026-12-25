@@ -1,6 +1,7 @@
 const fs=require('fs'),vm=require('vm');
 const nodes={};
 const node=id=>nodes[id]??={
+ dataset:{},
  addEventListener(){},parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},style:{setProperty(name,value){this[name]=value}},click(){this.onclick()},
  getBoundingClientRect:()=>({width:1000,height:1000,left:0,top:0}),
  setPointerCapture(){},getContext:()=>({createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}}})
@@ -175,7 +176,11 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(poolLevels(cycle,3*hr,0,0,true)[480],600);
  zoom(.5,[.25,0]);assert.equal(cx+.25*span,3750);
  const pt=(pointerId,clientX)=>({pointerId,clientX,clientY:500,button:0});
- canvas.onpointerdown(pt(1,250));canvas.onpointermove(pt(1,350));
+ const mouse=x=>({...pt(1,x),pointerType:'mouse'});
+ canvas.onpointerdown(mouse(250));assert.equal(canvas.dataset.pan,'pressed');
+ canvas.onpointermove(mouse(350));assert.equal(canvas.dataset.pan,'moving');
+ canvas.onpointercancel(mouse(350));assert.equal(canvas.dataset.pan,undefined);
+ canvas.onpointerdown(pt(1,350));assert.equal(canvas.dataset.pan,undefined);
  assert.equal(cx,2875);
  canvas.onpointerdown(pt(2,650));canvas.onpointermove(pt(2,950));
  assert.equal(span,1250);

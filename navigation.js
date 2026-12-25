@@ -110,17 +110,29 @@ function gesture(){
 }
 canvas.onpointerdown=e=>{
  if(e.button!==0)return;
- pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);clearProbe()
+ pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);clearProbe();
+ if(e.pointerType==='mouse')canvas.dataset.pan='pressed'
 };
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return;
  const [x,y,d]=gesture();pointers.set(e.pointerId,point(e));
+ if(e.pointerType==='mouse'&&canvas.dataset.pan==='pressed'){
+  const [nx,ny]=pointers.get(e.pointerId);
+  if(nx!==x||ny!==y)canvas.dataset.pan='moving'
+ }
  const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,isPleubian?30000:15000):span;
  cx+=x*span-u*next;cy+=y*span-v*next;span=next;move()
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
- pointers.delete(e.pointerId)
+ if(!pointers.delete(e.pointerId)||e.pointerType!=='mouse')return;
+ delete canvas.dataset.pan;
+ if(e.type==='pointerup'&&!pointers.size&&canvas.matches(':hover')){
+  probe=point(e);updateProbe()
+ }
 };
+window.addEventListener('blur',()=>{
+ pointers.clear();delete canvas.dataset.pan;clearProbe()
+});
 const timeline=$('timeline');
 timeline.onkeydown=e=>{
  if(e.key==='f'||e.key==='Escape')$('scrub').blur()
