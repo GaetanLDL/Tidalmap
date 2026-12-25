@@ -38,16 +38,26 @@ function pyramid(tiles){
 function resolution(mpp){
  return mpp>=8?8:mpp>=4?4:mpp>=2?2:1
 }
-function elevation(x,y){
+function terrainAt(x,y){
  x=Math.floor(x);y=Math.floor(y);
  const bx=Math.floor(x/5000),by=Math.floor(y/5000);
  const group=grid.get(bx+','+by);
  if(!group)return null;
  x-=bx*5000;y-=by*5000;
  const index=Math.floor(y/1000)*5+Math.floor(x/1000);
- const step=group[1][index]?1:group[4][index]?4:8,t=group[step][index];
- const p=(Math.floor(y%1000/step)*(1000/step)+Math.floor(x%1000/step))*4,z=t[p]*256+t[p+1];
- return z===65535?null:(z-32768)/100
+ const step=metres,t=group[step]?.[index];
+ if(!t)return null;
+ const i=Math.floor(y%1000/step)*(1000/step)+Math.floor(x%1000/step);
+ const code=t[i*4]*256+t[i*4+1];
+ return code===65535?null:{z:code-32168,sill:t.spill[i]}
+}
+function waterDepth({z,sill},sea,retained,minimum){
+ if(sea===null)return null;
+ if(sill>1200)return 0;
+ const tide=sea*100+600;
+ const held=retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8;
+ const surface=held?retained[sill]:tide>=sill?tide:z;
+ return Math.max(0,surface-z)/100
 }
 // Interpolate the original colour stops directly at centimetre precision.
 const dryColor=new Uint8ClampedArray(65536*3);

@@ -9,7 +9,7 @@ main{height:100vh;height:100dvh;--map-height:min(60%,calc(100vw - 16px));--pad:1
 .settingsColumn{padding-bottom:var(--bottom-pad)}
 #belowMap:focus-visible{outline:2px solid #87e8d2;outline-offset:-2px}
 article{position:relative;width:100%;height:100%;touch-action:none;overflow:hidden;border-radius:14px}
-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Ccircle cx='5.5' cy='5.5' r='3.5' fill='white' stroke='%23082028' stroke-width='2'/%3E%3C/svg%3E") 5 5,crosshair}
 aside{padding:0 6px 24px;min-width:0}
 h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;letter-spacing:-1px;margin:14px 0 0}p{font-size:14px;color:#c1d7dc}button,input{font:inherit;color:inherit;background:#173f4c;border:none;border-radius:9px;padding:9px;min-width:0;color-scheme:dark;cursor:pointer}button:hover,button.on{color:#062932;background:#8ee4cf}section{display:flex;gap:6px;margin:9px 0}section>*{flex:auto}input[type=range]{width:100%;accent-color:#88e6cf;padding:0;margin:6px 0}label{font-size:13px;color:#b5cfd4}details{font-size:13px}summary{cursor:pointer}hr{border:none;border-top:1px solid #33515b;margin:18px 0}#note{min-height:44px;margin:0 0 10px}#legend{position:absolute;bottom:12px;left:12px;padding:7px 12px;background:#082732eb;border-radius:6px;font-size:13px}#progress{position:absolute;top:15px;left:15px;background:#082732;border-radius:7px}
 @media(max-width:900px){
@@ -350,11 +350,11 @@ if(mobile){
 }
 const zonePicker=$('zone'),requestedZone=new URLSearchParams(location.search).get('dalle');
 // West and north offsets in metres, followed by the width to fit.
-const views={'0220_6880':[0,0,5000],pleubian:[-10000,-10000,25000],laneros:[0,-5000,10000],paimpol:[5000,5000,10000]};
-for(let y=6890;y>=6870;y-=5)for(let x=240;x<=260;x+=5){
+const views={'0220_6880':[0,0,5000],pleubian:[-15000,-10000,30000],laneros:[0,-5000,10000],paimpol:[5000,5000,10000]};
+for(let y=6890;y>=6865;y-=5)for(let x=235;x<=260;x+=5){
+ if(y===6865?x!==245&&x!==250:x===235&&y>6875)continue;
  const name='0'+x+'_'+y;
  views[name]=[(x-250)*1000,(6880-y)*1000,5000];
-
 }
 let activeView=Object.prototype.hasOwnProperty.call(views,requestedZone)?requestedZone:'0220_6880';
 if(requestedZone==='centre')activeView='laneros';
@@ -371,7 +371,8 @@ function zoneBlocks(blocks,view){
 function syncZone(){
  zonePicker.value=activeView==='0220_6880'||!activeView.includes('_')?activeView:'pleubian';
  if(zonePicker.value==='0220_6880')return;
- const label=zonePicker.selectedOptions[0].textContent;
+ const option=zonePicker.selectedOptions[0];
+ const label=option.dataset.name||option.textContent;
  document.title=label+' • Marées';
  document.querySelector('h1').textContent=label
 }
@@ -483,6 +484,7 @@ function render(){
  if(useGPU){
   ctx.save();ctx.globalCompositeOperation='copy';ctx.drawImage(display,0,0);ctx.restore()
  }else ctx.putImageData(display,0,0);
+ probePools=retained;probeMinimum=minimum;updateProbe();
  surroundings(left,top);
  updateTileGrid(left,top);
  report(startPaint,fresh&&!preview);
@@ -714,5 +716,12 @@ async function init(allBlocks){
  if(!offline)window.addEventListener('online',()=>{if(!progress.hidden&&!loading)retry()});
  await retry()
 }
-init(TILES[activeZone]);
+const terrainZones=TILES;
+for(const option of zonePicker.options){
+ const zone=option.value==='0220_6880'?'0220_6880':'0250_6880';
+ const count=Object.keys(zoneBlocks(terrainZones[zone],option.value)).length;
+ option.dataset.name=option.textContent;
+ option.textContent+=' · '+count+(count===1?' dalle':' dalles')
+}
+init(terrainZones[activeZone]);
 </script></html>

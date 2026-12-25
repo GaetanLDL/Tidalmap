@@ -4,16 +4,16 @@ from pathlib import Path
 root=Path(__file__).parent
 from terrain_paths import terrain
 # Keep the website build independent of the large data checkout.
-def mosaic(zone,radius):
+def mosaic(zone,radius,extra=()):
     blocks={}
     names=[f'{i}{j}.png' for i in range(5) for j in range(5)]+['overview.png','mobile.png']
     offsets=range(-radius,radius+1)
-    for x,y in [(0,0)]+[(x,y) for x in offsets for y in offsets if x or y]:
+    for x,y in [(0,0)]+[(x,y) for x in offsets for y in offsets if x or y]+list(extra):
         key=f'{x},{y}'
         folder=Path(zone) if key=='0,0' else Path(zone)/key
         blocks[key]=[folder/name for name in names]
     return blocks
-zones={'0220_6880':mosaic('0220_6880',0),'0250_6880':mosaic('0250_6880',2)}
+zones={'0220_6880':mosaic('0220_6880',0),'0250_6880':mosaic('0250_6880',2,[(-3,1),(-3,2),(-1,3),(0,3)])}
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
 html=html.replace('/*TERRAIN_CACHE*/',(root/'terrain-cache.js').read_text())

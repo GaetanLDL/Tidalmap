@@ -60,8 +60,8 @@ function settings(){
 }
 for(const id of ['auto','limit','fps'])$(id).oninput=settings;
 settings();
-const areaMin=isPleubian?views.pleubian[0]:-5000;
-const areaMax=isPleubian?areaMin+views.pleubian[2]:10000;
+const [areaWest,areaNorth,areaSize]=isPleubian?views.pleubian:[-5000,-5000,15000];
+const areaEast=areaWest+areaSize,areaSouth=areaNorth+areaSize;
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
  const [west,north,extent]=views[activeView];
@@ -78,8 +78,8 @@ function resize(){
   cx=west+extent/2;cy=north+scale*height/2
  }else scale=span/Math.min(width,height);
  // On tall screens the centre can lie beyond the last tile when fitting the width.
- const maxY=mobile||fitNorth?Math.max(areaMax,north+scale*height/2):areaMax;
- cx=clamp(cx,areaMin,areaMax);cy=clamp(cy,areaMin,maxY)
+ const maxY=mobile||fitNorth?Math.max(areaSouth,north+scale*height/2):areaSouth;
+ cx=clamp(cx,areaWest,areaEast);cy=clamp(cy,areaNorth,maxY)
 }
 function move(){
  fitNorth=false;
@@ -107,7 +107,7 @@ function gesture(){
 }
 canvas.onpointerdown=e=>{
  if(e.button!==0)return;
- pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing'
+ pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);clearProbe()
 };
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId))return;
@@ -116,7 +116,7 @@ canvas.onpointermove=e=>{
  cx+=x*span-u*next;cy+=y*span-v*next;span=next;move()
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
- pointers.delete(e.pointerId);if(!pointers.size)canvas.style.cursor='grab'
+ pointers.delete(e.pointerId)
 };
 const timeline=$('timeline');
 timeline.onkeydown=e=>{
@@ -248,11 +248,11 @@ function photo(x,y,size=2500){
 function surroundings(left,top){
  let outside=false,failed=false,shown=false;
  // At overview scale one orthophoto per 5 km block keeps the visible
- // imagery and plan within the cache, even when all 25 blocks are shown.
+ // imagery and plan within the cache, even when all blocks are shown.
  const sizePhoto=isPleubian&&Math.max(width,height)*scale>12500?5000:2500;
- const first=areaMin/sizePhoto,end=areaMax/sizePhoto;
+ const first=areaWest/sizePhoto,end=areaSouth/sizePhoto;
  const south=mobile&&height>width?Math.max(end,Math.min(end+6,Math.ceil((top+height*scale)/sizePhoto))):end;
- for(let y=first;y<south;y++)for(let x=first;x<end;x++){
+ for(let y=areaNorth/sizePhoto;y<south;y++)for(let x=first;x<areaEast/sizePhoto;x++){
   const u=(x*sizePhoto-left)/scale,v=(y*sizePhoto-top)/scale,d=sizePhoto/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
   const inside=grid.has(Math.floor(x*sizePhoto/5000)+','+Math.floor(y*sizePhoto/5000));
@@ -284,11 +284,25 @@ function surroundings(left,top){
  $('pageCredit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
 }
 $('nativeGrid').onchange=draw;
-canvas.onmouseleave=()=>{$('alt').textContent=''};
+let probe=null,probePools=null,probeMinimum=0;
+function clearProbe(){
+ probe=null;$('alt').textContent=''
+}
+function updateProbe(){
+ if(!probe)return;
+ const [x,y]=probe,cell=terrainAt(cx+x*span,cy+y*span);
+ let text='';
+ if(cell){
+  const format=m=>m.toFixed(2).replace('.',',')+' m';
+  const depth=waterDepth(cell,level,probePools,probeMinimum);
+  text='Terrain · '+format((cell.z-600)/100)+' · Hauteur d’eau · '+(depth===null?'—':format(depth))
+ }
+ if($('alt').textContent!==text)$('alt').textContent=text
+}
+canvas.onmouseleave=clearProbe;
 canvas.addEventListener('pointermove',e=>{
- if(e.pointerType==='touch'||pointers.size){$('alt').textContent='';return}
- const [x,y]=point(e),z=elevation(cx+x*span,cy+y*span);
- $('alt').textContent=z===null?'':('Terrain · '+z.toFixed(2).replace('.',',')+' m')
+ if(e.pointerType==='touch'||pointers.size)return clearProbe();
+ probe=point(e);updateProbe()
 });
 
 // Keep labels in CSS pixels, independent of the terrain rendering resolution.

@@ -23,7 +23,11 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.deepEqual(views.paimpol,[5000,5000,10000]);
  assert.deepEqual(Object.keys(zoneBlocks({},'paimpol')),['1,1','2,1','1,2','2,2']);
  assert.equal(zoneBlocks(example,'pleubian'),example);
- assert.deepEqual(views.pleubian,[-10000,-10000,25000]);
+ assert.deepEqual(views.pleubian,[-15000,-10000,30000]);
+ assert.deepEqual(views['0235_6875'],[-15000,5000,5000]);
+ assert.deepEqual(views['0235_6870'],[-15000,10000,5000]);
+ assert.deepEqual(views['0245_6865'],[-5000,15000,5000]);
+ assert.deepEqual(views['0250_6865'],[0,15000,5000]);
  for(let row=0;row<5;row++)for(let col=0;col<5;col++){
   const id='0'+(240+5*col)+'_'+(6890-5*row);
   assert.deepEqual(views[id],[(col-2)*5000,(row-2)*5000,5000]);
@@ -46,7 +50,16 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.deepEqual([...overview],[128,40,130,2]);assert.equal(overview.spill[0],645);
  cells.fill(255);assert.equal(coarsen(cells,2)[0],255);
  const one=new Uint8ClampedArray([126,92,128,0]);
- grid.set('0,0',{1:[one]});assert.equal(elevation(0,0),-4.2);grid.clear();
+ one.spill=new Uint16Array([450]);
+ grid.set('0,0',{1:[one]});
+ const probeCell=terrainAt(0,0);
+ assert.deepEqual(probeCell,{z:180,sill:450});
+ assert.equal(waterDepth(probeCell,-2,null,0),0);
+ assert.equal(waterDepth(probeCell,0,null,0),4.2);
+ assert.equal(waterDepth(probeCell,-2,{450:430},0),2.5);
+ assert.equal(waterDepth(probeCell,-2,{450:430},250),0);
+ assert.equal(waterDepth(probeCell,null,null,0),null);
+ grid.clear();
  for(const step of [1,2,4,8]){
   metres=scale=step;width=8;height=1;
   grid.set('0,0',{[step]:[new Uint8ClampedArray(32).fill(255)]});
