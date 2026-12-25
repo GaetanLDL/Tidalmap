@@ -51,6 +51,8 @@ Run `node check.cjs` for gesture and clock checks. Run `./check.sh` after buildi
 
 ## Publishing
 
+The online viewer revalidates the terrain catalog once per page load. When browser storage permits, it keeps up to 96 verified PNGs in Cache Storage and fetches only missing or changed images. It falls back to normal HTTP loading if the catalog or storage is unavailable. This cache does not include IGN layers or replace the offline ZIP.
+
 Each push to main tests and publishes only the website. PNG files are served from https://gaetanldl.github.io/Tidalmap-data/tiles/ by a separate Pages workflow. Publish changes in the data repository first. For new coverage, update the block layout in make.py and the corresponding viewer configuration after deployment.
 
 Run **Publish offline download** manually in GitHub Actions to refresh the latest ZIP from both repositories. Until then the link serves the last packaged version. Locally, use `python3 make.py --archive` for the ZIP or `python3 make.py --publish` for both builds. Extract the HTML and Tidalmap-data folder together.

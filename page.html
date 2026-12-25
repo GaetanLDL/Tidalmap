@@ -591,6 +591,7 @@ $('now').click();
 function whenVisible(){
  return new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}))
 }
+/*TERRAIN_CACHE*/
 async function loadRaster(url){
  const local=url.endsWith('.js');
  let src=url;
@@ -608,19 +609,22 @@ async function loadRaster(url){
   if(document.hidden)await whenVisible();
   const image=new Image();
   if(!local)image.crossOrigin="anonymous";
+  let source=src;
   try{
+   if(!local&&!attempt)source=await cachedTerrain(url);
+
    await new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(new Error('Délai dépassé')),25000);
     image.onload=()=>{clearTimeout(timeout);resolve()};
     image.onerror=()=>{clearTimeout(timeout);reject(new Error('Image non chargée'))};
-    image.src=attempt?src+'?retry='+Date.now():src
+    image.src=attempt?src+'?retry='+Date.now():source
    });
    return image
   }catch(error){
    image.removeAttribute('src');
    if(local||attempt||navigator.onLine===false)throw error;
    await new Promise(resolve=>setTimeout(resolve,450))
-  }
+  }finally{if(source.startsWith('blob:'))URL.revokeObjectURL(source)}
  }
 }
 async function init(blocks){
