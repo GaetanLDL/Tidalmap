@@ -40,6 +40,22 @@ $('plan').onchange=async()=>{
   ]).catch(e=>{planLibraries=null;throw e});
   const [,response]=await Promise.all([planLibraries,fetch('https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/transparent.json')]);
   const style=await response.json();
+  // Keep inland water in mixed IGN layers. Let the simulation draw the shore.
+  const marine=new Set([
+   'ZONE_MARINE','ZONE_D_ESTRAN','ZONE_SABLE_HUMIDE','GRAVIERS_GALETS_HUM',
+   'ZONE_ROCHER_HYDRO','RECIF_CORAIL','CNV_BATHYMETRIQUE','CUV_BATHYMETRIQUE',
+   'LIM_COTE','LIM_PARC_NATUREL_MARIN','PARC_MARIN_1','PARC_MARIN_2',
+   'OCEAN_MER','ocean','LIAISON_MARITIME','LIAISON_MAR','PECHERIE_SURF',
+   'PECHERIE_LIN','AMER','FEU','FEU_PONC','TOURELLE_LUMINEUSE','BALISE','TOURELLE'
+  ]);
+  style.layers=style.layers.filter(layer=>{
+   const f=layer.filter;
+   if(!f||!['==','in'].includes(f[0])||!['symbo','txt_typo'].includes(f[1]))return true;
+   const keep=f.slice(2).filter(value=>!marine.has(value));
+   if(!keep.length)return false;
+   layer.filter=[f[0],f[1],...keep];
+   return true
+  });
   // IGN's sports outline currently declares a fill property on a line.
   for(const layer of style.layers){
    if(layer.type==='line'&&layer.paint?.['fill-opacity']!=null){
