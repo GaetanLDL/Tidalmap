@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm');
 const nodes={};
 const node=id=>nodes[id]??={
- addEventListener(){},parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){}},style:{setProperty(name,value){this[name]=value}},click(){this.onclick()},
+ addEventListener(){},parentElement:{addEventListener(){},classList:{contains:()=>false}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},style:{setProperty(name,value){this[name]=value}},click(){this.onclick()},
  getBoundingClientRect:()=>({width:1000,height:1000,left:0,top:0}),
  setPointerCapture(){},getContext:()=>({createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}}})
 };

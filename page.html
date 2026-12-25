@@ -197,10 +197,18 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  article #status strong,article:is(:fullscreen,.expanded,.webkitFull) #status strong{font-size:clamp(9px,2.87vw,13px);letter-spacing:-.15px}
  article #status>div+div{border-left:1px solid #ffffff26}
 }
+#mapNow{display:block;width:100%;height:44px;margin:-7px 0;padding:0;pointer-events:auto;background:transparent;color:inherit;font:inherit;line-height:inherit;touch-action:manipulation}
+#mapNow strong{pointer-events:none}
+#mapNow:not(.live) strong{text-decoration:underline dotted #9de4d6;text-underline-offset:3px}
+#mapNow.live::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#82efca;margin-right:4px;vertical-align:middle}
+#mapNow:active{background:#87e8d22e}
+@media (pointer:coarse) and (max-width:1024px),(max-width:600px){
+ #mapNow{margin:0;min-width:44px}
+}
 </style>
 <main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
-<div>Heure<strong id="mapHour"></strong></div>
+<div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
 <div>Hauteur<strong id="height"></strong></div>
 <div>Vitesse<strong id="rate"></strong></div>
@@ -366,6 +374,7 @@ function updateReadout(){
  const time=timed?(hour.value.length===5?hour.value+':00':hour.value):'';
  $('mapDate').textContent=date||'—';
  $('mapHour').textContent=time||'—';
+ $('mapNow').classList.toggle('live',live&&timed);
  $('mapCoef').textContent=timed?tideCoefficient(selected):'—';
  $('play').textContent=timer?'Ⅱ Pause':'▶ Lecture';
  $('play').setAttribute('aria-pressed',String(!!timer));
@@ -554,7 +563,7 @@ function liveTick(){
  update(Date.now());
  wallTimer=setTimeout(liveTick,1000)
 }
-$('now').onclick=()=>{stop();live=true;$('now').classList.add('on');liveTick()};
+$('mapNow').onclick=$('now').onclick=()=>{stop();live=true;$('now').classList.add('on');liveTick()};
 function visibilityChanged(){
  if(document.hidden){
   resumePlayback=!!timer;
