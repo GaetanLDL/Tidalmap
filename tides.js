@@ -144,10 +144,16 @@ function showTurns(t,mode,points){
   }
  }
  showMarks(predictions,mode);
- for(const high of [false,true]){
-  const target=$(high?'nextHighTime':'nextLow');
-  const next=predictions.find(([at,h,isHigh])=>at>=t&&isHigh===high);
-  const value=$(high?'highLevel':'lowLevel');
+ const first=predictions.findIndex(([at])=>at>=t);
+ for(let i=0;i<2;i++){
+  const key=i?'secondTurn':'firstTurn';
+  const next=first<0?null:predictions[first+i];
+  const label=$(key+'Label'),target=$(key+'Time'),value=$(key+'Level');
+  const name=next?(next[2]?'Pleine mer':'Basse mer'):'—';
+  if(label.textContent!==name){
+   label.textContent=name;
+   label.classList.toggle('low',!!next&&!next[2])
+  }
   let text='—',height='—';
   if(next){
    const [at,h]=next,when=paris(Math.round(at/60000)*60000);

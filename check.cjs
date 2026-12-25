@@ -202,8 +202,16 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal($('mapDate').textContent,'24/12/2026');
  assert.equal(($('tideMarks').innerHTML.match(/>BM</g)||[]).length,2);
  assert.equal(($('tideMarks').innerHTML.match(/>PM</g)||[]).length,2);
- assert($('nextLow').textContent.includes('25/12/2026 01:00'));
- assert($('nextHighTime').textContent.includes('25/12/2026 07:09'));
+ assert($('firstTurnTime').textContent.includes('25/12/2026 01:00'));
+ assert($('secondTurnTime').textContent.includes('25/12/2026 07:09'));
+ assert.equal($('firstTurnLabel').textContent,'Basse mer');
+ assert.equal($('secondTurnLabel').textContent,'Pleine mer');
+ const lowIndex=turns.findIndex(([at])=>at>=selected);
+ showTurns(turns[lowIndex][0]+1,'harmonic');
+ assert.equal($('firstTurnLabel').textContent,'Pleine mer');
+ assert.equal($('secondTurnLabel').textContent,'Basse mer');
+ assert.equal($('firstTurnLevel').textContent,plotHeight(turns[lowIndex+1][1]));
+ showTurns(selected,'harmonic');
  for(const high of [false,true]){
   const [at,h]=turns.find(([time,,peak])=>time>=selected&&high===peak);
   const sign=high?1:-1;
