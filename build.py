@@ -97,6 +97,8 @@ def encode_block(block):
                 mask[j*1000:(j+1)*1000,i*1000:(i+1)*1000]=reach
             Image.fromarray(data).save(dest/f'{j}{i}.png',compress_level=2)
     Image.fromarray(mask).save(dest/('overview.png' if stream else 'spill.png'),compress_level=2)
+    if stream:
+        Image.fromarray(reduce_grid(mask)).save(dest/'mobile.png',compress_level=2)
     print(dest,flush=True)
 
 # Independent PNG encoders share the read-only connectivity map.

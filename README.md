@@ -5,11 +5,12 @@ Décompressez tout le ZIP, gardez le dossier `Tidalmap-data` à côté de la pag
 
 Interactive tide map for Île Renote (Trégastel) and Pleubian, France. The interface is in French.
 
-Run `python3 make.py` and open `index.html` in a browser. The repository includes one Litto3D block for Renote (0220_6880) and a 25 × 25 km Pleubian mosaic with 475 supplied 1 km grids. Keep the offline data directory next to the HTML. The 25 overviews load at startup for Pleubian. Zooming loads visible 1 km grids, with up to 64 cached. The viewer stays at 4 m when a finer view would exceed this budget.
+Run `python3 make.py` and open `index.html` in a browser. The repository includes one Litto3D block for Renote (0220_6880) and a 25 × 25 km Pleubian mosaic with 475 supplied 1 km grids. Keep the offline data directory next to the HTML. The 25 overviews load at startup for Pleubian. Zooming loads visible 1 km grids, with up to 64 cached. The desktop viewer stays at 4 m when a finer view would exceed this budget. Phones start with 8 m overviews, load 4 m blocks and 1 m grids on demand and cache up to 16 detailed images. Their initial rendering limit is 1024 px and can be changed under Affichage.
 
 - Open `?dalle=pleubian` for the whole mosaic or use a block number for a 5 km view. Switching between Pleubian views preserves the selected time and settings. All 25 Pleubian blocks share one tide prediction and a connected flood calculation.
 - The initial view fits the width of the selected area, aligned with the northern edge. It follows window resizing until the first pan or zoom.
 - Drag to pan, pinch or scroll to zoom around the pointer. Double-click zooms in, Shift + double-click zooms out.
+- On a phone, drag with one finger and pinch with two. Tap the play button on the map to start or pause. Tap the full-screen map to reveal the date and time controls.
 - Press F to toggle fullscreen, Escape to leave, and Space to play or pause. Arrow keys move the map.
 - Zooming out reveals neighbouring blocks. Where no terrain is installed, the browser requests static orthophotos directly from IGN Géoplateforme via WMS in Lambert-93. These photographs do not change with tide. Dark blue-gray margins mean no imagery is available. Gray inside a terrain block means missing elevation data.
 - **Maintenant** uses Paris time, with one-second updates. Hidden tabs suspend animation, live updates and rendering. Playback resumes at the last simulation time. Live mode catches up to the current time on return.

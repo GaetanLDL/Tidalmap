@@ -16,13 +16,16 @@ async function rasterContext(url){
  ctx.drawImage(image,0,0);image.removeAttribute('src');
  return ctx
 }
+function splitBlock(ctx,n){
+ return Array.from({length:25},(_,i)=>unpack(ctx,i%5*n,Math.floor(i/5)*n,n,5*n))
+}
 async function overview(blocks){
  let count=0;
  for(const [key,urls] of Object.entries(blocks)){
   if(document.hidden)await whenVisible();
-  const ctx=await rasterContext(urls[25]);
-  const tiles=Array.from({length:25},(_,i)=>unpack(ctx,i%5*250,Math.floor(i/5)*250,250,1250));
-  grid.set(key,{1:[],2:[],4:tiles,8:tiles.map(t=>coarsen(t,250)),urls});
+  const ctx=await rasterContext(urls[mobile?26:25]);
+  const tiles=splitBlock(ctx,mobile?125:250);
+  grid.set(key,{1:[],2:[],4:mobile?[]:tiles,8:mobile?tiles:tiles.map(t=>coarsen(t,250)),urls});
   ctx.canvas.width=0;
   $('progress').textContent='Vue d’ensemble · '+(++count)+' / '+Object.keys(blocks).length
  }
@@ -31,14 +34,17 @@ const pending=new Set();
 function pumpDetails(){
  if(document.hidden)return;
  for(const [url,item] of wanted){
-  if(activeLoads>=3)break;
+  if(activeLoads>=(mobile?2:3))break;
   if(pending.has(url)||detailErrors.has(url)||detailCache.has(url))continue;
   const {group,index}=item;
   pending.add(url);activeLoads++;
   rasterContext(url).then(ctx=>{
    if(wanted.has(url)){
-    const tile=unpack(ctx,0,0,1000,1000);
-    group[1][index]=tile;group[2][index]=coarsen(tile,1000);
+    if(index===25)group[4]=splitBlock(ctx,250);
+    else{
+     const tile=unpack(ctx,0,0,1000,1000);
+     group[1][index]=tile;group[2][index]=coarsen(tile,1000);
+    }
     detailCache.set(url,item)
    }
    ctx.canvas.width=0
@@ -48,37 +54,47 @@ function pumpDetails(){
   })
  }
 }
-// Keep the complete 4 m view until every visible detailed grid is ready.
+// Keep a complete overview while the next level loads.
+let targetStep;
 function availableResolution(step,left,top){
+ const base=mobile?8:4,capacity=mobile?16:64;
  const id=[left,top,width,height,scale,step,preview].join('/');
  if(id!==detailKey){
-  detailKey=id;wanted=new Map();detailMessage='';
-  if(step<4&&!preview){
-   for(let y=Math.floor(top/1000);y*1000<top+height*scale;y++){
-    for(let x=Math.floor(left/1000);x*1000<left+width*scale;x++){
-     const bx=Math.floor(x/5),by=Math.floor(y/5);
+  detailKey=id;wanted=new Map();detailMessage='';targetStep=step;
+  function collect(size){
+   for(let y=Math.floor(top/size);y*size<top+height*scale;y++){
+    for(let x=Math.floor(left/size);x*size<left+width*scale;x++){
+     const bx=Math.floor(x*size/5000),by=Math.floor(y*size/5000);
      const group=grid.get(bx+','+by);
      if(!group)continue;
-     const index=(y-5*by)*5+x-5*bx;
+     const index=size===5000?25:(y-5*by)*5+x-5*bx;
      wanted.set(group.urls[index],{group,index})
     }
    }
-   if(wanted.size>64){wanted.clear();detailMessage='Zoomer pour les détails'}
+  }
+  if(step<base&&!preview){
+   collect(step===4?5000:1000);
+   if(mobile&&wanted.size>capacity&&step<4){
+    wanted.clear();targetStep=4;collect(5000)
+   }
+   if(wanted.size>capacity){wanted.clear();detailMessage='Zoomer pour les détails'}
    let needed=wanted.size;
    for(const url of detailCache.keys())if(!wanted.has(url))needed++;
    for(const [url,{group,index}] of detailCache){
-    if(needed<=64)break;
+    if(needed<=capacity)break;
     if(wanted.has(url))continue;
-    delete group[1][index];delete group[2][index];detailCache.delete(url);needed--
+    if(index===25)group[4]=[];
+    else{delete group[1][index];delete group[2][index]}
+    detailCache.delete(url);needed--
    }
   }
  }
- if(step>=4)return step;
- if(preview||!wanted.size)return 4;
+ if(step>=base)return step;
+ if(preview||!wanted.size)return base;
  pumpDetails();
  for(const url of wanted.keys())if(!detailCache.has(url)){
   detailMessage=detailErrors.has(url)?'Détail indisponible':'Chargement du détail…';
-  return 4
+  return base
  }
- detailMessage='';return step
+ detailMessage='';return targetStep
 }

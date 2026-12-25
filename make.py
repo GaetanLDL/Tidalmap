@@ -6,6 +6,7 @@ def images(folder):
     files=sorted(folder.glob('[0-4][0-4].png'))
     assert len(files)==25, folder
     files.append(folder/('overview.png' if '0250_6880' in folder.parts else 'spill.png'))
+    if '0250_6880' in folder.parts:files.append(folder/'mobile.png')
     return files
 def mosaic(folder):
     return {'0,0':images(folder), **{p.name:images(p) for p in sorted(folder.glob('*,*'))}}

@@ -149,8 +149,71 @@ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) 
 #tileLayer div{position:absolute;border:1px solid #ffe391de;box-shadow:inset 0 0 0 1px #13283388}
 #tileLayer span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#ffe599;background:#06232de6;padding:3px 7px;border-radius:5px;font:600 12px/1.35 ui-monospace,monospace}
 @media(max-width:600px){#tileLayer span{font-size:10px;padding:2px 4px}}
+#touchPlay{display:none}
+@media (pointer:coarse) and (max-width:1024px),(max-width:600px){
+ main{padding:6px}
+ article:not(:fullscreen,.expanded){height:min(58dvh,112vw);min-height:300px}
+ article.expanded{height:100dvh}
+ body:has(article.expanded){overflow:hidden}
+ #touchPlay{display:block;color:#a6f5e1;font-size:18px}
+ nav{right:7px;top:7px;gap:6px}
+ nav button,.controls button,.dateBox,select,#hour{min-height:44px;min-width:44px}
+ nav button{padding:7px 10px}
+ #stats{top:7px;left:6px;max-width:calc(100% - 180px);font-size:10px;padding:4px 5px}
+ #legend,article:is(:fullscreen,.expanded) #legend{left:6px;top:54px;bottom:auto;padding:3px 6px;font-size:10px}
+ #alt{display:none}
+ #timeline{width:calc(100% - 16px);left:8px;transform:none;bottom:calc(5px + env(safe-area-inset-bottom));gap:7px;padding:3px 6px}
+ #timeline .dayControls button{width:42px;height:44px}
+ #timeline .dayControls .dateBox{min-width:88px;font-size:13px}
+ #scrub{height:34px}
+ #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
+ #scrub::-moz-range-thumb{height:20px;width:20px}
+ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(62px + env(safe-area-inset-bottom))}
+ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #credit{display:none}
+ #status{pointer-events:none}
+ #zone{width:100%}
+ .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
+ .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .controls .dateRow{grid-column:1/-1;grid-template-columns:44px minmax(0,1fr) 44px minmax(80px,.9fr);gap:4px}
+ #hour,select,input[type=date]{font-size:16px}
+ #clock,.group input[type=range]{height:36px;margin:0}
+ .group input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
+ .group summary{padding:9px 0}
+ .group section{flex-wrap:wrap}
+ .group select{max-width:100%}
+ .group{overflow-wrap:anywhere}
+ input,button,select,summary{touch-action:manipulation}
+}
+@media(max-width:600px){
+ #timeline{grid-template-columns:1fr;gap:0}
+ #timeline .dayControls{justify-content:center;gap:14px}
+ article:is(:fullscreen,.expanded):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(108px + env(safe-area-inset-bottom))}
+ .dashboard h1{font-size:19px;margin-top:8px}
+ #status strong{font-size:12px}
+ #turns:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ article:not(:fullscreen,.expanded){height:84dvh;min-height:240px}
+ #status strong,article:is(:fullscreen,.expanded) #status strong{font-size:12px}
+ #status>div{padding:0 6px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ article{background:#103642;--bar:56px;padding-top:var(--bar)}
+ article:not(:fullscreen,.expanded){height:calc(100vw + 128px);padding-bottom:84px}
+ #tileLayer{top:var(--bar)}
+ article:not(:fullscreen,.expanded) #tileLayer{bottom:84px}
+ #stats,#legend,article:is(:fullscreen,.expanded) #legend{left:6px;max-width:calc(100% - 172px);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 4px;background:transparent}
+ #legend,article:is(:fullscreen,.expanded) #legend{top:29px}
+ #stats{top:8px}
+ #progress{top:62px;left:8px;max-width:calc(100% - 16px)}
+ #tileLayer span{font-size:9px;padding:2px 3px}
+ #status{padding:5px 2px;gap:3px 0}
+ #status,article:is(:fullscreen,.expanded) #status{font-size:10px}
+ #status strong{font-size:12px}
+ #timeline .dayControls button{width:44px}
+}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="screen">⛶ Plein écran</button></nav><div id="status">
+<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><nav><button id="touchPlay" aria-label="Lecture">▶</button><button id="screen">⛶ Plein écran</button></nav><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
 <div>Heure<strong id="mapHour"></strong></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
@@ -221,7 +284,7 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <details id="quality"><summary>Fluidité et résolution</summary>
 <label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
 <small id="renderer"></small>
-<label>Forcer la grille de 1 m (jusqu’à 64 grilles visibles à Pleubian)<input id="nativeGrid" type="checkbox"></label>
+<label>Forcer la grille de 1 m (jusqu’à <span id="detailCap">64</span> grilles visibles à Pleubian)<input id="nativeGrid" type="checkbox"></label>
 <label>Résolution adaptative<input id="auto" type="checkbox" aria-describedby="autoHelp"></label>
 <p id="autoHelp">Activez cette option si la lecture ou les déplacements sont saccadés. La carte peut réduire sa résolution pour se rapprocher de la cadence cible, puis retrouver plus de détails en pause. Les petites cuvettes peuvent devenir moins visibles.</p>
 <p>Pour comparer les petits bassins à qualité constante, laissez cette option désactivée (réglage par défaut).</p>
@@ -249,6 +312,11 @@ Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/mar
 </aside><footer id="pageCredit"></footer></main>
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
+const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
+if(mobile){
+ $('limit').value='1024';
+ $('detailCap').textContent='16';
+}
 const zonePicker=$('zone'),requestedZone=new URLSearchParams(location.search).get('dalle');
 // West and north offsets in metres, followed by the width to fit.
 const views={'0220_6880':[0,0,5000],pleubian:[-10000,-10000,25000],centre:[0,-5000,10000]};
@@ -313,7 +381,11 @@ function updateReadout(){
  $('mapHour').textContent=time||'—';
  $('mapCoef').textContent=timed?tideCoefficient(selected):'—';
  $('play').textContent=timer?'Ⅱ Pause':'▶ Lecture';
- $('play').setAttribute('aria-pressed',String(!!timer))
+ $('play').setAttribute('aria-pressed',String(!!timer));
+ if(mobile){
+  $('touchPlay').textContent=timer?'Ⅱ':'▶';
+  $('touchPlay').setAttribute('aria-label',timer?'Pause':'Lecture')
+ }
 }
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function paris(t){return fmt.format(t).replace(',','').replace(' ','T')}
@@ -497,7 +569,7 @@ function startPlayback(){
   timer=setTimeout(tick,Math.max(0,due-now))
  }
  };timer=setTimeout(tick,period())};
-$('play').onclick=togglePlayback;
+$('touchPlay').onclick=$('play').onclick=togglePlayback;
 function liveTick(){
  if(!live||document.hidden)return;
  update(Date.now());

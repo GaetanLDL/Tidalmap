@@ -272,7 +272,7 @@ function updateTileGrid(left,top){
   const labelY=Math.max(y0+18,Math.min(y0+(y1-y0)/2,y0+72));
   label.style.left=((x0+x1)/2-x)+'px';
   label.style.top=(labelY-y)+'px';
-  label.hidden=x1-x0<(w<600?65:85)||y1-y0<38;
+  label.hidden=x1-x0<(w<600?57:85)||y1-y0<38;
   box.append(label);boxes.push(box)
  }
  layer.replaceChildren(...boxes)

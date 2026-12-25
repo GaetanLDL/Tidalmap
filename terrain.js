@@ -45,7 +45,7 @@ function elevation(x,y){
  if(!group)return null;
  x-=bx*5000;y-=by*5000;
  const index=Math.floor(y/1000)*5+Math.floor(x/1000);
- const step=group[1][index]?1:4,t=group[step][index];
+ const step=group[1][index]?1:group[4][index]?4:8,t=group[step][index];
  const p=(Math.floor(y%1000/step)*(1000/step)+Math.floor(x%1000/step))*4,z=t[p]*256+t[p+1];
  return z===65535?null:(z-32768)/100
 }
