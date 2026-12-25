@@ -220,19 +220,19 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
   font:300 32px/1 system-ui;backdrop-filter:blur(3px)
  }
  article:is(:fullscreen,.expanded,.webkitFull) :is(#screen,#touchPlay):hover{background:#165462db}
- article:is(:fullscreen,.expanded,.webkitFull) :is(#legend,#stats){
+ article #alt:not(:empty),article :is(#legend,#stats),article:is(:fullscreen,.expanded,.webkitFull) :is(#legend,#stats,#alt){
   top:14px;left:16px;bottom:auto;padding:0;background:transparent;color:#fffffff0;
   font-size:13px;line-height:18px;text-shadow:0 1px 3px #00121d,0 0 3px #00121d
  }
- article:is(:fullscreen,.expanded,.webkitFull) #legend{top:33px}
- article:is(:fullscreen,.expanded,.webkitFull) #alt:not(:empty){top:58px;left:16px}
+ article #legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{top:33px}
+ article #alt:not(:empty),article:is(:fullscreen,.expanded,.webkitFull) #alt:not(:empty){top:52px}
  article:is(:fullscreen,.expanded,.webkitFull) .mapBar{
   display:flex;align-items:center;position:absolute;bottom:14px;left:14px;right:14px;
-  padding:6px;gap:8px;border-radius:16px;background:#06232dd9;border:1px solid #ffffff38
+  gap:8px
  }
  article:is(:fullscreen,.expanded,.webkitFull) #touchPlay{font-size:18px;color:#c0ffef}
  article:is(:fullscreen,.expanded,.webkitFull) #timeline{position:static;flex:1;min-width:0;padding-top:9px}
- article:is(:fullscreen,.expanded,.webkitFull) #status{position:static;order:1;border:0;border-left:1px solid #ffffff38;border-radius:0;background:none;padding:0 4px}
+ article:is(:fullscreen,.expanded,.webkitFull) #status{position:static;order:1;border-radius:12px;background:#06232dc9;padding:7px 4px}
 }
 @media (min-width:601px) and (max-width:950px) and (pointer:fine){
  article:is(:fullscreen,.expanded,.webkitFull) #status>div{padding:0 5px}
