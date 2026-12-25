@@ -29,31 +29,23 @@ article:is(:fullscreen,.expanded,.webkitFull) #status{font-size:clamp(14px,1.18v
  article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:92px}
 }
 
-#timeline{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(670px,calc(100% - 790px));padding:4px 11px 4px 6px;background:#082732ad;backdrop-filter:blur(7px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity .22s,background .2s;font-size:12px;font-variant-numeric:tabular-nums;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr)}
-article:is(:fullscreen,.expanded,.webkitFull) #timeline{display:grid}
-#timeline.visible,#timeline:has(:focus-visible,:active,#fullDay:focus){opacity:1;pointer-events:auto}
-#timeline:is(:hover,:focus-within){background:#082732e0}
+#timeline{display:none;position:absolute;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));font-size:12px;font-variant-numeric:tabular-nums}
+article:is(:fullscreen,.expanded,.webkitFull) #timeline{display:block}
+article:is(:fullscreen,.expanded,.webkitFull) nav{top:0}
+article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
 #timeline .dayControls,#timeline .ticks{display:flex;align-items:center;justify-content:space-between}
+#timeline .dayControls{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:#082732c9;border-radius:10px;padding:2px 6px;opacity:0;pointer-events:none;transition:opacity .2s}
+#timeline.visible .dayControls,#timeline .dayControls:focus-within{opacity:1;pointer-events:auto}
 #timeline .dayControls>*{padding:4px;background:transparent;font-size:12px;border-radius:6px}
 #timeline .dayControls button{width:26px;height:30px;font-size:10px}
 #timeline .dayControls button:hover{background:#ffffff33;color:white}
-#timeline .ticks{color:#def6f3;font-size:10px;line-height:12px;pointer-events:none}
+#timeline .ticks{color:white;text-shadow:0 1px 3px #00121d,0 0 2px #00121d;font-size:10px;line-height:12px;pointer-events:none}
 #scrub{display:block;height:21px;margin:0;cursor:ew-resize;touch-action:none;appearance:none;background:transparent}
-#scrub::-moz-range-track{height:3px;background:#ffffff75;border-radius:3px}
+#scrub::-moz-range-track{height:3px;box-shadow:0 0 3px #00121d;background:#ffffffa6;border-radius:3px}
 #scrub::-moz-range-progress{height:3px;background:#88e6cf}
 #scrub::-moz-range-thumb{width:10px;height:10px;background:#a5f2e1;border:none}
-#scrub::-webkit-slider-runnable-track{height:3px;background:#ffffff9c;border-radius:3px}
+#scrub::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#88e6cf var(--elapsed,0%),#ffffffa6 var(--elapsed,0%));box-shadow:0 0 3px #00121d;border-radius:3px}
 #scrub::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#a5f2e1;border-radius:50%;margin-top:-3.5px}
-@media(max-width:1060px){
- #timeline{left:10px;transform:none;width:calc(100% - 365px)}
- article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #legend{visibility:hidden}
-}
-@media(max-width:820px){
- #timeline{width:calc(100% - 20px);gap:6px}
- article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(59px + env(safe-area-inset-bottom));font-size:13px;padding:5px 10px}
- #timeline .dayControls>*{padding:2px}
- #timeline .ticks span:nth-child(even){display:none}
-}
 #alt:not(:empty){position:absolute;top:50px;left:12px;background:#082732dc;padding:5px 9px;border-radius:6px;color:#fff;font-size:12px;pointer-events:none}
 @media(max-width:1120px){#alt:not(:empty){top:90px}}
 #rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
@@ -118,7 +110,6 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #status>div+div{border-left:1px solid #ffffff28}
 #status strong{display:block;font-size:15px;color:white;white-space:nowrap}
 #status #height,#status #rate{color:#8ee4cf}
-article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #status{bottom:calc(67px + env(safe-area-inset-bottom))}
 @media(max-width:850px){#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:auto;top:86px}}
 @media(max-width:600px){
  #status,article:is(:fullscreen,.expanded,.webkitFull) #status{left:6px;right:6px;max-width:none;bottom:7px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px 0;font-size:10px;padding:6px 2px}
@@ -151,7 +142,7 @@ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:fo
  body:has(article:is(:fullscreen,.expanded,.webkitFull)){overflow:hidden}
  main{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
  article{--top:7px;--right:7px;--left:7px;--dock:7px}
- article:is(:fullscreen,.expanded,.webkitFull){--top:calc(7px + env(safe-area-inset-top));--right:calc(7px + env(safe-area-inset-right));--left:calc(7px + env(safe-area-inset-left));--dock:calc(7px + env(safe-area-inset-bottom))}
+ article:is(:fullscreen,.expanded,.webkitFull){--top:0px;--right:calc(7px + env(safe-area-inset-right));--left:calc(7px + env(safe-area-inset-left));--dock:calc(7px + env(safe-area-inset-bottom))}
  nav{right:var(--right);top:var(--top)}
  .controls button,.dateBox,select,#hour{min-height:44px;min-width:44px}
  #touchPlay,#screen{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#08273266;color:white;border:1px solid #ffffff59;padding:0;text-shadow:0 1px 3px #001c25;font:26px/1 system-ui;backdrop-filter:blur(3px)}
@@ -159,15 +150,14 @@ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:fo
  article:is(:fullscreen,.expanded,.webkitFull) #screen{font-size:32px;font-weight:300}
  #stats,#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{left:calc(var(--left) + 2px);top:var(--top);bottom:auto;max-width:calc(100% - 85px);font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;background:transparent;color:#ffffffdc;text-shadow:0 1px 3px #00121d,0 0 3px #00121d;visibility:visible}
  #legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{top:calc(var(--top) + 15px)}
- article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #legend{visibility:visible}
  #alt{display:none}
- #timeline{width:calc(100% - var(--left) - var(--right));left:var(--left);transform:none;bottom:calc(5px + env(safe-area-inset-bottom));gap:7px;padding:3px 6px}
+ #timeline{left:calc(var(--left) + 4px);right:calc(var(--right) + 4px);bottom:calc(var(--dock) + 49px)}
+ #timeline .dayControls{gap:6px}
  #timeline .dayControls button{width:42px;height:44px}
  #timeline .dayControls .dateBox{min-width:88px;font-size:13px}
  #scrub{height:34px}
  #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
  #scrub::-moz-range-thumb{height:20px;width:20px}
- article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within){--dock:calc(62px + env(safe-area-inset-bottom))}
  #status{pointer-events:none}
  #zone{width:100%}
  .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
@@ -183,9 +173,7 @@ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:fo
  input,button,select,summary{touch-action:manipulation}
 }
 @media(max-width:600px){
- #timeline{grid-template-columns:1fr;gap:0}
  #timeline .dayControls{justify-content:center;gap:14px}
- article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within){--dock:calc(108px + env(safe-area-inset-bottom))}
  .dashboard h1{font-size:19px;margin-top:8px}
  #status strong{font-size:12px}
  #turns:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -202,7 +190,7 @@ article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:fo
  #timeline .dayControls button{width:44px}
 }
 @media (pointer:coarse) and (max-width:1024px),(max-width:600px){
- article #status,article:is(:fullscreen,.expanded,.webkitFull) #status,article:is(:fullscreen,.expanded,.webkitFull):has(#timeline.visible,#timeline:focus-within) #status{
+ article #status,article:is(:fullscreen,.expanded,.webkitFull) #status{
   left:calc(var(--left) + 49px);right:var(--right);bottom:var(--dock);width:auto;max-width:465px;height:44px;
   padding:0 2px;display:flex;justify-content:space-evenly;gap:0;line-height:1.35;font-size:clamp(9px,2.4vw,11px);background:#06232dcc;border:0;border-radius:11px
  }
@@ -473,6 +461,7 @@ async function update(t){
  if($('dayText').textContent!==dateText)$('dayText').textContent=$('fullDayText').textContent=dateText;
  if($('fullDay').value!==day.value)$('fullDay').value=day.value;
  $('scrub').value=clockBar.value;
+ $('scrub').style.setProperty('--elapsed',100*Number(clockBar.value)/86399+'%');
 
  $('scrub').setAttribute('aria-valuetext',s.slice(11));
  gauge();updatePlot();
