@@ -211,8 +211,37 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 }
 #progress{top:60px;left:8px;max-width:calc(100% - 16px);padding:6px 10px;font-size:13px;overflow-wrap:anywhere;z-index:2}
 #progress button{margin-left:8px;padding:8px;color:#a6f5e1}
+.mapBar{display:contents}
+@media (min-width:1025px),(min-width:601px) and (pointer:fine){
+ article:is(:fullscreen,.expanded,.webkitFull) nav{top:14px;right:14px}
+ article:is(:fullscreen,.expanded,.webkitFull) :is(#screen,#touchPlay){
+  display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border-radius:12px;
+  color:white;background:#08273266;border:1px solid #ffffff59;text-shadow:0 1px 3px #001c25;
+  font:300 32px/1 system-ui;backdrop-filter:blur(3px)
+ }
+ article:is(:fullscreen,.expanded,.webkitFull) :is(#screen,#touchPlay):hover{background:#165462db}
+ article:is(:fullscreen,.expanded,.webkitFull) :is(#legend,#stats){
+  top:14px;left:16px;bottom:auto;padding:0;background:transparent;color:#fffffff0;
+  font-size:13px;line-height:18px;text-shadow:0 1px 3px #00121d,0 0 3px #00121d
+ }
+ article:is(:fullscreen,.expanded,.webkitFull) #legend{top:33px}
+ article:is(:fullscreen,.expanded,.webkitFull) #alt:not(:empty){top:58px;left:16px}
+ article:is(:fullscreen,.expanded,.webkitFull) .mapBar{
+  display:flex;align-items:center;position:absolute;bottom:14px;left:14px;right:14px;
+  padding:6px;gap:8px;border-radius:16px;background:#06232dd9;border:1px solid #ffffff38
+ }
+ article:is(:fullscreen,.expanded,.webkitFull) #touchPlay{font-size:18px;color:#c0ffef}
+ article:is(:fullscreen,.expanded,.webkitFull) #timeline{position:static;flex:1;min-width:0;padding-top:9px}
+ article:is(:fullscreen,.expanded,.webkitFull) #status{position:static;order:1;border:0;border-left:1px solid #ffffff38;border-radius:0;background:none;padding:0 4px}
+}
+@media (min-width:601px) and (max-width:950px) and (pointer:fine){
+ article:is(:fullscreen,.expanded,.webkitFull) #status>div{padding:0 5px}
+ article:is(:fullscreen,.expanded,.webkitFull) #status strong{font-size:12px}
+ article:is(:fullscreen,.expanded,.webkitFull) #timeline{grid-template-columns:30px minmax(0,1fr) 30px}
+ article:is(:fullscreen,.expanded,.webkitFull) #timeline button{width:30px}
+}
 </style>
-<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
+<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
 <div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
@@ -226,7 +255,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <input type="range" min="0" max="86399" step="1" id="scrub" aria-label="Heure de Paris">
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
-</div></article></div>
+</div></div><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
 <div class="place"><select id="zone" aria-label="Dalle Litto3D" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">0220_6880 · Île Renote</option><optgroup id="pleViews" label="Pleubian"><option value="pleubian">Pleubian · 25 dalles</option><option value="centre">Pleubian · 4 dalles centrales</option></optgroup></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>

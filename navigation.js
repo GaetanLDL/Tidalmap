@@ -127,7 +127,7 @@ $('nativeScreenRow').hidden=!mobile||!(panel.requestFullscreen||panel.webkitRequ
 function screenState(){
  panel.classList.toggle('webkitFull',document.webkitFullscreenElement===panel);
  const full=!!nativePanel()||panel.classList.contains('expanded');
- $('screen').textContent=full?(mobile?'×':'↙ Quitter'):(mobile?'⛶':'⛶ Plein écran');
+ $('screen').textContent=full?'×':(mobile?'⛶':'⛶ Plein écran');
  $('screen').setAttribute('aria-label',full?'Quitter le plein écran':'Plein écran');
  draw()
 }
