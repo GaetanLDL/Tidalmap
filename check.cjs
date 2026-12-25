@@ -18,6 +18,8 @@ for(const id of ['changes','gpu','mosaic'])s=s.replace('/*'+id.toUpperCase()+'*/
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
+ const [east,north]=lambert93(48.830,-3.510);
+ assert.ok(Math.abs(east-222634.30)<.01&&Math.abs(north-6878571.71)<.01);
  assert.deepEqual(views.laneros,[0,-5000,10000]);
  const example={'0,0':1,'1,0':2,'0,-1':3,'1,-1':4,'-1,0':5};
  assert.deepEqual(Object.values(zoneBlocks(example,'laneros')),[3,4,1,2]);

@@ -353,3 +353,71 @@ function updateTileGrid(left,top){
  }
  layer.replaceChildren(...boxes)
 }
+
+// WGS84 to Lambert-93 (EPSG:2154), independent of the optional IGN layer.
+function lambert93(lat,lon){
+ const e=.0818191910428158,n=.725607765053267,s=Math.sin(lat*Math.PI/180);
+ const r=11754255.426096*Math.exp(-n*(Math.atanh(s)-e*Math.atanh(e*s)));
+ const angle=n*(lon-3)*Math.PI/180;
+ return [700000+r*Math.sin(angle),12655612.049876-r*Math.cos(angle)]
+}
+const locateButton=$('locate'),marker=$('gpsMarker');
+let tracking=null,fix=null,gpsTimeout;
+function gpsNotice(message){
+ clearTimeout(gpsTimeout);
+ $('gpsMessage').textContent=message;
+ if(message)gpsTimeout=setTimeout(()=>{$('gpsMessage').textContent=''},6000)
+}
+function stopLocation(message=''){
+ if(tracking)navigator.geolocation.clearWatch(tracking.id);
+ tracking=fix=null;
+ marker.hidden=true;
+ locateButton.setAttribute('aria-pressed','false');
+ locateButton.title='Ma position';
+ gpsNotice(message)
+}
+function placeLocation(left,top){
+ if(!fix||tracking.lost)return;
+ const w=width*scale,h=height*scale;
+ Object.assign(marker.style,{left:100*(fix.x-left)/w+'%',top:100*(fix.y-top)/h+'%',
+  width:200*fix.radius/w+'%',height:200*fix.radius/h+'%'});
+ marker.hidden=false
+}
+locateButton.onclick=()=>{
+ if(tracking)return stopLocation();
+ if(!ready)return gpsNotice('Carte en cours de chargement…');
+ if(!navigator.geolocation)return gpsNotice('Localisation indisponible dans ce navigateur.');
+ const session=tracking={};
+ locateButton.setAttribute('aria-pressed','true');
+ locateButton.title='Arrêter la localisation';
+ gpsNotice('Recherche de votre position…');
+ try{
+  session.id=navigator.geolocation.watchPosition(({coords})=>{
+   if(tracking!==session)return;
+   const [east,north]=lambert93(coords.latitude,coords.longitude);
+   const x=east-zoneWest,y=zoneNorth-north,radius=coords.accuracy;
+   if(!grid.has(Math.floor(x/5000)+','+Math.floor(y/5000)))
+    return stopLocation('Votre position est hors de la zone sélectionnée.');
+   if(session.lost){session.lost=false;gpsNotice("")}
+   if(!fix){
+    fitNorth=false;cx=x;cy=y;span=Math.min(span,Math.max(800,6*radius));
+    gpsNotice('Précision estimée ± '+Math.ceil(radius)+' m');
+    draw()
+   }
+   fix={x,y,radius};
+   placeLocation(cx-width*scale/2,cy-height*scale/2)
+  },error=>{
+   if(tracking!==session)return;
+   if(error.code===2&&fix){
+    session.lost=true;
+    marker.hidden=true;
+    gpsNotice('Signal perdu. Recherche en cours…');
+    return
+   }
+   stopLocation(error.code===1?'Accès à la position refusé.':
+    error.code===3?'Délai de localisation dépassé.':'Position indisponible.')
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:5000})
+ }catch{stopLocation('Localisation indisponible.')}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLocation()});
+window.addEventListener('pagehide',()=>stopLocation());

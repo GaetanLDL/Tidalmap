@@ -244,6 +244,12 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  article:is(:fullscreen,.expanded,.webkitFull) #timeline{grid-template-columns:30px minmax(0,1fr) 30px}
  article:is(:fullscreen,.expanded,.webkitFull) #timeline button{width:30px}
 }
+#locate{position:absolute;right:0;top:calc(100% + 6px);display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:12px;background:#082732ad}
+#locate[aria-pressed=true]{background:#0869cc}
+#gpsMarker{position:absolute;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;background:#167aff30;box-shadow:inset 0 0 0 1px #167aff99}
+#gpsMarker:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:3px solid white;border-radius:50%;background:#0878ff;box-shadow:0 1px 5px #00233d99}
+#gpsMessage{position:absolute;top:28%;left:50%;transform:translateX(-50%);background:#082732eb;color:white;font:14px system-ui;padding:8px 12px;border-radius:12px;text-align:center;pointer-events:none;width:max-content;max-width:70%}
+#gpsMessage:empty{display:none}
 </style>
 <main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
@@ -259,7 +265,8 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <input type="range" min="0" max="86399" step="1" id="scrub" aria-label="Heure de Paris">
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
-</div></div><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
+</div></div><div id="gpsMarker" hidden></div><div id="gpsMessage" role="status"></div>
+<nav><button id="locate" title="Ma position" aria-label="Ma position" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
 <div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="laneros">Pleubian — Laneros</option><option value="pleubian">Presqu'île sauvage</option><option value="paimpol">Paimpol</option></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
@@ -395,6 +402,7 @@ if(isPleubian){
  $('weatherDatum').textContent='de +0,426 m';
 }
 zonePicker.onchange=()=>{
+ stopLocation();
  const link=new URL(location.href);
  link.searchParams.set('dalle',zonePicker.value);
  link.searchParams.delete('vue');
@@ -493,6 +501,7 @@ function render(){
  probePools=retained;probeMinimum=minimum;updateProbe();
  surroundings(left,top);
  updateTileGrid(left,top);
+ placeLocation(left,top);
  report(startPaint,fresh&&!preview);
  $('legend').textContent='Zone visible · '+Math.round(width*scale).toLocaleString('fr')+' × '+Math.round(height*scale).toLocaleString('fr')+' m'+($('missing').checked?' · Blanc = altitude inconnue':'');
 }
