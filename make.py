@@ -17,7 +17,7 @@ zones={'0220_6880':mosaic('0220_6880',0),'0250_6880':mosaic('0250_6880',2,[(-3,1
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
 html=html.replace('/*TERRAIN_CACHE*/',(root/'terrain-cache.js').read_text())
-for script in ('changes','gpu','mosaic','plan'):
+for script in ('changes','gpu','mosaic','plan','velocity'):
     html=html.replace('/*'+script.upper()+'*/',(root/(script+'.js')).read_text())
 html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
 def viewer(url):

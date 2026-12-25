@@ -14,7 +14,7 @@ Object.assign(global,{
 });
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
-for(const id of ['changes','gpu','mosaic'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
+for(const id of ['changes','gpu','mosaic','velocity'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
@@ -56,6 +56,18 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  one.spill=new Uint16Array([450]);
  grid.set('0,0',{1:[one]});
  const slope=(x,y)=>({z:600+3*x+4*y,sill:0});
+ assert.equal(coastVelocity(0,3,7,4,1,-100),20);
+ assert.equal(coastVelocity(0,1,1,0,1,100),null);
+ assert.equal(coastVelocity(0,20,0,20,1,100),null);
+ const strip={X:[0,1],Y:[0,1,2,3],nx:2,ny:4,z:[0,100,49,51,49,51,0,100],s:new Uint16Array(8)};
+ assert.equal(speedSegments(strip,50,1,100).length,2);
+ strip.z=[45,55,45,55,45,55,45,55];
+ assert.equal(speedSegments(strip,50,1,100).length,3);
+ strip.s.fill(90);
+ assert.equal(speedSegments(strip,50,1,100).length,0);
+ strip.s.fill(65534);
+ assert.equal(speedSegments(strip,50,1,100).length,0);
+ assert.equal(speedCeiling(Array.from({length:100},(_,i)=>[0,0,0,0,i===99?5000:20])),20);
  for(const rate of [-100,0,100])assert.equal(shorelineSpeed(0,0,1,0,rate,2,slope),Math.abs(rate)/5);
  assert.equal(shorelineSpeed(0,0,2,0,100,4,slope),20);
  assert.equal(shorelineSpeed(0,0,1,0,100,2,()=>null),null);

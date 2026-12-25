@@ -250,8 +250,10 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #gpsMarker:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:3px solid white;border-radius:50%;background:#0878ff;box-shadow:0 1px 5px #00233d99}
 #gpsMessage{position:absolute;top:28%;left:50%;transform:translateX(-50%);background:#082732eb;color:white;font:14px system-ui;padding:8px 12px;border-radius:12px;text-align:center;pointer-events:none;width:max-content;max-width:70%}
 #gpsMessage:empty{display:none}
+#speedScale{position:absolute;right:var(--right,12px);top:calc(var(--top,10px) + 108px);background:#06232de6;padding:6px 9px;border-radius:8px;color:#fff;font:12px system-ui;pointer-events:none;white-space:pre;text-align:center}
+#speedScale[data-ramp=true]::before{content:"";display:block;height:5px;border-radius:4px;margin-bottom:3px;background:linear-gradient(90deg,#ffdccd,#f00)}
 </style>
-<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
+<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="speedScale" hidden></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
 <div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
@@ -321,6 +323,8 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
 <option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
 <div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
+<div><label><input id="speedCoast" type="checkbox" aria-describedby="speedHelp"> Colorer le trait de côte selon sa vitesse</label></div>
+<small id="speedHelp">Du rose pâle au rouge vif selon la vitesse horizontale en m/h. Le rouge vif correspond aux 5 % les plus rapides de la vue, avec un seuil arrondi. Les pentes trop incertaines, les bassins isolés et les lacunes restent sans couleur.</small>
 <div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
 <details id="quality"><summary>Fluidité et résolution</summary>
 <label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
@@ -464,6 +468,7 @@ function draw(){if(!document.hidden&&frame==null)frame=requestAnimationFrame(()=
 /*TERRAIN*/
 /*MOSAIC*/
 /*CHANGES*/
+/*VELOCITY*/
 /*GPU*/
 $('gpu').onchange=draw;
 let engine='CPU';
@@ -480,7 +485,7 @@ function render(){
  if(useGPU&&!gpu)try{gpu=createGPU()}catch(error){console.warn(error);gpuFailed=true;useGPU=false}
  const key=[useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('missing').checked].join('/');
  const fresh=key!==viewKey;
- if(fresh){sampleView(left,top,img.data);if(level!==null)indexRegions();viewKey=key}
+ if(fresh){speedGrid=null;sampleView(left,top,img.data);if(level!==null)indexRegions();viewKey=key}
  const retained=pools(),minimum=Math.max(0,+$('minimum').value);
  let display=img;
  if(level!==null){
@@ -498,8 +503,9 @@ function render(){
  if(useGPU){
   ctx.save();ctx.globalCompositeOperation='copy';ctx.drawImage(display,0,0);ctx.restore()
  }else ctx.putImageData(display,0,0);
- probePools=retained;probeMinimum=minimum;updateProbe();
  surroundings(left,top);
+ drawSpeedCoast(left,top);
+ probePools=retained;probeMinimum=minimum;updateProbe();
  updateTileGrid(left,top);
  placeLocation(left,top);
  report(startPaint,fresh&&!preview);

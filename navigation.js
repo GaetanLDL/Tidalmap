@@ -350,7 +350,9 @@ function updateProbe(){
   const depth=waterDepth(cell,level,probePools,probeMinimum);
   text='Terrain · '+format((cell.z-600)/100)+' · Hauteur d’eau · '+(depth===null?'—':format(depth))
   const radius=clamp(10*span/Math.min(canvas.clientWidth,canvas.clientHeight),metres,6*metres);
-  const velocity=shorelineSpeed(cx+x*span,cy+y*span,metres,level,verticalRate,radius);
+  const velocity=$('speedCoast').checked?
+   nearestSpeed(width/2+x*span/scale,height/2+y*span/scale,radius/scale):
+   shorelineSpeed(cx+x*span,cy+y*span,metres,level,verticalRate,radius);
   if(velocity!==null)text+='\nLigne d’eau · ≈ '+velocity.toLocaleString('fr',{maximumFractionDigits:1})+' m/h'
  }
  if($('alt').textContent!==text)$('alt').textContent=text
