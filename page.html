@@ -258,7 +258,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 </div></div><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
-<div class="place"><select id="zone" aria-label="Dalle Litto3D" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">0220_6880 · Île Renote</option><optgroup id="pleViews" label="Pleubian"><option value="pleubian">Pleubian · 25 dalles</option><option value="centre">Pleubian · 4 dalles centrales</option></optgroup></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
+<div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="laneros">Pleubian — Laneros</option><option value="pleubian">Presqu'île sauvage</option></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
 <div id="turns" hidden>
 <div><strong id="firstTurnLabel"></strong><span id="firstTurnTime"></span><b id="firstTurnLevel"></b></div>
 <div><strong id="secondTurnLabel"></strong><span id="secondTurnTime"></span><b id="secondTurnLevel"></b></div>
@@ -350,25 +350,36 @@ if(mobile){
 }
 const zonePicker=$('zone'),requestedZone=new URLSearchParams(location.search).get('dalle');
 // West and north offsets in metres, followed by the width to fit.
-const views={'0220_6880':[0,0,5000],pleubian:[-10000,-10000,25000],centre:[0,-5000,10000]};
+const views={'0220_6880':[0,0,5000],pleubian:[-10000,-10000,25000],laneros:[0,-5000,10000]};
 for(let y=6890;y>=6870;y-=5)for(let x=240;x<=260;x+=5){
  const name='0'+x+'_'+y;
  views[name]=[(x-250)*1000,(6880-y)*1000,5000];
- if(typeof Option!=='undefined')$('pleViews').append(new Option(name,name))
+
 }
 let activeView=Object.prototype.hasOwnProperty.call(views,requestedZone)?requestedZone:'0220_6880';
-zonePicker.value=activeView;
+if(requestedZone==='centre')activeView='laneros';
+const lanerosKeys=['0,0','1,0','0,-1','1,-1'];
+function zoneBlocks(blocks,view){
+ return view==='laneros'?Object.fromEntries(lanerosKeys.map(key=>[key,blocks[key]])):blocks
+}
+function syncZone(){
+ zonePicker.value=activeView==='0220_6880'||activeView==='laneros'?activeView:'pleubian';
+ if(zonePicker.value==='0220_6880')return;
+ const label=zonePicker.selectedOptions[0].textContent;
+ document.title=label+' • Marées';
+ document.querySelector('h1').textContent=label
+}
+syncZone();
+let refreshZone;
 const isPleubian=activeView!=='0220_6880';
 const activeZone=isPleubian?'0250_6880':'0220_6880';
 const [zoneWest,zoneNorth]=activeZone.split('_').map(n=>Number(n)*1000);
 const stationName=isPleubian?'Pleubian':'Renote';
 if(isPleubian){
- document.title='Pleubian • Marées';
- document.querySelector('h1').textContent='Secteur de Pleubian';
  document.querySelector('#mode option[value="old"]').remove();
  document.querySelector('#mode option[value="harmonic"]').textContent='Marée harmonique · Pleubian';
  document.querySelector('#daily strong').textContent='Marée harmonique · Pleubian';
- $('datumInfo').innerHTML='à 48,8833° N, 3,1107° O, au large de Pleubian. Niveau moyen estimé à +0,426 m IGN69 selon les <a href="https://services.data.shom.fr/static/specifications/DescriptifDeContenuDeProduitExterne_RAM.pdf">références altimétriques du Shom</a> à Port-Béni (5,70 − 5,274 m). Une même prédiction pour les 25 dalles. Les secteurs sans grille Litto3D restent hors simulation.';
+ $('datumInfo').innerHTML='à 48,8833° N, 3,1107° O, au large de Pleubian. Niveau moyen estimé à +0,426 m IGN69 selon les <a href="https://services.data.shom.fr/static/specifications/DescriptifDeContenuDeProduitExterne_RAM.pdf">références altimétriques du Shom</a> à Port-Béni (5,70 − 5,274 m). Une même prédiction pour toute la zone. Les secteurs sans grille Litto3D restent hors simulation.';
  $('weatherDatum').textContent='de +0,426 m';
 }
 zonePicker.onchange=()=>{
@@ -377,11 +388,11 @@ zonePicker.onchange=()=>{
  if(isPleubian&&zonePicker.value!=='0220_6880'){
   activeView=zonePicker.value;
   history.replaceState(null,'',link.href);
-  fitNorth=true;draw();return
+  syncZone();fitNorth=true;refreshZone();return
  }
  location.assign(link.href)
 };
-window.addEventListener('pageshow',()=>zonePicker.value=activeView);
+window.addEventListener('pageshow',syncZone);
 const tables=['0525:880 1146:144 1754:887','0010:142 0616:923 1238:99 1845:916','0100:115 0705:949 1328:73 1934:927','0149:105 0753:955 1416:69 2022:919','0236:114 0839:942 1504:87 2108:894','0323:140 0925:913 1551:122 2154:859','0410:178 1011:872 1639:169 2241:818'];
 const events=tables.flatMap((s,i)=>s.split(' ').map(v=>[Date.UTC(2026,11,23+i,+v.slice(0,2)-1,+v.slice(2,4)),+v.slice(5)/100-5.05]));
 // SHOM Brest high-water coefficients paired with local high waters in order.
@@ -656,13 +667,20 @@ async function loadRaster(url){
   }finally{if(source.startsWith('blob:'))URL.revokeObjectURL(source)}
  }
 }
-async function init(blocks){
+async function init(allBlocks){
+ const loaded=new Map();
  const progress=$('progress');
  let loading=false;
- const offline=Object.values(blocks)[0][0].endsWith('.js');
+ const offline=Object.values(allBlocks)[0][0].endsWith('.js');
  const retry=async()=>{
   if(loading)return;
   loading=true;
+  zonePicker.disabled=true;
+  const blocks=zoneBlocks(allBlocks,activeView);
+  for(const [key,group] of grid)loaded.set(key,group);
+  grid.clear();
+  for(const key of Object.keys(blocks))if(loaded.has(key))grid.set(key,loaded.get(key));
+  ready=false;
   progress.hidden=false;
   progress.textContent='Chargement du relief…';
   let failed=[];
@@ -682,10 +700,11 @@ async function init(blocks){
   }catch(error){
    console.error(error);
    progress.textContent='Erreur d’affichage du relief · '+error.name
-  }finally{loading=false}
+  }finally{loading=false;zonePicker.disabled=false}
   const button=document.createElement('button');
   button.textContent='Réessayer';button.onclick=retry;progress.append(button)
  };
+ refreshZone=retry;
  if(!offline)window.addEventListener('online',()=>{if(!progress.hidden&&!loading)retry()});
  await retry()
 }
