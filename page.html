@@ -205,8 +205,10 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 @media (pointer:coarse) and (max-width:1024px),(max-width:600px){
  #mapNow{margin:0;min-width:44px}
 }
+#progress{top:60px;left:8px;max-width:calc(100% - 16px);padding:6px 10px;font-size:13px;overflow-wrap:anywhere;z-index:2}
+#progress button{margin-left:8px;padding:8px;color:#a6f5e1}
 </style>
-<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
+<main><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="progress" role="status">Chargement du relief…</div><button id="touchPlay" aria-label="Lecture">▶</button><nav><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
 <div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
@@ -279,7 +281,7 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <details id="quality"><summary>Fluidité et résolution</summary>
 <label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
 <small id="renderer"></small>
-<label>Forcer la grille de 1 m (jusqu’à <span id="detailCap">64</span> grilles visibles à Pleubian)<input id="nativeGrid" type="checkbox"></label>
+<label>Forcer la grille de 1 m (jusqu’à <span id="detailCap">64</span> grilles visibles)<input id="nativeGrid" type="checkbox"></label>
 <label>Résolution adaptative<input id="auto" type="checkbox" aria-describedby="autoHelp"></label>
 <p id="autoHelp">Activez cette option si la lecture ou les déplacements sont saccadés. La carte peut réduire sa résolution pour se rapprocher de la cadence cible, puis retrouver plus de détails en pause. Les petites cuvettes peuvent devenir moins visibles.</p>
 <p>Pour comparer les petits bassins à qualité constante, laissez cette option désactivée (réglage par défaut).</p>
@@ -321,7 +323,7 @@ for(let y=6890;y>=6870;y-=5)for(let x=240;x<=260;x+=5){
  views[name]=[(x-250)*1000,(6880-y)*1000,5000];
  if(typeof Option!=='undefined')$('pleViews').append(new Option(name,name))
 }
-let activeView=Object.hasOwn(views,requestedZone)?requestedZone:'0220_6880';
+let activeView=Object.prototype.hasOwnProperty.call(views,requestedZone)?requestedZone:'0220_6880';
 zonePicker.value=activeView;
 const isPleubian=activeView!=='0220_6880';
 const activeZone=isPleubian?'0250_6880':'0220_6880';
@@ -408,7 +410,7 @@ function render(){
  updateReadout();
 
  metres=$('nativeGrid').checked?1:resolution(scale);
- if(isPleubian)metres=availableResolution(metres,left,top);
+ metres=availableResolution(metres,left,top);
  let useGPU=$('gpu').checked&&!gpuFailed&&level!==null;
  if(useGPU&&!gpu)try{gpu=createGPU()}catch(error){console.warn(error);gpuFailed=true;useGPU=false}
  const key=[useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('missing').checked].join('/');
@@ -586,56 +588,68 @@ function whenVisible(){
  return new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}))
 }
 async function loadRaster(url){
- const image=new Image();
- if(url.endsWith('.js')){
-  // Local file URLs cannot be read back from a canvas on every browser.
+ const local=url.endsWith('.js');
+ let src=url;
+ if(local){
   const script=document.createElement('script');
   script.src=url;
   try{
    await new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;document.head.append(script)});
-   image.src=script.raster
+   src=script.raster;
+   if(!src)throw new Error('Données locales absentes')
   }finally{script.remove()}
- }else image.src=url;
- await image.decode();
- return image
-}
-async function init(blocks){
- if(document.hidden)await whenVisible();
- if(isPleubian){
-  await overview(blocks);
-  ready=true;$('progress').remove();render();return
  }
- const buf=document.createElement('canvas');buf.width=buf.height=1000;
- const b=buf.getContext('2d',{willReadFrequently:true});
- const totalTiles=25*Object.keys(blocks).length;
- let loaded=0;
- for(const [key,src] of Object.entries(blocks)){
- const tiles=[],spillUrl=src.pop();
- for(let row=0;row<25;row+=5){
+ // Image load events also work on browsers where decode() is unreliable.
+ for(let attempt=0;attempt<(local?1:2);attempt++){
   if(document.hidden)await whenVisible();
-  await Promise.all(src.slice(row,row+5).map(async(url,i)=>{
-   const im=await loadRaster(url);
-   b.drawImage(im,0,0);
-   tiles[row+i]=b.getImageData(0,0,1000,1000).data;
-   im.removeAttribute('src');
-   $('progress').textContent=(++loaded)+' / '+totalTiles
-  }))
- }
- const mask=await loadRaster(spillUrl);
- for(let i=0;i<25;i++){
-  if(document.hidden)await whenVisible();
-  b.drawImage(mask,i%5*1000,Math.floor(i/5)*1000,1000,1000,0,0,1000,1000);
-  const pixels=b.getImageData(0,0,1000,1000).data,terrainTile=tiles[i];
-  terrainTile.spill=new Uint16Array(1000000);
-  for(let p=0;p<pixels.length;p+=4){
-   terrainTile.spill[p>>2]=(pixels[p+1]<<8)|pixels[p+2]
+  const image=new Image();
+  try{
+   await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(new Error('Délai dépassé')),25000);
+    image.onload=()=>{clearTimeout(timeout);resolve()};
+    image.onerror=()=>{clearTimeout(timeout);reject(new Error('Image non chargée'))};
+    image.src=attempt?src+'?retry='+Date.now():src
+   });
+   return image
+  }catch(error){
+   image.removeAttribute('src');
+   if(local||attempt||navigator.onLine===false)throw error;
+   await new Promise(resolve=>setTimeout(resolve,450))
   }
  }
- grid.set(key,pyramid(tiles));
- mask.removeAttribute('src');
- delete blocks[key];
- }
- ready=true;$('progress').remove();render()
 }
-init(TILES[activeZone]).catch(e=>{$('progress').textContent='Relief indisponible. Hors ligne, décompressez aussi le dossier Tidalmap-data à côté de la page.'});
+async function init(blocks){
+ const progress=$('progress');
+ let loading=false;
+ const offline=Object.values(blocks)[0][0].endsWith('.js');
+ const retry=async()=>{
+  if(loading)return;
+  loading=true;
+  progress.hidden=false;
+  progress.textContent='Chargement du relief…';
+  let failed=[];
+  try{
+   failed=await overview(blocks);
+   viewKey='';detailKey='';
+   ready=grid.size>0;
+   if(ready)render();
+   if(!failed.length){progress.hidden=true;return}
+   const names=failed.map(key=>{
+    const [x,y]=key.split(',').map(Number);
+    return String(zoneWest/1000+5*x).padStart(4,'0')+'_'+(zoneNorth/1000-5*y)
+   });
+   const message=grid.size?'Relief partiel':'Relief indisponible';
+   const hint=offline?'Vérifiez que le dossier Tidalmap-data est décompressé à côté de la page.':navigator.onLine===false?'Pas de connexion Internet.':'Chargement impossible. Vérifiez la connexion.';
+   progress.textContent=message+' · '+names.slice(0,2).join(', ')+(names.length>2?'…':'')+'. '+hint
+  }catch(error){
+   console.error(error);
+   progress.textContent='Erreur d’affichage du relief · '+error.name
+  }finally{loading=false}
+  const button=document.createElement('button');
+  button.textContent='Réessayer';button.onclick=retry;progress.append(button)
+ };
+ if(!offline)window.addEventListener('online',()=>{if(!progress.hidden&&!loading)retry()});
+ await retry()
+}
+init(TILES[activeZone]);
 </script></html>

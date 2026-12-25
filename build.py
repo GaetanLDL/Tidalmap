@@ -14,10 +14,7 @@ parser.add_argument('paths',nargs='+',type=Path)
 args=parser.parse_args()
 paths=args.paths
 west,north=(int(v)*1000 for v in args.origin.split('_'))
-output=root/'tiles'
-if args.origin!='0220_6880':
-    output=output/args.origin
-stream=args.origin=='0250_6880'
+output=root/'tiles'/args.origin
 sources={}
 for folder in paths:
     for f in folder.rglob('*MNT1M*IGN69.asc'):
@@ -25,7 +22,7 @@ for folder in paths:
             meta={k.lower():float(v) for k,v in (header.readline().split() for _ in range(6))}
         x=meta[b'xllcenter']-west
         y=north+1-meta[b'yllcenter']-1000
-        if not stream and not (-5000<=x<10000 and -5000<=y<10000):
+        if args.origin=='0220_6880' and not (-5000<=x<10000 and -5000<=y<10000):
             continue
         if (x%1000 or y%1000 or meta[b'cellsize']!=1 or
                 meta[b'nrows']!=1000 or meta[b'ncols']!=1000):
@@ -66,7 +63,7 @@ def encode_block(block):
     if (bx,by)!=(0,0):
         dest=dest/f'{bx},{by}'
     dest.mkdir(exist_ok=True,parents=True)
-    mask=np.zeros((2500,1250,3) if stream else (5000,5000,3),'uint8')
+    mask=np.zeros((2500,1250,3),'uint8')
     for j in range(5):
         for i in range(5):
             x=5000*bx+1000*i-xmin
@@ -87,18 +84,14 @@ def encode_block(block):
             shade=np.nan_to_num((1+dx*.75+dy*.9)/np.sqrt(1+dx*dx+dy*dy),nan=1).clip(.38,1.42)
             data=np.stack([encoded>>8,encoded&255,shade*128],axis=2)
             data=data.round().astype('uint8')
-            if stream:
-                data=np.concatenate((data,reach.astype('uint8')))
-                small=reduce_grid(reduce_grid(data))
-                for k in range(2):
-                    row=1250*k+j*250
-                    mask[row:row+250,i*250:i*250+250]=small[k*250:k*250+250]
-            else:
-                mask[j*1000:(j+1)*1000,i*1000:(i+1)*1000]=reach
+            data=np.concatenate((data,reach.astype('uint8')))
+            small=reduce_grid(reduce_grid(data))
+            for k in range(2):
+                row=1250*k+j*250
+                mask[row:row+250,i*250:i*250+250]=small[k*250:k*250+250]
             Image.fromarray(data).save(dest/f'{j}{i}.png',compress_level=2)
-    Image.fromarray(mask).save(dest/('overview.png' if stream else 'spill.png'),compress_level=2)
-    if stream:
-        Image.fromarray(reduce_grid(mask)).save(dest/'mobile.png',compress_level=2)
+    Image.fromarray(mask).save(dest/'overview.png',compress_level=2)
+    Image.fromarray(reduce_grid(mask)).save(dest/'mobile.png',compress_level=2)
     print(dest,flush=True)
 
 # Independent PNG encoders share the read-only connectivity map.

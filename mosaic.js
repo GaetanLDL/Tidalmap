@@ -1,4 +1,4 @@
-// Pleubian rasters stack terrain above the corresponding spill thresholds.
+// Terrain rasters stack terrain above the corresponding spill thresholds.
 const detailCache=new Map(),detailErrors=new Set();
 let wanted=new Map(),activeLoads=0,detailKey='',detailMessage='';
 function unpack(ctx,x,y,n,offset){
@@ -20,15 +20,27 @@ function splitBlock(ctx,n){
  return Array.from({length:25},(_,i)=>unpack(ctx,i%5*n,Math.floor(i/5)*n,n,5*n))
 }
 async function overview(blocks){
+ const entries=Object.entries(blocks),failed=[];
  let count=0;
- for(const [key,urls] of Object.entries(blocks)){
+ for(const [key,urls] of entries){
+  count++;
+  if(grid.has(key))continue;
   if(document.hidden)await whenVisible();
-  const ctx=await rasterContext(urls[mobile?26:25]);
-  const tiles=splitBlock(ctx,mobile?125:250);
-  grid.set(key,{1:[],2:[],4:mobile?[]:tiles,8:mobile?tiles:tiles.map(t=>coarsen(t,250)),urls});
-  ctx.canvas.width=0;
-  $('progress').textContent='Vue d’ensemble · '+(++count)+' / '+Object.keys(blocks).length
+  $('progress').textContent='Vue d’ensemble · '+count+' / '+entries.length;
+  if(!urls[25].endsWith('.js')&&navigator.onLine===false){failed.push(key);continue}
+  let ctx;
+  try{
+   ctx=await rasterContext(urls[mobile?26:25]);
+   const n=mobile?125:250;
+   if(ctx.canvas.width!==5*n||ctx.canvas.height!==10*n)throw new Error('Dimensions de grille invalides');
+   const tiles=splitBlock(ctx,n);
+   grid.set(key,{1:[],2:[],4:mobile?[]:tiles,8:mobile?tiles:tiles.map(t=>coarsen(t,250)),urls})
+  }catch(error){
+   console.warn('Dalle indisponible',key,error);
+   failed.push(key)
+  }finally{if(ctx)ctx.canvas.width=0}
  }
+ return failed
 }
 const pending=new Set();
 function pumpDetails(){

@@ -5,12 +5,11 @@ root=Path(__file__).parent
 def images(folder):
     files=sorted(folder.glob('[0-4][0-4].png'))
     assert len(files)==25, folder
-    files.append(folder/('overview.png' if '0250_6880' in folder.parts else 'spill.png'))
-    if '0250_6880' in folder.parts:files.append(folder/'mobile.png')
+    files.extend([folder/'overview.png',folder/'mobile.png'])
     return files
 def mosaic(folder):
     return {'0,0':images(folder), **{p.name:images(p) for p in sorted(folder.glob('*,*'))}}
-zones={'0220_6880':mosaic(root/'tiles'),'0250_6880':mosaic(root/'tiles'/'0250_6880')}
+zones={'0220_6880':mosaic(root/'tiles'/'0220_6880'),'0250_6880':mosaic(root/'tiles'/'0250_6880')}
 assert set(zones['0250_6880'])=={f'{x},{y}' for x in range(-2,3) for y in range(-2,3)}
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())

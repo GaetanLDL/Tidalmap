@@ -51,7 +51,7 @@ function report(start,initial=false){
  lastPaint=now;
  if(!initial)adapt(now-start,now);
  const rate=timer||preview?(measured?measured.toFixed(1)+' FPS':'… FPS'):'';
- $('stats').textContent=width+' × '+height+' px · '+metres+' m · '+engine+(rate?' · '+rate:'')+(isPleubian&&detailMessage?' · '+detailMessage:'');
+ $('stats').textContent=width+' × '+height+' px · '+metres+' m · '+engine+(rate?' · '+rate:'')+(detailMessage?' · '+detailMessage:'');
 }
 function settings(){
  $('goal').textContent=targetFPS()+' FPS';
@@ -166,7 +166,7 @@ document.addEventListener('keydown',e=>{
  if(['INPUT','SELECT'].includes(e.target.tagName)&&!(e.target===$('scrub')&&e.key==='f'))return;
  const n=span*.1,actions={ArrowLeft:()=>cx-=n,ArrowRight:()=>cx+=n,ArrowDown:()=>cy+=n,ArrowUp:()=>cy-=n,
  '+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),f:()=>$('screen').click()};
- if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();if(e.key.startsWith('Arrow'))move()}
+ if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&Object.prototype.hasOwnProperty.call(actions,e.key)){e.preventDefault();actions[e.key]();if(e.key.startsWith('Arrow'))move()}
 });
 $('opacity').oninput=()=>{
  $('opacityText').textContent=$('opacity').value+' %';draw()
