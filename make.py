@@ -45,7 +45,7 @@ if '--publish' in sys.argv:
         shutil.copyfile(f,site/f.name)
     online=online.replace('<title>', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="tide-192.png"><title>')
     download='<p><a href="https://github.com/GaetanLDL/Tidalmap/releases/latest/download/Tregastel-partage.zip">Télécharger la carte hors ligne (ZIP)</a> · <a href="https://github.com/GaetanLDL/Tidalmap">Code et données</a></p>'
-    (site/'index.html').write_text(online.replace('</main>',download+'</main>'))
+    (site/'index.html').write_text(online.replace('<!--DOWNLOAD-->',download))
     with zipfile.ZipFile(root/'Tregastel-partage.zip','w',zipfile.ZIP_DEFLATED) as archive:
         archive.write(portable,'Tregastel.html')
         for path in assets:

@@ -1,13 +1,15 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Trégastel • Marées</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}
-main{max-width:1100px;margin-inline:auto;padding:10px}
+main{max-width:1100px;margin-inline:auto;padding:10px;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--map-height) minmax(0,1fr);--map-height:min(60%,calc(100vw - 16px))}
+#belowMap{grid-row:2;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:12px;scrollbar-width:thin;scrollbar-color:#39717a transparent}
+#belowMap:focus-visible{outline:2px solid #87e8d2;outline-offset:-2px}
 article{position:relative;width:100%;overflow:hidden;border-radius:14px}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 aside{padding:0 6px 24px;min-width:0}
 h1{font-size:32px;margin:0}small,a,summary{color:#94dbd1}h2{font-size:38px;letter-spacing:-1px;margin:14px 0 0}p{font-size:14px;color:#c1d7dc}button,input{font:inherit;color:inherit;background:#173f4c;border:none;border-radius:9px;padding:9px;min-width:0;color-scheme:dark;cursor:pointer}button:hover,button.on{color:#062932;background:#8ee4cf}section{display:flex;gap:6px;margin:9px 0}section>*{flex:auto}input[type=range]{width:100%;accent-color:#88e6cf;padding:0;margin:6px 0}label{font-size:13px;color:#b5cfd4}details{font-size:13px}summary{cursor:pointer}hr{border:none;border-top:1px solid #33515b;margin:18px 0}#note{min-height:44px;margin:0 0 10px}#legend{position:absolute;bottom:12px;left:12px;padding:7px 12px;background:#082732eb;border-radius:6px;font-size:13px}#progress{position:absolute;top:15px;left:15px;background:#082732;border-radius:7px}
 @media(max-width:900px){
- main{display:block;padding:8px}
+ main{padding:8px}
  h1{font-size:24px}h2{font-size:28px}
 }
 article:fullscreen,article.expanded{position:fixed;inset:0;max-width:none;max-height:none;width:100vw;height:100dvh;border-radius:0;z-index:20;aspect-ratio:auto}
@@ -61,7 +63,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
 .dateRow{display:grid;grid-template-columns:auto minmax(0,1.25fr) auto minmax(0,1fr)}
 .dateRow>*{padding:8px 4px;font-size:14px}
 .dateRow button{padding:8px}
-article:not(:fullscreen,.expanded,.webkitFull){height:min(74dvh,calc(100vw - 16px))}
+article:not(:fullscreen,.expanded,.webkitFull){height:100%;min-height:0}
 #pageCredit:not(:empty){border-top:1px solid #33515b;padding:12px 0;text-align:center;color:#94dbd1;font-size:12px}
 #status{max-width:calc(100% - 20px);text-align:right}
 @media(min-width:761px){#stats{top:12px}}
@@ -138,8 +140,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 @media(max-width:600px){#tileLayer span{font-size:10px;padding:2px 4px}}
 #touchPlay{display:none}
 @media (pointer:coarse) and (max-width:1024px),(max-width:600px){
- main{padding:6px}
- article:not(:fullscreen,.expanded,.webkitFull){height:min(58dvh,112vw);min-height:300px}
+ main{--map-height:min(58%,calc(100vw + 48px))}
  article:is(:fullscreen,.expanded,.webkitFull){height:100dvh}
  body:has(article:is(:fullscreen,.expanded,.webkitFull)){overflow:hidden}
  main{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
@@ -179,12 +180,11 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  #turns:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
- article:not(:fullscreen,.expanded,.webkitFull){height:84dvh;min-height:240px}
+ main{--map-height:48%}
  #status strong,article:is(:fullscreen,.expanded,.webkitFull) #status strong{font-size:12px}
  #status>div{padding:0 6px}
 }
 @media(max-width:600px) and (orientation:portrait){
- article:not(:fullscreen,.expanded,.webkitFull){height:calc(100vw + 48px)}
  #progress{top:62px;left:8px;max-width:calc(100% - 16px)}
  #tileLayer span{font-size:9px;padding:2px 3px}
 }
@@ -221,6 +221,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
 </div></article>
+<div id="belowMap" role="region" aria-label="Informations et réglages de la carte" tabindex="0">
 <aside><div class="dashboard">
 <div class="place"><select id="zone" aria-label="Dalle Litto3D" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">0220_6880 · Île Renote</option><optgroup id="pleViews" label="Pleubian"><option value="pleubian">Pleubian · 25 dalles</option><option value="centre">Pleubian · 4 dalles centrales</option></optgroup></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
 <div id="turns" hidden>
@@ -303,7 +304,7 @@ Roscoff · analyse indépendante des observations horaires validées de 2025, co
 Ancien mode de Renote · du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
 Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé <span id="weatherDatum">de +0,45 m</span> d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
-</aside><footer id="pageCredit"></footer></main>
+</aside><footer id="pageCredit"></footer><!--DOWNLOAD--></div></main>
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
