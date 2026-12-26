@@ -1,0 +1,182 @@
+let riverData,osmRivers;
+async function loadRivers(){
+ const source=(/*RIVER_SOURCES*/{})[activeZone];
+ if(typeof source==='string'){
+  const response=await fetch(source);
+  if(!response.ok)throw Error(response.status);
+  riverData=await response.json()
+ }else riverData=source;
+ osmRivers=riverData[2];
+ draw()
+}
+let poolOverlay;
+let poolPixels,riverPaths;
+$('riverOsmBox').hidden=isPleubian;
+$('osmCompare').onclick=()=>{
+ if(!ready)return;
+ $('riverOn').checked=$('riverOsm').checked=$('riverTemp').checked=true;
+ fitNorth=false;cx=3120;cy=2030;span=660;
+ riverControls();draw()
+};
+function riverControls(){
+ $('riverCompare').textContent=$('riverFill').checked?'Masquer le remplissage':'Afficher le remplissage';
+ $('riverHint').textContent=!isPleubian&&!$('riverTemp').checked?'Les prolongements IGN temporaires sont masqués.':'';
+
+ $('riverDist').disabled=!$('riverTrace').checked&&!$('riverFill').checked;
+ $('riverFillOptions').hidden=!$('riverFill').checked;
+ $('riverCm').textContent=$('riverDepth').value+' cm';
+ $('riverM').textContent=$('riverDist').value===$('riverDist').max?'Sans limite':$('riverDist').value+' m';
+ $('riverPx').textContent=$('riverWidth').value.replace('.',',')+' px';
+ $('riverPct').textContent=$('riverAlpha').value+' %'
+}
+$('experimental').oninput=()=>{riverControls();draw()};
+riverControls();
+function riverOverlay(left,top,retained,minimum){
+ const vectors=$('riverOn').checked||$('riverOsm').checked;
+ const channels=$('riverTrace').checked||$('riverFill').checked;
+ if(!vectors&&!channels&&!$('riverPools').checked)return;
+ ctx.save();
+ ctx.globalAlpha=Number($('riverAlpha').value)/100;
+ if($('riverPools').checked&&retained&&level!==null){
+  poolOverlay??=document.createElement('canvas');
+  if(!poolPixels||poolOverlay.width!==width||poolOverlay.height!==height){
+   poolOverlay.width=width;poolOverlay.height=height;
+   poolPixels=poolOverlay.getContext('2d').createImageData(width,height)
+  }
+  const pixels=poolPixels.data;
+  pixels.fill(0);
+  const tide=600+100*level;
+  for(let i=0;i<count;i++){
+   const s=spills[i],j=addresses[i],z=ground[j];
+   if(s<=tide||s===0||s-z<=minimum||!(retained[s]-z>minimum+1e-8))continue;
+   const k=j*4;
+   pixels[k]=185;pixels[k+1]=88;pixels[k+2]=255;pixels[k+3]=198
+  }
+  poolOverlay.getContext('2d').putImageData(poolPixels,0,0);
+  ctx.drawImage(poolOverlay,0,0)
+ }
+ if(riverData&&(vectors||channels)){
+  if(vectors&&!riverPaths){
+   riverPaths=Array.from({length:4},()=>new Path2D());
+   for(const [offset,lines] of [[0,riverData[0]],[2,osmRivers]])for(const [kind,line] of lines){
+    const path=riverPaths[kind+offset];
+    path.moveTo(...line[0]);
+    for(let i=1;i<line.length;i++)path.lineTo(...line[i])
+   }
+  }
+  const unit=scale*width/canvas.clientWidth,w=unit*Number($('riverWidth').value);
+  ctx.setTransform(1/scale,0,0,1/scale,-left/scale,-top/scale);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  function paint(path,color,dash){
+   ctx.setLineDash(dash);ctx.lineWidth=w+1.6*unit;ctx.strokeStyle='#003243';ctx.stroke(path);
+   ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke(path)
+  }
+  if($('riverOn').checked){
+   paint(riverPaths[0],'#41eaff',[]);
+   if($('riverTemp').checked)paint(riverPaths[1],'#41eaff',[4*w,3*w])
+  }
+  if($('riverOsm').checked){
+   paint(riverPaths[2],'#ffb341',[]);
+   paint(riverPaths[3],'#ffb341',[3*w,2*w])
+  }
+  const fill=$('riverFill').checked,trace=$('riverTrace').checked;
+  if((fill||trace)&&level!==null){
+   const path=new Path2D(),water=new Path2D(),limit=$('riverDist').value===$('riverDist').max?Infinity:Number($('riverDist').value);
+   const depth=Number($('riverDepth').value),step=metres;
+   const dry=cell=>cell&&waterDepth(cell,level,retained,minimum)===0;
+   // Sample each section from the centre out. Stop at the first bank or wet cell.
+   function section(x,y,nx,ny){
+    const bed=terrainAt(x,y);
+    if(!dry(bed))return false;
+    const surface=bed.z+depth;
+    const mark=(a,b)=>water.rect(Math.floor(a/step)*step,Math.floor(b/step)*step,step,step);
+    mark(x,y);
+    for(const side of [-1,1]){
+     for(let r=step/2;r<=12;r+=step/2){
+      const a=x+side*r*nx,b=y+side*r*ny;
+      const cell=terrainAt(a,b);
+      if(!dry(cell)||cell.z>=surface)break;
+      mark(a,b)
+     }
+    }
+    return true
+   }
+   for(const [kind,line,osmId] of riverData[1]){
+    if(!$(osmId?'osmFeed':'ignFeed').checked)continue;
+    if(kind&&!$('riverTemp').checked)continue;
+    let length=0,flowing=fill;
+    for(let i=0;i<line.length;i++){
+     const [x,y,z,sill,profile]=line[i];
+     if(!profile&&length>limit)break;
+     if(profile){
+      // Poul-Palud and OSM: use 1 m sections, independently of screen resolution.
+      const tide=600+level*100;
+      if(sill<=tide&&z+600<tide)break;
+      if(i)path.lineTo(x,y);else path.moveTo(x,y);
+      if(fill&&x>left-14&&x<left+width*scale+14&&y>top-14&&y<top+height*scale+14){
+       for(let j=0;j<profile.length;j+=4){
+        if(profile[j+2]>=depth||profile[j+3]<=tide)continue;
+        water.rect(x-.5+profile[j],y-.5+profile[j+1],1,1)
+       }
+      }
+      if(i+1<line.length)length+=Math.hypot(line[i+1][0]-x,line[i+1][1]-y);
+      continue
+     }
+     if(!dry({z:z+600,sill}))break;
+     if(i)path.lineTo(x,y);else path.moveTo(x,y);
+     if(i+1===line.length)break;
+     const dx=line[i+1][0]-x,dy=line[i+1][1]-y,d=Math.hypot(dx,dy);
+     if(flowing&&x>=left-20&&x<=left+width*scale+20&&y>=top-20&&y<=top+height*scale+20){
+      const n=Math.ceil(2*d/step);
+      for(let j=0;j<n&&length+d*j/n<=limit;j++){
+       if(!section(x+dx*j/n,y+dy*j/n,-dy/d,dx/d)){flowing=false;break}
+      }
+     }
+     length+=d
+    }
+   }
+   if(fill){ctx.fillStyle='#36cdff';ctx.fill(water)}
+   if(trace)paint(path,'#50ffb5',[.2*w,2.4*w])
+  }
+ }
+ ctx.restore()
+}
+function riverDemo(poul=false){
+ if(isPleubian)return;
+ stop();
+ $('mode').value='harmonic';
+ localTide(Number.isFinite(selected)?selected:Date.now());
+ const low=turns?.filter(([at,,high])=>!high).sort((a,b)=>Math.abs(a[0]-selected)-Math.abs(b[0]-selected))[0];
+ if(!low)return;
+ $('riverOn').checked=$('riverOsm').checked=false;
+ $('ignFeed').checked=$('riverTemp').checked=$('riverFill').checked=true;
+ $('riverTrace').checked=false;
+ $('riverAlpha').value=100;
+ riverControls();
+ fitNorth=false;cx=poul?2970:1006;cy=poul?1770:2080;span=poul?390:180;
+ update(low[0]);draw()
+}
+$('poulExcept').hidden=$('riverDemoBox').hidden=isPleubian;
+$('riverDemo').onclick=()=>riverDemo();
+$('poulFull').onclick=()=>{
+ if(!ready)return;
+ $('riverOn').checked=$('riverOsm').checked=false;
+ $('ignFeed').checked=$('riverTemp').checked=$('riverFill').checked=true;
+ $('riverTrace').checked=false;
+ riverControls();
+ fitNorth=false;cx=3270;cy=1330;
+ span=Math.max(1340,900*height/width)*Math.min(width,height)/height;
+ draw()
+};
+$('poulDemo').onclick=()=>riverDemo(true);
+$('riverCompare').onclick=()=>{
+ $('riverFill').click()
+};
+
+function pointeDemo(){
+ if(isPleubian)return;
+ riverDemo(true);
+ $('osmFeed').checked=true;
+ cx=4050;cy=1510;span=400;draw()
+}
+$('pointeDemo').onclick=pointeDemo;

@@ -348,6 +348,40 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <input id="limit" type="range" min="320" max="2048" step="32" value="1920">
 La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 8 m selon le zoom et la résolution. Survolez ou touchez le rivage pour estimer la vitesse horizontale de la ligne d’eau, perpendiculairement à la côte. Elle correspond à la vitesse verticale absolue de la marée divisée par la pente locale de la grille affichée. L’estimation est sensible au zoom et aux erreurs de relief sur les faibles pentes. Elle ne mesure pas le courant.
 </details></details>
+<details class="group" id="experimental" open><summary>Expérimental · Apports fluviaux</summary>
+<small id="riverStatus" role="status"></small>
+<div id="riverDemoBox"><button type="button" id="pointeDemo">Chemin de la Pointe à basse mer</button> <button id="poulDemo" type="button">Poul-Palud à basse mer</button> <button type="button" id="poulFull">Voir tout le chenal à l’heure sélectionnée</button> <button id="riverDemo" type="button">Voir un chenal à basse mer</button>
+<small>Renote · 5 tracés issus de l’IGN et 8 branches supplémentaires estimées à partir d’OSM. Les exemples à basse mer sélectionnent la basse mer harmonique la plus proche. À Poul-Palud, les profils à 1 m prolongent le tracé à travers les cuvettes jusqu’à la mer.</small></div>
+<div><label><input type="checkbox" id="ignFeed" checked> Inclure les débouchés IGN dans le calcul des chenaux</label></div>
+<label><input type="checkbox" id="riverOn"> Afficher les cours d’eau IGN</label>
+<div id="riverOsmBox"><label><input type="checkbox" id="riverOsm"> <b style="color:#ffb341">━━</b> Ruisseaux OpenStreetMap</label>
+<small>Orange en tirets pour les passages souterrains · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OpenStreetMap · ODbL</a> · Renote, 26/12/2026</small>
+<div><label><input id="osmFeed" type="checkbox" checked> Inclure les débouchés OSM dans le calcul des chenaux</label></div>
+<small>Les sorties de buses servent de points de départ. Le tracé sous terre reste sans remplissage. Les branches qui rejoignent un chenal existant s’y arrêtent.</small>
+<button type="button" id="osmCompare">Comparer IGN et OSM à Poul-Palud</button></div>
+<div id="riverOptions">
+<small><b style="color:#41eaff">━━</b> Cours permanents et canaux · © IGN, Plan IGN</small>
+<div><label><input type="checkbox" id="riverTemp" checked> <b style="color:#41eaff">┅┅</b> Inclure les cours temporaires IGN et leurs prolongements</label></div>
+<div><label><input type="checkbox" id="riverTrace"> <b style="color:#50ffb5">·····</b> Prolongements possibles sur l’estran</label></div>
+<div><label><input type="checkbox" id="riverFill" checked> <b style="color:#36cdff">■</b> Remplir les chenaux probables sur l’estran</label></div>
+<button type="button" id="riverCompare"></button>
+<small id="riverHint"></small>
+<div id="riverFillOptions" hidden>
+<label for="riverDepth">Profondeur supposée sur l’axe · <output id="riverCm"></output></label>
+<input id="riverDepth" type="range" min="1" max="60" step="1" value="5">
+<small>La couleur s’étend de chaque côté jusqu’à la berge, à l’eau simulée ou à 12 m de l’axe. La précision dépend de la grille affichée. Décochez les tracés et les pointillés pour voir le remplissage seul.</small>
+</div>
+<label for="riverDist">Longueur maximale des prolongements <span id="poulExcept">(hors profils à 1 m)</span> · <output id="riverM"></output></label>
+<input id="riverDist" type="range" min="50" max="1250" step="50" value="1250">
+<label for="riverWidth">Épaisseur des tracés · <output id="riverPx"></output></label>
+<input id="riverWidth" type="range" min="1" max="6" step=".5" value="2">
+</div>
+<div><label><input type="checkbox" id="riverPools"> <b style="color:#d698ff">■</b> Colorer les bassins en rétention</label></div>
+<label for="riverAlpha">Opacité des repères · <output id="riverPct"></output></label>
+<input id="riverAlpha" type="range" min="0" max="100" step="5" value="85">
+<p>Le bleu de la simulation représente la marée. Les tracés IGN et OSM sont indépendants du remplissage. Les pointillés verts suivent les points bas du relief Litto3D à 4 m (1 m à Poul-Palud et pour les branches OSM) jusqu’à la première immersion ou lacune. Le violet indique la rétention simulée, quelle que soit l’origine de l’eau.</p>
+<small>Ces indices ne mesurent ni la présence réelle d’eau douce, ni son débit, ni la salinité. Ils ne modifient pas la hauteur d’eau.</small>
+</details>
 </div><details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
 <p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte.</p>
 <span style="color:#85e8d2">━ Calcul harmonique</span>　<span style="color:#ffb376">━ Mesures</span>
@@ -481,6 +515,7 @@ function draw(){if(!document.hidden&&frame==null)frame=requestAnimationFrame(()=
 /*GPU*/
 $('gpu').onchange=draw;
 let engine='CPU';
+/*RIVERS*/
 function render(){
  if(!ready||document.hidden)return;
  const startPaint=performance.now();
@@ -513,6 +548,7 @@ function render(){
   ctx.save();ctx.globalCompositeOperation='copy';ctx.drawImage(display,0,0);ctx.restore()
  }else ctx.putImageData(display,0,0);
  surroundings(left,top);
+ riverOverlay(left,top,retained,minimum);
  drawSpeedCoast(left,top);
  probePools=retained;probeMinimum=minimum;updateProbe();
  updateTileGrid(left,top);
@@ -754,7 +790,16 @@ for(const option of zonePicker.options){
  option.dataset.name=option.textContent;
  option.textContent+=' · '+count+(count===1?' dalle':' dalles')
 }
+loadRivers().catch(error=>{
+ console.warn(error);
+ $('riverStatus').textContent='Données des cours d’eau indisponibles. Rechargez la page pour réessayer.'
+});
 init(terrainZones[activeZone]).then(()=>{
+ const demo=new URLSearchParams(location.search).get('chenal');
+ if(!isPleubian&&['pointe','poul','1'].includes(demo)){
+  if(demo==='pointe')pointeDemo();else riverDemo(demo==='poul');
+  $('experimental').scrollIntoView({block:'start'})
+ }
  if($('plan').checked&&!planLibraries)$('plan').onchange()
 });
 </script></html>

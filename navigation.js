@@ -301,7 +301,11 @@ function surroundings(left,top){
  if(failed)credits.push('Photos indisponibles');
  if(outside&&!shown&&!failed)credits.push('Chargement des photos…');
  if($('plan').checked)drawPlan(credits);
- $('pageCredit').textContent=credits.length?'© IGN · '+credits.join(' · '):''
+ const sourceNotes=credits.length?['© IGN · '+credits.join(' · ')]:[];
+ if(!isPleubian&&riverData&&($('riverOsm').checked||($('osmFeed').checked&&($('riverTrace').checked||$('riverFill').checked)))){
+  sourceNotes.push('© contributeurs OpenStreetMap · ODbL')
+ }
+ $('pageCredit').textContent=sourceNotes.join(' · ')
 }
 $('nativeGrid').onchange=draw;
 // Normal speed of the sea-level contour. Elevations and vertical rate

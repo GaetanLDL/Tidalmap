@@ -1,5 +1,5 @@
 """Build the portable viewer, including any adjacent 5 km blocks."""
-import json,base64,shutil,sys,zipfile
+import hashlib,json,base64,shutil,sys,zipfile
 from pathlib import Path
 root=Path(__file__).parent
 from terrain_paths import terrain
@@ -21,12 +21,21 @@ vendor=root/'vendor'
 notices='\n'.join(path.read_text() for path in sorted(vendor.glob('LICENSE*.txt')))
 glue=(vendor/'zstd.js').read_text().split('export default createZstdModule;')[0]
 worker='/*\n'+notices+'*/\n'+glue+'\n'+(root/'terrain-worker.js').read_text()
-for script in ('changes','gpu','mosaic','plan','velocity'):
+for script in ('changes','gpu','mosaic','plan','velocity','rivers'):
     html=html.replace('/*'+script.upper()+'*/',(root/(script+'.js')).read_text())
 html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
-def viewer(url):
+def viewer(url,web=None):
+    rivers={}
+    for zone in zones:
+        data=(root/'rivers'/f'{zone}.json').read_bytes()
+        if web:
+            name=f'rivers-{zone}-{hashlib.sha256(data).hexdigest()[:12]}.json'
+            (web/name).write_bytes(data)
+            rivers[zone]=name
+        else:
+            rivers[zone]=json.loads(data)
     sources={zone:{key:[url(f) for f in files] for key,files in blocks.items()} for zone,blocks in zones.items()}
-    return html.replace('TILES',json.dumps(sources))
+    return html.replace('TILES',json.dumps(sources)).replace('/*RIVER_SOURCES*/{}',json.dumps(rivers,separators=(',',':')))
 
 portable=root/'index.html'
 # External scripts let file:// browsers load only the visible detailed grids.
@@ -51,7 +60,7 @@ if '--site' in sys.argv or '--publish' in sys.argv:
     site.mkdir(exist_ok=True)
     (site/'terrain-worker-v1.js').write_text(worker)
     shutil.copyfile(vendor/'zstd.wasm',site/'zstd-028.wasm')
-    online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix())
+    online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix(),site)
     for f in (root/'app').glob('*'):
         shutil.copyfile(f,site/f.name)
     online=online.replace('<title>', '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="renote-32.png"><link rel="apple-touch-icon" sizes="180x180" href="renote-180.png"><title>')

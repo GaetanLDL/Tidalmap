@@ -12,7 +12,7 @@ const checkWorker=async()=>{
  assert.deepEqual(Array.from(spill,(_,i)=>tile[4*i]*256+tile[4*i+1]),[0,65535,32768,32767,32999,32770,32168,32169,32444]);
  assert.throws(()=>workerTest.decompress(mod,frame,35))
 };
-global.checkWorker=checkWorker;
+global.checkWorker=checkWorker;global.readRiverZone=zone=>JSON.parse(fs.readFileSync('rivers/'+zone+'.json'));
 const nodes={};
 const node=id=>nodes[id]??={
  dataset:{},
@@ -26,13 +26,28 @@ Object.assign(global,{
  ResizeObserver:class{observe(){}},cancelAnimationFrame(){},requestAnimationFrame(){},
  fetch:async()=>{throw Error('offline')},assert:require('node:assert/strict')
 });
+node('riverWidth').value='2';
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
-for(const id of ['changes','gpu','mosaic','velocity'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
+for(const id of ['changes','gpu','mosaic','velocity','rivers'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  await checkWorker();
+ for(const zone of ['0220_6880','0250_6880']){
+  const [lines,paths,osm]=readRiverZone(zone);
+  assert(lines.length&&paths.length);
+  if(zone==='0220_6880'){
+   assert(osm.length);
+   const downstream=paths.find(([,line,id])=>id===439898219)[1];
+   assert(downstream.at(-1)[2]<=-476);
+   assert(downstream.some(([x,y])=>Math.abs(x-3997)<4&&Math.abs(y-1395)<4));
+  }
+  for(const [,line] of paths)for(const [x,y,z,sill,profile] of line){
+   assert([x,y,z,sill].every(Number.isFinite));
+   if(profile)assert.equal(profile.length%4,0)
+  }
+ }
  const [east,north]=lambert93(48.830,-3.510);
  assert.ok(Math.abs(east-222634.30)<.01&&Math.abs(north-6878571.71)<.01);
  assert.deepEqual(views.laneros,[0,-5000,10000]);
