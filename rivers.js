@@ -17,7 +17,7 @@ async function loadRivers(){
 let poolOverlay;
 let poolPixels,riverPaths;
 $('osmCompare').hidden=isPleubian;
-if(isPleubian)$('osmArea').textContent='Pleubian–Laneros';
+if(isPleubian)$('osmArea').textContent='Pleubian–Laneros et Paimpol';
 $('osmCompare').onclick=()=>{
  if(!ready)return;
  $('riverOn').checked=$('riverOsm').checked=$('riverTemp').checked=true;
@@ -110,7 +110,7 @@ function riverOverlay(left,top,retained,minimum){
    for(const [kind,line,osmId] of riverData[1]){
     const [west,north,east,south]=line.bounds;
     if(east<left-15||west>left+width*scale+15||south<top-15||north>top+height*scale+15)continue;
-    if(!$(osmId?'osmFeed':'ignFeed').checked)continue;
+    if(!$(osmId==='lagoon'?'lagoonFeed':osmId?'osmFeed':'ignFeed').checked)continue;
     if(kind&&!$('riverTemp').checked)continue;
     let length=0,flowing=fill;
     for(let i=0;i<line.length;i++){
@@ -182,7 +182,7 @@ $('riverCompare').onclick=()=>{
 };
 
 function lanDemo(x,y,size){
- if(activeView!=='laneros'||!ready)return;
+ if(!['laneros','paimpol'].includes(activeView)||!ready)return;
  stop();
  $('mode').value='harmonic';
  localTide(Number.isFinite(selected)?selected:Date.now());

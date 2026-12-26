@@ -362,6 +362,23 @@ La cadence cible règle le nombre d’images par seconde sans modifier la vitess
 <button type="button" data-lan="0,0,0">Quatre dalles</button>
 </div>
 <small>La branche la plus au sud s’arrête en bordure des données. Les traits de l’IGN et d’OSM peuvent être affichés séparément.</small></div>
+<div id="paiViews" hidden>
+<small>Baie de Paimpol · 21 tracés possibles sur la grille à 1 m. Les boutons sélectionnent la basse mer harmonique la plus proche.</small>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
+<button type="button" data-lan="7530,10200,540">Base de Poulafret</button>
+<button type="button" data-lan="7770,10230,1000">Baie de Poulafret</button>
+<button type="button" data-lan="8360,11100,650">Beauport</button>
+<button type="button" data-lan="8050,10470,700">Kérity</button>
+<button type="button" data-lan="6700,9130,600">Sortie du port</button>
+<button type="button" data-lan="8050,9190,760">Chenal de la baie</button>
+<button type="button" data-lan="8260,8360,730">Kerroc’h</button>
+<button type="button" data-lan="10150,11500,740">Boulgueff</button>
+<button type="button" data-lan="11720,11750,820">Vers Port Lazo</button>
+<button type="button" data-lan="0,0,0">Quatre dalles</button>
+</div>
+<div><label><input id="lagoonFeed" type="checkbox" checked> Montrer le chenal de sortie de Poulafret</label></div>
+<small>Tracé déduit du relief à partir du seuil. Sa coloration indique le trajet possible du trop-plein, y compris lorsque le débit réel est inconnu.</small>
+<small>Le trajet du Quinic dans les bassins portuaires reste indéterminé. La bande bleue dans la baie indique le fond probable du chenal, sans estimation du débit. Le modèle de marée est celui de Pleubian.</small></div>
 <div id="riverDemoBox"><button type="button" id="pointeDemo">Chemin de la Pointe à basse mer</button> <button id="poulDemo" type="button">Poul-Palud à basse mer</button> <button type="button" id="poulFull">Voir tout le chenal à l’heure sélectionnée</button> <button id="riverDemo" type="button">Voir un chenal à basse mer</button>
 <small>Renote · 5 tracés issus de l’IGN et 8 branches supplémentaires estimées à partir d’OSM. Les exemples à basse mer sélectionnent la basse mer harmonique la plus proche. À Poul-Palud, les profils à 1 m prolongent le tracé à travers les cuvettes jusqu’à la mer.</small></div>
 <div><label><input type="checkbox" id="ignFeed" checked> Inclure les débouchés IGN dans le calcul des chenaux</label></div>
@@ -391,7 +408,7 @@ La cadence cible règle le nombre d’images par seconde sans modifier la vitess
 <div><label><input type="checkbox" id="riverPools"> <b style="color:#d698ff">■</b> Colorer les bassins en rétention</label></div>
 <label for="riverAlpha">Opacité des repères · <output id="riverPct"></output></label>
 <input id="riverAlpha" type="range" min="0" max="100" step="5" value="85">
-<p>Le bleu de la simulation représente la marée. Les tracés IGN et OSM sont indépendants du remplissage. Les pointillés verts suivent les points bas du relief Litto3D à 4 m (1 m à Pleubian–Laneros, à Poul-Palud et pour les branches OSM) jusqu’à la première immersion ou lacune. Le violet indique la rétention simulée, quelle que soit l’origine de l’eau.</p>
+<p>Le bleu de la simulation représente la marée. Les tracés IGN et OSM sont indépendants du remplissage. Les pointillés verts suivent les points bas du relief Litto3D à 4 m (1 m à Paimpol, à Pleubian–Laneros, à Poul-Palud et pour les branches OSM) jusqu’à la première immersion ou lacune. Le violet indique la rétention simulée, quelle que soit l’origine de l’eau.</p>
 <small>Ces indices ne mesurent ni la présence réelle d’eau douce, ni son débit, ni la salinité. Ils ne modifient pas la hauteur d’eau.</small>
 </details>
 </div><details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
@@ -439,6 +456,7 @@ function zoneBlocks(blocks,view){
  return subset
 }
 function syncZone(){
+ $('paiViews').hidden=activeView!=='paimpol';
  $('lanViews').hidden=activeView!=='laneros';
  zonePicker.value=activeView==='0220_6880'||!activeView.includes('_')?activeView:'pleubian';
  $('jaudyNote').hidden=zonePicker.value!=='pleubian';
@@ -809,6 +827,10 @@ loadRivers().catch(error=>{
 });
 init(terrainZones[activeZone]).then(()=>{
  const demo=new URLSearchParams(location.search).get('chenal');
+ if(activeView==='paimpol'&&['poulafret','paimpol'].includes(demo)){
+  if(demo==='poulafret')lanDemo(7530,10200,540);else lanDemo(8050,10470,700);
+  $('experimental').scrollIntoView({block:'start'})
+ }
  if(activeView==='laneros'&&demo==='laneros'){
   lanDemo(3920,819,540);
   $('experimental').scrollIntoView({block:'start'})

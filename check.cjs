@@ -46,7 +46,12 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   if(zone==='0250_6880'){
    assert(osm.length);
    const branches=paths.filter(([,line])=>line[0][4]);
-   assert.equal(branches.length,15);
+   assert.equal(branches.length,36);
+   const outlets=branches.filter(([,line])=>line[0][1]>=5000);
+   assert.equal(outlets.length,21);
+   const lagoon=outlets.find(([,line,id])=>id==='lagoon')[1];
+   assert.deepEqual(lagoon[0].slice(0,2),[7352.5,10201.5]);
+   assert(lagoon.at(-1)[2]<0);
    for(const [,line] of branches)assert(line.every((p,i)=>!i||p[3]<=line[i-1][3]))
   }
   for(const [,line] of paths)for(const [x,y,z,sill,profile] of line){
