@@ -302,7 +302,7 @@ function surroundings(left,top){
  if(outside&&!shown&&!failed)credits.push('Chargement des photos…');
  if($('plan').checked)drawPlan(credits);
  const sourceNotes=credits.length?['© IGN · '+credits.join(' · ')]:[];
- if(!isPleubian&&riverData&&($('riverOsm').checked||($('osmFeed').checked&&($('riverTrace').checked||$('riverFill').checked)))){
+ if(riverData&&($('riverOsm').checked||($('osmFeed').checked&&($('riverTrace').checked||$('riverFill').checked)))){
   sourceNotes.push('© contributeurs OpenStreetMap · ODbL')
  }
  $('pageCredit').textContent=sourceNotes.join(' · ')

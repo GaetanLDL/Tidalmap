@@ -22,7 +22,7 @@ const node=id=>nodes[id]??={
 };
 Object.assign(global,{
  location:{search:""},window:{addEventListener(){}},
- document:{getElementById:node,querySelector:node,addEventListener(){}},
+ document:{querySelectorAll:()=>[],getElementById:node,querySelector:node,addEventListener(){}},
  ResizeObserver:class{observe(){}},cancelAnimationFrame(){},requestAnimationFrame(){},
  fetch:async()=>{throw Error('offline')},assert:require('node:assert/strict')
 });
@@ -42,6 +42,12 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
    const downstream=paths.find(([,line,id])=>id===439898219)[1];
    assert(downstream.at(-1)[2]<=-476);
    assert(downstream.some(([x,y])=>Math.abs(x-3997)<4&&Math.abs(y-1395)<4));
+  }
+  if(zone==='0250_6880'){
+   assert(osm.length);
+   const branches=paths.filter(([,line])=>line[0][4]);
+   assert.equal(branches.length,15);
+   for(const [,line] of branches)assert(line.every((p,i)=>!i||p[3]<=line[i-1][3]))
   }
   for(const [,line] of paths)for(const [x,y,z,sill,profile] of line){
    assert([x,y,z,sill].every(Number.isFinite));

@@ -7,11 +7,17 @@ async function loadRivers(){
   riverData=await response.json()
  }else riverData=source;
  osmRivers=riverData[2];
+ for(const [,line] of riverData[1]){
+  let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+  for(const [x,y] of line){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+  line.bounds=[a,b,c,d]
+ }
  draw()
 }
 let poolOverlay;
 let poolPixels,riverPaths;
-$('riverOsmBox').hidden=isPleubian;
+$('osmCompare').hidden=isPleubian;
+if(isPleubian)$('osmArea').textContent='Pleubian–Laneros';
 $('osmCompare').onclick=()=>{
  if(!ready)return;
  $('riverOn').checked=$('riverOsm').checked=$('riverTemp').checked=true;
@@ -102,6 +108,8 @@ function riverOverlay(left,top,retained,minimum){
     return true
    }
    for(const [kind,line,osmId] of riverData[1]){
+    const [west,north,east,south]=line.bounds;
+    if(east<left-15||west>left+width*scale+15||south<top-15||north>top+height*scale+15)continue;
     if(!$(osmId?'osmFeed':'ignFeed').checked)continue;
     if(kind&&!$('riverTemp').checked)continue;
     let length=0,flowing=fill;
@@ -156,7 +164,7 @@ function riverDemo(poul=false){
  fitNorth=false;cx=poul?2970:1006;cy=poul?1770:2080;span=poul?390:180;
  update(low[0]);draw()
 }
-$('poulExcept').hidden=$('riverDemoBox').hidden=isPleubian;
+$('riverDemoBox').hidden=isPleubian;
 $('riverDemo').onclick=()=>riverDemo();
 $('poulFull').onclick=()=>{
  if(!ready)return;
@@ -173,6 +181,20 @@ $('riverCompare').onclick=()=>{
  $('riverFill').click()
 };
 
+function lanDemo(x,y,size){
+ if(activeView!=='laneros'||!ready)return;
+ stop();
+ $('mode').value='harmonic';
+ localTide(Number.isFinite(selected)?selected:Date.now());
+ const low=turns?.filter(([at,,high])=>!high).sort((a,b)=>Math.abs(a[0]-selected)-Math.abs(b[0]-selected))[0];
+ if(!low)return;
+ $('ignFeed').checked=$('osmFeed').checked=$('riverFill').checked=$('riverTemp').checked=true;
+ $('riverTrace').checked=$('riverOn').checked=$('riverOsm').checked=false;
+ riverControls();
+ if(size){fitNorth=false;cx=x;cy=y;span=size}else fitNorth=true;
+ update(low[0]);draw()
+}
+for(const button of document.querySelectorAll('[data-lan]'))button.onclick=()=>lanDemo(...button.dataset.lan.split(',').map(Number));
 function pointeDemo(){
  if(isPleubian)return;
  riverDemo(true);
