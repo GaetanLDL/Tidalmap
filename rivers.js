@@ -48,6 +48,63 @@ function riverControls(){
 }
 $('experimental').oninput=()=>{riverControls();draw()};
 riverControls();
+// At overview scale a single screen pixel covers many 1 m sections.
+// Index overlapping sections once, then count each exposed square only once.
+let riverRaster;
+function overviewChannels(left,top,depth){
+ const key=[left,top,scale,width,height,depth].join('/');
+ if(riverRaster?.key!==key){
+  riverRaster={key,lines:new Map(),coverage:new Uint32Array(width*height),
+   touched:[],cells:new Map(),slots:new Uint32Array(8192),frame:0}
+ }
+ const cache=riverRaster,{coverage,touched,cells,lines}=cache;
+ const frame=++cache.frame;
+ function index(line,i,x,y,profile){
+  let rows=lines.get(line);
+  if(!rows){rows=[];lines.set(line,rows)}
+  if(rows[i])return rows[i];
+  const row=[];
+  for(let j=0;j<profile.length;j+=4){
+   if(profile[j+2]>=depth)continue;
+   const a=x+profile[j],b=y+profile[j+1];
+   const u=Math.floor((a-left)/scale),v=Math.floor((b-top)/scale);
+   if(u<0||v<0||u>=width||v>=height)continue;
+   const id=a+b*1048576;
+   let cell=cells.get(id);
+   if(cell===undefined){
+    cell=cells.size*2;
+    if(cell>=cache.slots.length){
+     const larger=new Uint32Array(cell*2);
+     larger.set(cache.slots);cache.slots=larger
+    }
+    cells.set(id,cell);cache.slots[cell]=v*width+u
+   }
+   row.push(cell,profile[j+3])
+  }
+  return rows[i]=Int32Array.from(row)
+ }
+ return {
+  add(line,i,x,y,profile,tide){
+   const row=index(line,i,x,y,profile),slots=cache.slots;
+   for(let j=0;j<row.length;j+=2){
+    const cell=row[j],p=slots[cell];
+    if(slots[cell+1]===frame||row[j+1]<=tide)continue;
+    slots[cell+1]=frame;
+    if(!coverage[p]++)touched.push(p)
+   }
+  },
+  paint(){
+   ctx.save();ctx.resetTransform();
+   const alpha=ctx.globalAlpha;
+   for(const p of touched){
+    ctx.globalAlpha=alpha*Math.min(1,coverage[p]/(scale*scale));
+    ctx.fillRect(p%width,Math.floor(p/width),1,1);
+    coverage[p]=0
+   }
+   touched.length=0;ctx.restore()
+  }
+ }
+}
 function riverOverlay(left,top,retained,minimum){
  const vectors=$('riverOn').checked||$('riverOsm').checked;
  const channels=$('riverTrace').checked||$('riverFill').checked;
@@ -113,6 +170,9 @@ function riverOverlay(left,top,retained,minimum){
   if((fill||trace)&&level!==null){
    const path=new Path2D(),water=new Path2D(),limit=$('riverDist').value===$('riverDist').max?Infinity:Number($('riverDist').value);
    const depth=Number($('riverDepth').value),step=metres;
+   const raster=fill&&scale>=4?overviewChannels(left,top,depth):null;
+   if(scale<4)riverRaster=null;
+   let bx,by,table;
    const dry=(cell,x,y)=>cell&&(localWater(x,y,cell)?.depth??waterDepth(cell,level,retained,minimum))===0;
    // Sample each section from the centre out. Stop at the first bank or wet cell.
    function section(x,y,nx,ny){
@@ -142,11 +202,20 @@ function riverOverlay(left,top,retained,minimum){
      if(!profile&&length>limit)break;
      if(profile){
       // Poul-Palud and OSM: use 1 m sections, independently of screen resolution.
-      const tide=600+(localWater(x,y)?.sea??level)*100;
+      let tide=600+level*100;
+      if(field){
+       const tx=Math.floor(x/5000),ty=Math.floor(y/5000);
+       if(tx!==bx||ty!==by){bx=tx;by=ty;table=spatialTable(x,y)}
+       if(table){
+        const k=recordAt(table,x,y);
+        if(table.data[k])tide=mix4(field.z,table.data,k)||tide
+       }
+      }
       if(sill<=tide&&z+600<tide)break;
-      if(i)path.lineTo(x,y);else path.moveTo(x,y);
+      if(trace){if(i)path.lineTo(x,y);else path.moveTo(x,y)}
       if(fill&&x>left-14&&x<left+width*scale+14&&y>top-14&&y<top+height*scale+14){
-       for(let j=0;j<profile.length;j+=4){
+       if(raster)raster.add(line,i,x,y,profile,tide);
+       else for(let j=0;j<profile.length;j+=4){
         if(profile[j+2]>=depth||profile[j+3]<=tide)continue;
         water.rect(x-.5+profile[j],y-.5+profile[j+1],1,1)
        }
@@ -155,7 +224,7 @@ function riverOverlay(left,top,retained,minimum){
       continue
      }
      if(!dry({z:z+600,sill},x,y))break;
-     if(i)path.lineTo(x,y);else path.moveTo(x,y);
+     if(trace){if(i)path.lineTo(x,y);else path.moveTo(x,y)}
      if(i+1===line.length)break;
      const dx=line[i+1][0]-x,dy=line[i+1][1]-y,d=Math.hypot(dx,dy);
      if(flowing&&x>=left-20&&x<=left+width*scale+20&&y>=top-20&&y<=top+height*scale+20){
@@ -167,7 +236,7 @@ function riverOverlay(left,top,retained,minimum){
      length+=d
     }
    }
-   if(fill){ctx.fillStyle='#36cdff';ctx.fill(water)}
+   if(fill){ctx.fillStyle='#36cdff';ctx.fill(water);raster?.paint()}
    if(trace)paint(path,'#50ffb5',[.2*w,2.4*w])
   }
  }

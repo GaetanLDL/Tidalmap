@@ -44,6 +44,28 @@ s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  await checkWorker();
+ {
+  const saved=[width,height,scale];
+  width=height=2;scale=4;
+  const line=[],profile=[0,0,1,580,1,0,1,590,2,0,5,600];
+  const calls=[];
+  Object.assign(ctx,{save(){},restore(){},resetTransform(){},globalAlpha:1,
+   fillRect(x,y){calls.push([x,y,this.globalAlpha])}});
+  const raster=overviewChannels(0,0,5);
+  raster.add(line,0,.5,.5,profile,570);
+  raster.add(line,1,1.5,.5,[0,0,1,590],570);
+  raster.paint();
+  assert.deepEqual(calls,[[0,0,2/16]]);
+  const flood=overviewChannels(0,0,5);
+  flood.add(line,0,.5,.5,profile,580);
+  assert.equal(riverRaster.coverage[0],1);
+  flood.paint();
+  const pan=overviewChannels(-4,0,5);
+  pan.add(line,0,.5,.5,profile,570);
+  assert.equal(riverRaster.coverage[1],2);
+  riverRaster=null;
+  [width,height,scale]=saved
+ }
  // A common astronomical basis must reproduce the source node exactly.
  const savedNodes=nodeData;
  nodeData=new Float32Array(4*stride);
@@ -59,6 +81,18 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   const [h,v]=harmonic(models.renote,t),[hh,vv]=harmonic(synthetic,t);
   assert(Math.abs(hh-h-shift)<1e-5);
   assert(Math.abs(vv-v)<1e-4)
+ }
+ {
+  const saved=[timer,selected,fieldHistory,nextHistory];
+  const midnight=Date.UTC(2026,11,28),f={ids:[1,2,3,4]};
+  timer=1;selected=midnight-HOUR;
+  prepareHistory(f,selected);
+  assert.equal(nextHistory.series.size,4);
+  const prepared=nextHistory.series.get(1);
+  selected=midnight;
+  assert.equal(historyFor(1),prepared);
+  assert.deepEqual(prepared,nodeHistory(newHistory(midnight),1));
+  [timer,selected,fieldHistory,nextHistory]=saved
  }
  nodeData=savedNodes;
  {

@@ -93,23 +93,32 @@ function changeFocus(d,k,near){
  document.querySelector('#daily strong').textContent='Marée harmonique · '+label;
  if(d&&!manualMode&&Number.isFinite(selected))update(selected)
 }
-const fieldHistory={day:null,series:new Map()};
+let fieldHistory={day:null},nextHistory=null;
+function newHistory(day){
+ const basis=[];
+ for(let t=day-2*DAY;t<=day+2*DAY;t+=HOUR/2)basis.push(basisAt(t)[0]);
+ return {day,basis,series:new Map()}
+}
 function historyFor(id){
  const start=Math.floor(selected/DAY)*DAY;
  if(fieldHistory.day!==start){
-  fieldHistory.day=start;fieldHistory.series.clear();
-  fieldHistory.basis=[];
-  for(let t=start-2*DAY;t<=start+2*DAY;t+=HOUR/2)fieldHistory.basis.push(basisAt(t)[0])
+  fieldHistory=nextHistory?.day===start?nextHistory:newHistory(start);
+  nextHistory=null
  }
- let saved=fieldHistory.series.get(id);
+ return nodeHistory(fieldHistory,id)
+}
+function nodeHistory(history,id){
+ const {day:start,basis,series}=history;
+ let saved=series.get(id);
  if(saved)return saved;
- const s=Float32Array.from(fieldHistory.basis,b=>600+100*dot71(nodeData,(id-1)*stride+2,b));
+ const s=new Float32Array(basis.length);
+ for(let i=0;i<s.length;i++)s[i]=600+100*dot71(nodeData,(id-1)*stride+2,basis[i]);
  const peaks=[];
  for(let i=1;i<s.length-1;i++)if(s[i]>=s[i-1]&&s[i]>s[i+1]){
   const offset=.5*(s[i-1]-s[i+1])/(s[i-1]-2*s[i]+s[i+1]);
   peaks.push([start-2*DAY+(i+offset)*HOUR/2,s[i]+.25*(s[i+1]-s[i-1])*offset])
  }
- saved={s,peaks};fieldHistory.series.set(id,saved);return saved
+ saved={s,peaks};series.set(id,saved);return saved
 }
 // Within one tidal cycle, only the linear cap changes. Keep the two
 // extrema in contiguous arrays until a date, cycle or viewport change.
@@ -133,6 +142,15 @@ function updateExtrema(f,t){
   f.high[id]=f.cycle?a[j+2]:a[j+3];
   f.cap[id]=f.cycle?a[j+2]+(t-a[j])*a[j+4]:a[j+3]
  }
+}
+// Spread the next UTC day's history over playback frames before midnight.
+function prepareHistory(f,t){
+ const day=(Math.floor(t/DAY)+1)*DAY;
+ if(!timer||day-t>2*HOUR)return;
+ if(nextHistory?.day!==day){if(!basisAt(day+2*DAY))return;nextHistory=newHistory(day)}
+ if(f.preparing!==nextHistory.day){f.preparing=day;f.cursor=0}
+ const end=Math.min(f.ids.length,f.cursor+96);
+ while(f.cursor<end)nodeHistory(nextHistory,f.ids[f.cursor++])
 }
 function fallingLevel(id,sill,rate){
  const {s}=historyFor(id),now=(selected-fieldHistory.day+2*DAY)*2/HOUR;
@@ -229,7 +247,7 @@ function updateField(fresh,left,top){
  f.maximum=-Infinity;
  const retaining=$('retain').checked&&!f.override;
  const [h,v]=basisAt(selected);
- if(retaining)updateExtrema(f,selected);
+ if(retaining){updateExtrema(f,selected);prepareHistory(f,selected)}
  for(let i=0;i<f.ids.length;i++){
   const id=f.ids[i],k=(id-1)*stride+2;
   let z=0,r=0;
