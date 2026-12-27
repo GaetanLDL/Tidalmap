@@ -18,7 +18,9 @@ uniform sampler2D base,seaColors,pools;
 uniform vec2 size,origin;
 uniform float stepSize,tide;
 uniform int factor,seaFloor;
-uniform bool outline;
+uniform bool outline,spatialMode,cellMode;
+uniform float minimumDepth;
+uniform sampler2D localSurface;
 out vec4 color;
 struct Cell {float z;float surface;int state;float light;};
 Cell cell(ivec2 p){
@@ -26,9 +28,22 @@ Cell cell(ivec2 p){
  int s=int(raw.g);
  float z=float(raw.r)-32768.;
  if(s>1200)return Cell(z,0.,s==1202?-1:0,0.);
+ if(cellMode){
+  int i=int(raw.a)+int(raw.b>>8u)*65536;
+  vec4 a=texelFetch(localSurface,ivec2(i%512,i/512),0);
+  bool flooded=a.w>=float(s);
+  float limit=min(a.z,float(s));
+  bool held=!flooded&&s>0&&float(s)<=a.y&&limit-z>minimumDepth;
+  return Cell(z,flooded?a.x:(held?limit:0.),flooded||held?1:0,float(raw.b&255u)/128.);
+ }
+ if(spatialMode){
+  int idx=int(raw.a)+int(raw.b>>8u)*65536;
+  float h=texelFetch(localSurface,ivec2(idx%1024,idx/1024),0).r;
+  return Cell(z,h<0.?0.:h,h<0.?0:1,float(raw.b&255u)/128.);
+ }
  vec2 pool=texelFetch(pools,ivec2(s,0),0).rg;
  bool held=z<pool.y;
- return Cell(z,held?pool.x:0.,held||seaFloor>=s?1:0,float(raw.b)/128.);
+ return Cell(z,held?pool.x:0.,held||seaFloor>=s?1:0,float(raw.b&255u)/128.);
 }
 vec4 shade(ivec2 p,Cell a){
  if(a.state!=1)return texelFetch(base,p,0);
@@ -112,7 +127,7 @@ function createGPU(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);gl.disable(gl.DITHER);
  const uniform=name=>gl.getUniformLocation(program,name);
- const textures=['terrain','base','seaColors','pools'].map((name,i)=>{
+ const textures=['terrain','base','seaColors','pools','localSurface'].map((name,i)=>{
   const t=gl.createTexture();
   gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
   for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.NEAREST);
@@ -126,8 +141,9 @@ function createGPU(){
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(0,1);
  const levels=new Float32Array(2402);
- return function renderGPU(runs,retained,minimum,left,top,fresh){
-  if(fresh){
+ let previousCompact=false;
+ return function renderGPU(runs,retained,minimum,left,top,fresh,compact){
+  if(fresh||compact!==previousCompact){
    surface.width=width;surface.height=height;gl.viewport(0,0,width,height);
    gl.uniform2f(uniform('size'),width,height);
    const tex=new Uint16Array(width*height*4);
@@ -137,12 +153,30 @@ function createGPU(){
    }
    for(let i=0;i<count;i++){
     const p=addresses[i]*4;
-    tex[p+1]=spills[i];tex[p+2]=samples[i]>>>16
+    tex[p+1]=spills[i];tex[p+2]=samples[i]>>>16;
+    if(field){
+     const idx=compact?field.pixelCell[i]:i;
+     tex[p+2]|=(idx>>>16)<<8;tex[p+3]=idx&65535
+    }
    }
    upload(0,width,height,gl.RGBA16UI,gl.RGBA_INTEGER,gl.UNSIGNED_SHORT,tex);
    upload(1,width,height,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img.data)
   }
   if(runs?.length===0)return surface;
+  gl.uniform1i(uniform('spatialMode'),field?1:0);
+  gl.uniform1i(uniform('cellMode'),compact?1:0);
+  gl.uniform1f(uniform('minimumDepth'),minimum);
+  if(field){
+   const data=compact?field.texture:field.packed;
+   const w=compact?512:1024,h=compact?data.length/(4*w):data.length/w;
+   const layout=compact?gl.RGBA:gl.RED;
+   if(fresh||previousCompact!==compact)upload(4,w,h,compact?gl.RGBA32F:gl.R32F,layout,gl.FLOAT,data);
+   else{
+    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,textures[4]);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,layout,gl.FLOAT,data)
+   }
+  }else if(fresh)upload(4,1,1,gl.R32F,gl.RED,gl.FLOAT,new Float32Array(1));
+  previousCompact=compact;
   const tide=level*100+600;
   // Decide strict centimetre cutoffs in double precision before GPU upload.
   for(let s=0;s<=1200;s++){

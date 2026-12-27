@@ -3,18 +3,11 @@ import hashlib,json,base64,shutil,sys,zipfile
 from pathlib import Path
 root=Path(__file__).parent
 from terrain_paths import terrain
-# Keep the website build independent of the large data checkout.
-def mosaic(zone,radius,extra=()):
-    blocks={}
-    names=[f'{i}{j}.zst' for i in range(5) for j in range(5)]+['overview.zst','mobile.zst']
-    offsets=range(-radius,radius+1)
-    for x,y in [(0,0)]+[(x,y) for x in offsets for y in offsets if x or y]+list(extra):
-        key=f'{x},{y}'
-        folder=Path(zone) if key=='0,0' else Path(zone)/key
-        blocks[key]=[folder/name for name in names]
-    return blocks
-zones={'0215_6875':mosaic('0215_6875',0,[(-1,0)]),'0220_6880':mosaic('0220_6880',0),'0250_6880':mosaic('0250_6880',2,[(-3,1),(-3,2),(-1,3),(0,3)])}
+from mosaics import zones
 html=(root/'page.html').read_text().replace('/*NAV*/',(root/'navigation.js').read_text()).replace('/*POOLS*/',(root/'retention.js').read_text())
+html=html.replace('/*JAUDY_MASK*/[]',(root/'jaudy-mask.json').read_text().strip())
+overview=(root/'overview.html').read_text().replace('<!--COAST-->',(root/'coast.svg').read_text())
+html=html.replace('<!--OVERVIEW-->',overview).replace('/*OVERVIEW_STYLE*/',(root/'overview.css').read_text()).replace('/*OVERVIEW_SCRIPT*/',(root/'overview.js').read_text())
 html=html.replace('/*TERRAIN*/',(root/'terrain.js').read_text())
 html=html.replace('/*TERRAIN_CACHE*/',(root/'terrain-cache.js').read_text()+'\n'+(root/'terrain-loader.js').read_text())
 vendor=root/'vendor'
@@ -25,6 +18,13 @@ for script in ('changes','gpu','mosaic','plan','velocity','rivers'):
     html=html.replace('/*'+script.upper()+'*/',(root/(script+'.js')).read_text())
 html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
 def viewer(url,web=None):
+    spatial=(root/'spatial.js').read_text()
+    directory=root/'Tidalmap-data/spatial'
+    if not web and (directory/'manifest.json').exists():
+        model=json.loads((directory/'manifest.json').read_text())
+        spatial=spatial.replace('/*SPATIAL_FILES*/null',json.dumps(model))
+        for name in [model['points']]+[f for row in model['tiles'].values() for f in row]:
+            assets.append((directory/name).relative_to(root))
     rivers={}
     for zone in zones:
         data=(root/'rivers'/f'{zone}.json').read_bytes()
@@ -33,19 +33,53 @@ def viewer(url,web=None):
             (web/name).write_bytes(data)
             rivers[zone]=name
         else:
-            rivers[zone]=json.loads(data)
-    sources={zone:{key:[url(f) for f in files] for key,files in blocks.items()} for zone,blocks in zones.items()}
-    return html.replace('TILES',json.dumps(sources)).replace('/*RIVER_SOURCES*/{}',json.dumps(rivers,separators=(',',':')))
+            path=Path('Tidalmap-data')/zone/'rivers.js'
+            (root/path).parent.mkdir(exist_ok=True,parents=True)
+            (root/path).write_text('document.currentScript.rivers='+json.dumps(data.decode())+';')
+            assets.append(path)
+            rivers[zone]=path.as_posix()
+    # Resolve each physical tile once, even when several views share it.
+    manifest=json.loads((root/'littoral.json').read_text())
+    overviews=json.loads((root/'overviews.json').read_text())
+    for name,files in manifest.items():
+        files.extend(overviews[name])
+    tiles={tile:[url(Path(f)) if f else None for f in files] for tile,files in manifest.items()}
+    sources={}
+    for origin,blocks in zones.items():
+        west,north=map(int,origin.split('_'))
+        group=sources[origin]={}
+        for tile,files in tiles.items():
+            x,y=map(int,tile.split('_'))
+            key=f'{(x-west)//5},{(north-y)//5}'
+            islands=origin=='0225_6880' and x in (220,225) and y in (6885,6890)
+            if origin=='0250_6880' or key in blocks or islands:
+                group[key]=files
+    # Omit fully excluded grids and share the original files for full grids.
+    variants=json.loads((root/'jaudy-frames.json').read_text())
+    coast={}
+    for key,stems in variants.items():
+        files=zones['0250_6880'][key]
+        coast[key]={i:url(f.with_suffix('.coast.zst')) for i,f in enumerate(files) if f.stem in stems}
+    return html.replace('/*SPATIAL*/',spatial).replace('/*COAST_FILES*/{}',json.dumps(coast)).replace('TILES',json.dumps(sources)).replace('/*RIVER_SOURCES*/{}',json.dumps(rivers,separators=(',',':')))
 
 portable=root/'index.html'
 # External scripts let file:// browsers load only the visible detailed grids.
 assets=[]
+shared={}
 def offline(f):
+    # Reuse identical rasters across mosaics, never between positions in a mosaic.
+    west,north=map(int,f.parts[0].split('_'))
+    dx,dy=map(int,f.parts[1].split(',')) if len(f.parts)==3 else (0,0)
+    raw=(terrain/f).read_bytes()
+    key=(west+5*dx,north-5*dy,f.name,hashlib.sha256(raw).digest())
+    if key in shared:
+        return shared[key]
     path=Path('Tidalmap-data')/f.with_suffix('.zst.js')
     dest=root/path
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_bytes(b'document.currentScript.terrain="'+
-                     base64.b64encode((terrain/f).read_bytes())+b'";')
+                     base64.b64encode(raw)+b'";')
+    shared[key]=path.as_posix()
     assets.append(path)
     return path.as_posix()
 if '--site' not in sys.argv:
@@ -58,7 +92,7 @@ if '--site' not in sys.argv:
 if '--site' in sys.argv or '--publish' in sys.argv:
     site=root/'site'
     site.mkdir(exist_ok=True)
-    (site/'terrain-worker-v1.js').write_text(worker)
+    (site/'terrain-worker-v3.js').write_text(worker)
     shutil.copyfile(vendor/'zstd.wasm',site/'zstd-028.wasm')
     online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix(),site)
     for f in (root/'app').glob('*'):

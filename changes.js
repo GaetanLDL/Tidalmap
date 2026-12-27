@@ -21,7 +21,7 @@ function indexRegions(){
  previousStyle=null
 }
 function changes(retained,minimum,style){
- const {nx,ny,blocks}=regions,tide=level*100+600;
+ const {nx,ny,blocks}=regions,tide=field?field.maximum:level*100+600;
  const full=style!==previousStyle;
  const changed=new Int32Array(1202);
  for(let s=1;s<=1200;s++){
@@ -33,8 +33,8 @@ function changes(retained,minimum,style){
  const halo=Math.ceil(Math.ceil(metres/scale+1)/side);
  for(let i=0;i<blocks.length&&!full;i++){
   const b=blocks[i];
-  const seaChanged=tide!==previousTide&&b.first<=Math.max(tide,previousTide);
-  if(!seaChanged&&!(b.high&&changed[b.high+1]!==changed[b.low]))continue;
+  const seaChanged=(field||tide!==previousTide)&&b.first<=Math.max(tide,previousTide);
+  if(!seaChanged&&!(b.high&&(field||changed[b.high+1]!==changed[b.low])))continue;
   const x=i%nx,y=Math.floor(i/nx);
   for(let row=Math.max(0,y-halo);row<=Math.min(ny-1,y+halo);row++)
    dirty.fill(1,row*nx+Math.max(0,x-halo),row*nx+Math.min(nx,x+halo+1))

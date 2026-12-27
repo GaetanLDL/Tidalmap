@@ -7,7 +7,10 @@ async function openTerrainCache(base){
   const response=await fetch(new URL('../catalog.json',base),{cache:'no-cache',signal:controller.signal});
   if(!response.ok)return null;
   const hashes=await response.json();
-  return {hashes,cache:await caches.open('tidalmap-terrain-v1')}
+  // The same compressed grid may occur in multiple coastal mosaics.
+  const paths=new Map();
+  for(const [path,hash] of Object.entries(hashes))if(!paths.has(hash))paths.set(hash,path);
+  return {hashes,paths,cache:await caches.open('tidalmap-terrain-v1')}
  }catch{return null}
  finally{clearTimeout(timeout)}
 }
@@ -29,7 +32,8 @@ async function cachedTerrain(url){
  const {cache,hashes}=catalog;
  const hash=hashes[url.slice(base.length)];
  if(!/^[a-f0-9]{64}$/.test(hash))return url;
- const hit=await cache.match(url);
+ const key=base+catalog.paths.get(hash);
+ const hit=await cache.match(key);
  if(hit?.headers.get('X-Terrain-Version')===hash)return URL.createObjectURL(await hit.blob());
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),25000);
@@ -37,7 +41,7 @@ async function cachedTerrain(url){
   const response=await fetch(url+'?v='+hash,{signal:controller.signal});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const blob=await response.blob();
-  rememberTerrain(cache,url,hash,blob).catch(()=>{});
+  rememberTerrain(cache,key,hash,blob).catch(()=>{});
   return URL.createObjectURL(blob)
  }finally{clearTimeout(timeout)}
 }

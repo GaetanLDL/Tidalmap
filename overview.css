@@ -1,0 +1,38 @@
+#openOverview{display:flex;align-items:center;gap:7px;margin-top:8px;color:#a6f5e1;background:#173f4c;font-size:14px;padding:7px 12px}
+#overview{width:min(920px,97vw);max-width:97vw;max-height:96dvh;padding:0;border:1px solid #47717a;border-radius:16px;background:#082732;color:#f8f6e8;overscroll-behavior:contain}
+#overview::backdrop{background:#03161fd9}
+#overview>div{padding:14px}
+#overview header,.mapKey,#zoneLinks a{display:flex;align-items:center;gap:10px}
+#overview header,.mapKey{justify-content:space-between}
+#overview header{margin-bottom:10px;font-size:20px}
+#closeOverview{padding:0;width:38px;height:38px;flex:none;font-size:25px;line-height:1}
+#regionMap{background:#c9d6c1;display:block;width:100%;border-radius:10px}
+#zoneShapes a{color:#74f6e4;cursor:pointer}
+#zoneShapes rect{fill:currentColor;fill-opacity:.13}
+#zoneShapes path{stroke:#36697a;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 1px #fff)}
+#zoneShapes circle{fill:#082732;stroke:currentColor;stroke-width:4}
+#zoneShapes text{font:bold 32px system-ui;fill:white;text-anchor:middle}
+#zoneShapes .areaLabel{font-size:23px;paint-order:stroke;stroke:#082732;stroke-width:6;stroke-linejoin:round}
+#zoneShapes [aria-current],#zoneLinks [aria-current]{color:#ffda78}
+#zoneShapes :is([aria-current],.highlight) path{stroke:currentColor;filter:drop-shadow(0 1px 2px #082732)}
+#zoneShapes .highlight rect{fill-opacity:.38}
+#zoneShapes .highlight circle{fill:#286775}
+.mapKey{font-size:12px;color:#bad3d6;margin:6px 0 12px}
+.mapKey span:last-child{white-space:nowrap}
+#zoneLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#zoneLinks a{background:#123a46;border-radius:10px;padding:10px;text-decoration:none;color:#b2f6ec;font-size:15px}
+#zoneLinks b{border:1px solid;border-radius:50%;width:26px;height:26px;text-align:center;flex:none}
+#zoneLinks small{margin-left:auto;white-space:nowrap;color:inherit}
+#zoneLinks .highlight{background:#265762}
+@media(max-width:700px){
+ #zoneLinks{grid-template-columns:1fr}
+ #overview>div{padding:9px}
+ #overview header{font-size:16px}
+ #zoneLinks a{font-size:14px;padding:8px;min-height:44px}
+ #zoneShapes .areaLabel{display:none}
+ #zoneShapes circle{r:37px}
+ #zoneShapes text{font-size:42px}
+ .mapKey{font-size:11px}
+}
+#zoneShapes a:is([data-zone="jaudy"],[data-zone="trieux"]):not([aria-current],.highlight) path{stroke:#71aaa9;filter:drop-shadow(0 1px 1px #082732)}
+#zoneShapes a:is([data-zone="brehat"],[data-zone="laneros"],[data-zone="paimpol"]) path{stroke-dasharray:12 7}

@@ -137,8 +137,14 @@ function drawPlan(credits){
   planMap.resize().jumpTo(planCamera())
  }
  if(!planReady)return;
+ credits.push('Plan IGN');
+ const alpha=1-Number($('planTransparency').value)/100;
+ if(engine==='GPU'&&!planClip){
+  if(planFrame.style.opacity!==String(alpha))planFrame.style.opacity=alpha;
+  return true
+ }
  ctx.save();if(planClip)ctx.clip(planClip);
- ctx.globalAlpha=1-Number($('planTransparency').value)/100;
+ ctx.globalAlpha=alpha;
  ctx.drawImage(planFrame,0,0,width,height);
- ctx.restore();credits.push('Plan IGN')
+ ctx.restore()
 }

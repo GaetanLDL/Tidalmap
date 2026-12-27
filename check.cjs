@@ -10,7 +10,15 @@ const checkWorker=async()=>{
  const [{tile,spill}]=workerTest.decodeGrid(raw,3,1);
  assert.deepEqual(Array.from(spill),[0,1202,600,601,1201,650,10,5,280]);
  assert.deepEqual(Array.from(spill,(_,i)=>tile[4*i]*256+tile[4*i+1]),[0,65535,32768,32767,32999,32770,32168,32169,32444]);
- assert.throws(()=>workerTest.decompress(mod,frame,35))
+ assert.throws(()=>workerTest.decompress(mod,frame,35));
+ const packed=new Uint8Array(4+128*4);
+ packed.set([1,0,0,1,20]);
+ const [cut]=workerTest.decodeGrid(packed,16,1,true);
+ assert.deepEqual(Array.from(cut.offsets),[0,65535,65535,1]);
+ assert.equal(cut.tile.length,512);
+ assert.equal(cut.tile[4*127+1],10);
+ assert.equal(cut.spill.length,128);
+ assert.throws(()=>workerTest.decodeGrid(packed.slice(0,-1),16,1,true))
 };
 global.checkWorker=checkWorker;global.readRiverZone=zone=>JSON.parse(fs.readFileSync('rivers/'+zone+'.json'));
 const nodes={};
@@ -28,13 +36,46 @@ Object.assign(global,{
 });
 node('riverWidth').value='2';
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
+s=s.replace('/*JAUDY_MASK*/[]',fs.readFileSync('jaudy-mask.json','utf8').trim());
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
 for(const id of ['changes','gpu','mosaic','velocity','rivers'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
+s=s.replace('/*SPATIAL*/',fs.readFileSync('spatial.js','utf8'));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  await checkWorker();
- for(const zone of ['0220_6880','0250_6880','0215_6875']){
+ // A common astronomical basis must reproduce the source node exactly.
+ const savedNodes=nodeData;
+ nodeData=new Float32Array(4*stride);
+ for(let j=0;j<4;j++){
+  const start=j*stride+2;
+  nodeData[start]=models.renote.mean+j*.1;
+  for(let i=0;i<35;i++)nodeData[start+1+2*i]=Math.hypot(models.renote.coeff[0][2*i],models.renote.coeff[0][2*i+1])
+ }
+ const rec=new Uint16Array([1,2,3,4,12000,8900,5100]);
+ const shift=mix4([0,0,.1,.2,.3],rec,0);
+ const synthetic=focusModel(rec,0);
+ for(const t of [Date.UTC(2020,0,1),Date.UTC(2026,11,15,12,30),Date.UTC(2035,11,31)]){
+  const [h,v]=harmonic(models.renote,t),[hh,vv]=harmonic(synthetic,t);
+  assert(Math.abs(hh-h-shift)<1e-5);
+  assert(Math.abs(vv-v)<1e-4)
+ }
+ nodeData=savedNodes;
+ {
+  const saved=[field,ground,count,addresses,spills];
+  count=3;ground=[575,680,500];addresses=[2,0,1];spills=[510,700,780];
+  const d=[1,2,3,4,0,0,0];
+  field={z:[0,620,0,0,0],cap:[0,680,0,0,0],high:[0,740,0,0,0],
+   rows:new Float32Array(3),data:new Uint16Array([...d,...d,...d]),records:[0,0],used:1};
+  spatialSurfaces([],0);
+  spatialSurfaces([],0,true);
+  assert.deepEqual([...field.rows],[680,-1,620]);
+  assert.deepEqual([...field.packed.slice(0,3)],[620,680,-1]);
+  cellSurfaces([]);
+  assert.deepEqual([...field.texture.slice(4,8)],[620,739,680,620]);
+  [field,ground,count,addresses,spills]=saved;
+ }
+ for(const zone of ['0220_6880','0250_6880','0215_6875','0235_6880','0225_6880','0215_6880']){
   const [lines,paths,osm]=readRiverZone(zone);
   assert(lines.length&&paths.length);
   if(zone==='0220_6880'){
@@ -61,14 +102,49 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  }
  const [east,north]=lambert93(48.830,-3.510);
  assert.ok(Math.abs(east-222634.30)<.01&&Math.abs(north-6878571.71)<.01);
- assert.deepEqual(views.milliau,[-5000,0,10000]);assert.equal(zoneOrigin('milliau'),'0215_6875');
+ assert.deepEqual(views.grande,[-5000,0,10000,5000]);
+ assert.equal(zoneOrigin('grande'),'0215_6880');
+ assert.deepEqual(views.perros,[0,0,10000,10000]);
+ assert.equal(zoneOrigin('perros'),'0225_6880');
+ assert.deepEqual(views.portblanc,[-5000,-5000,15000,10000]);
+ assert.equal(zoneOrigin('portblanc'),'0235_6880');
+ assert.deepEqual(views.milliau,[-5000,0,10000,5000]);assert.equal(zoneOrigin('milliau'),'0215_6875');
  assert.deepEqual(views.laneros,[0,-5000,10000]);
  const example={'0,0':1,'1,0':2,'0,-1':3,'1,-1':4,'-1,0':5};
+ assert.equal(zoneOrigin('septiles'),'0225_6880');
+ assert.equal(zoneOrigin('littoral'),'0250_6880');
+ assert.equal(zoneBlocks(example,'littoral'),example);
+ assert.deepEqual(Object.values(zoneBlocks(example,'septiles')),[3,4]);
+ assert.deepEqual(Object.values(zoneBlocks(example,'perros')),[1,2,5]);
+ const patches=new Uint8ClampedArray(2*2*2*4);
+ patches.spill=new Uint16Array(8);patches.offsets=new Uint16Array(125*125).fill(65535);
+ patches.offsets[0]=0;patches.offsets[2]=1;
+ for(let i=0;i<8;i++)patches[i*4+1]=i<4?12:42;
+ const coarse=coarsen(patches,250);
+ assert.deepEqual([coarse[1],coarse[5]],[12,42]);
+ assert.equal(patchIndex(coarse.offsets,2,0,1),1);
+ assert.equal(patchIndex(coarse.offsets,1,0,1),-1);
  assert.deepEqual(Object.values(zoneBlocks(example,'laneros')),[3,4,1,2]);
  assert.deepEqual(views.paimpol,[5000,5000,10000]);
  assert.deepEqual(Object.keys(zoneBlocks({},'paimpol')),['1,1','2,1','1,2','2,2']);
- assert.equal(zoneBlocks(example,'pleubian'),example);
- assert.deepEqual(views.pleubian,[-15000,-10000,30000]);
+ assert(!('pleubian' in views));
+ assert.deepEqual(Object.keys(zoneBlocks({},'brehat')),['1,0','2,0']);
+ assert.deepEqual(Object.keys(zoneBlocks({},'jaudy')),['-2,-1','-1,-1','-2,0','-1,0','-2,1','-1,1']);
+ assert.deepEqual(Object.keys(zoneBlocks({},'trieux')),['0,0','1,0','0,1','1,1','-1,2','0,2','-1,3','0,3']);
+ assert.equal(pickerView('0245_6865'),'trieux');
+ assert.equal(pickerView('0240_6875'),'jaudy');
+ assert.equal(pickerView('0245_6885'),'jaudy');
+ assert.equal(pickerView('0245_6870'),'trieux');
+ assert.equal(getJaudyMask().details.reduce((a,b)=>a+b,0),76);
+ const inJaudy=(x,y)=>!!maskContains(jaudyMask,Math.floor((6885000-y)/8)*1250+Math.floor((x-240000)/8));
+ assert(inJaudy(243860,6881273)); // Pointe du Château
+ assert(!inJaudy(240553,6877876)); // Anse de Gouermel
+ assert(inJaudy(244500,6875000)); // Jaudy
+ assert(inJaudy(243400,6871800)); // Pont Canada
+ assert(inJaudy(246000,6882000)); // Offshore
+ assert.equal(jaudyMask.cells.length,Math.ceil(1875*1250/8));
+ assert.deepEqual(views.jaudy,[-10000,-5000,10000,15000]);
+ assert.deepEqual(Object.keys(zoneBlocks({},'0260_6880')),['2,0']);
  assert.deepEqual(views['0235_6875'],[-15000,5000,5000]);
  assert.deepEqual(views['0235_6870'],[-15000,10000,5000]);
  assert.deepEqual(views['0245_6865'],[-5000,15000,5000]);
@@ -77,7 +153,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   const id='0'+(240+5*col)+'_'+(6890-5*row);
   assert.deepEqual(views[id],[(col-2)*5000,(row-2)*5000,5000]);
  }
- assert.deepEqual([.2,1,1.99,2,3.8,4,8,50].map(resolution),[1,1,1,2,2,4,8,8]);
+ assert.deepEqual([.2,1,1.99,2,3.8,4,8,16,32,45.25,Math.sqrt(32*64),45.3,56.6,64,200].map(resolution),[1,1,1,2,2,4,8,16,32,32,64,64,64,64,64]);
  const photoPixels=new Uint8ClampedArray(64*64*4);
  for(let i=0;i<64*64;i++)photoPixels.set([40,65,73,255],i*4);
  photoPixels.fill(255,0,64*10*4);
@@ -114,6 +190,18 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(shorelineSpeed(0,0,2,0,100,4,slope),20);
  assert.equal(shorelineSpeed(0,0,1,0,100,2,()=>null),null);
  assert.equal(shorelineSpeed(0,0,1,0,100,2,(x,y)=>({...slope(x,y),sill:700})),null);
+ const view=viewTiles({'-2,0':[], '-1,0':[], '0,0':[], '1,0':[], '2,0':[]},10,0,4980,1000);
+ assert.deepEqual(view.visible.map(t=>t.key),['0,0']);
+ assert.deepEqual(view.near.map(t=>t.key),['-1,0','1,0']);
+ assert.deepEqual([4,8,16,32,64].map(frameIndex),[25,26,27,28,29]);
+ for(const step of [16,32,64]){
+  const n=Math.ceil(5000/step),tile={coverage:new Uint8Array(Math.ceil(625*625/8))};
+  assert.equal(overviewIndex(tile,0,0,step),-1);
+  tile.coverage.fill(255);
+  assert.equal(overviewIndex(tile,4999,4999,step),n*n-1);
+  assert.equal(overviewIndex(tile,0,0,step),0);
+  assert.equal(overviewIndex(tile,step,0,step),1);
+ }
  const probeCell=terrainAt(0,0);
  assert.deepEqual(probeCell,{z:180,sill:450});
  assert.equal(waterDepth(probeCell,-2,null,0),0);
@@ -129,7 +217,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   $('missing').checked=true;sampleView(0,0,pixels);
   assert.ok(pixels.every(channel=>channel===255));
   $('missing').checked=false;sampleView(0,0,pixels);
-  assert.deepEqual([...pixels.slice(0,4)],[59,67,76,0]);
+  assert.ok(pixels.every(channel=>channel===0));
  }
  width=height=metres=scale=1;
  grid.set('0,0',{1:[one]});
@@ -285,6 +373,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  $('mode').value='harmonic';
  const t=instant('2026-12-24T09:30:00');await update(t);
  assert(level!==null&&localTide(t)[3]<-100);
+ assert.equal(models.grande.mean,.437);
+ assert.equal(models.perros.mean,.531);
+ assert.equal(models.portblanc.mean,.432);
  assert.equal(models.milliau.mean,.437);
  assert.equal(models.pleubian.mean,.426);
  const peakTime=instant('2026-12-24T06:35:00');

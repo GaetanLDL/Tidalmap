@@ -8,7 +8,8 @@ main{height:100vh;height:100dvh;--map-height:min(60%,calc(100vw - 16px));--pad:1
 .mapDock{height:var(--map-height);position:sticky;top:0;z-index:1;background:#082732;padding-top:var(--top-pad)}
 .settingsColumn{padding-bottom:var(--bottom-pad)}
 #belowMap:focus-visible{outline:2px solid #87e8d2;outline-offset:-2px}
-article{position:relative;width:100%;height:100%;touch-action:none;overflow:hidden;border-radius:14px}
+article>.renderLayer{position:absolute;inset:0;pointer-events:none}
+article{isolation:isolate;position:relative;width:100%;height:100%;touch-action:none;overflow:hidden;border-radius:14px}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 /* Native cursors share the same centre pixel as the depth probe. */
 article>canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='-14.5 -14.5 29 29'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23042330' stroke-width='3.5'%3E%3Cpath d='M0 -8 A8 8 0 1 1 0 8 A8 8 0 1 1 0 -8 M0 -11V-8 M11 0H8 M0 11V8 M-11 0H-8'/%3E%3C/g%3E%3Cg stroke='%23f4fffe' stroke-width='1.5'%3E%3Cpath d='M0 -8 A8 8 0 1 1 0 8 A8 8 0 1 1 0 -8 M0 -11V-8 M11 0H8 M0 11V8 M-11 0H-8'/%3E%3C/g%3E%3Ccircle r='2' fill='%2382ffe4' stroke='%23042330' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") 14 14,crosshair}
@@ -252,6 +253,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #gpsMessage:empty{display:none}
 #speedScale{position:absolute;right:var(--right,12px);top:calc(var(--top,10px) + 108px);background:#06232de6;padding:6px 9px;border-radius:8px;color:#fff;font:12px system-ui;pointer-events:none;white-space:pre;text-align:center}
 #speedScale[data-ramp=true]::before{content:"";display:block;height:5px;border-radius:4px;margin-bottom:3px;background:linear-gradient(90deg,#ffdccd,#f00)}
+/*OVERVIEW_STYLE*/
 </style>
 <main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="speedScale" hidden></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
@@ -271,7 +273,21 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <nav><button id="locate" title="Ma position" aria-label="Ma position" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
-<div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="milliau">Trébeurden — Île Milliau</option><option value="laneros">Pleubian — Laneros</option><option value="pleubian">Presqu'île sauvage</option><option value="paimpol">Paimpol</option></select><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
+<div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="grande">Île-Grande</option><option value="milliau">Trébeurden — Île Milliau</option><option value="littoral">Bihit – Bilfot</option><option value="septiles">Sept-Îles</option><option value="perros">Perros-Guirec</option><option value="portblanc">Penvénan — Port-Blanc</option><option value="laneros">Pleubian — Laneros</option><option value="jaudy">Estuaire du Jaudy</option><option value="trieux">Estuaire du Trieux</option><option value="brehat">Île de Bréhat</option><option value="paimpol">Paimpol</option></select><button id="openOverview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Carte des zones</button><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
+<div id="perrosViews" hidden style="margin:8px 0">
+<button type="button" id="perrosTown">Perros-Guirec</button>
+<button type="button" id="perrosTome">Île Tomé</button>
+<button type="button" id="perrosAll">Quatre dalles</button>
+</div>
+<div id="portBlancViews" hidden style="margin:8px 0">
+<button type="button" id="portBlancBay">Port-Blanc et Saint-Gildas</button>
+<button type="button" id="portBlancHarbour">Le port</button>
+<button type="button" id="portBlancAll">Cinq dalles</button>
+</div>
+<div id="grandeViews" hidden style="margin:8px 0">
+<button type="button" id="grandeIsland">Île-Grande</button>
+<button type="button" id="grandeAll">Deux dalles</button>
+</div>
 <div id="milliauViews" hidden style="margin:8px 0">
 <button type="button" id="milliauIsland">Île Milliau</button>
 <button type="button" id="milliauPass">Passage vers l’île</button>
@@ -295,6 +311,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <option value="harmonic">Marée harmonique · Renote</option>
 <option value="old">Ancienne interpolation · Ploumanac’h</option>
 <option value="weather">Modèle météo-marin · Open-Meteo</option></select>
+<small id="fieldStatus" hidden></small>
 <figure id="daily">
 <figcaption><strong>Marée harmonique · Île Renote</strong><span id="plotDate"></span></figcaption>
 <div class="plotLine"><span>Hauteur en m IGN69</span><output id="plotValue"></output></div>
@@ -321,6 +338,8 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <details class="group" open><summary>Affichage</summary>
 <div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
 <small>Le navigateur peut afficher un message temporaire. Décochez pour agrandir la carte dans la page.</small></div>
+<small>Relief Litto3D limité aux zones accessibles à la marée et à une marge terrestre de 200 m. Les photos IGN restent visibles ailleurs.</small>
+<small id="regionalTide" hidden>Vue d’ensemble · la marée de Pleubian est appliquée à tout le littoral. Sélectionnez une zone pour utiliser sa référence locale.</small>
 <div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
 <div><label><input id="plan" type="checkbox" checked> Plan IGN · style transparent</label></div>
 <small id="planStatus" role="status"></small>
@@ -352,7 +371,7 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <input id="fps" type="range" min="10" max="60" step="5" value="30">
 <label for="limit">Grand côté <output id="cap"></output></label>
 <input id="limit" type="range" min="320" max="2048" step="32" value="1920">
-La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 8 m selon le zoom et la résolution. Survolez ou touchez le rivage pour estimer la vitesse horizontale de la ligne d’eau, perpendiculairement à la côte. Elle correspond à la vitesse verticale absolue de la marée divisée par la pente locale de la grille affichée. L’estimation est sensible au zoom et aux erreurs de relief sur les faibles pentes. Elle ne mesure pas le courant.
+La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 64 m selon le zoom et la résolution. Survolez ou touchez le rivage pour estimer la vitesse horizontale de la ligne d’eau, perpendiculairement à la côte. Elle correspond à la vitesse verticale absolue de la marée divisée par la pente locale de la grille affichée. L’estimation est sensible au zoom et aux erreurs de relief sur les faibles pentes. Elle ne mesure pas le courant.
 </details></details>
 <details class="group" id="experimental" open><summary>Expérimental · Apports fluviaux</summary>
 <small id="riverStatus" role="status"></small>
@@ -433,6 +452,7 @@ Ancien mode de Renote · du 23 au 29 décembre 2026 selon les heures disponibles
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
 Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé <span id="weatherDatum">de +0,45 m</span> d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
 </aside><footer id="pageCredit"></footer><!--DOWNLOAD--></div></div></main>
+<!--OVERVIEW-->
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
@@ -442,17 +462,40 @@ if(mobile){
  $('detailCap').textContent='16';
 }
 const zonePicker=$('zone'),requestedZone=new URLSearchParams(location.search).get('dalle');
-// West and north offsets in metres, followed by the width to fit.
-const views={milliau:[-5000,0,10000],'0220_6880':[0,0,5000],pleubian:[-15000,-10000,30000],laneros:[0,-5000,10000],paimpol:[5000,5000,10000]};
+// West and north offsets in metres, followed by width and optional height to fit.
+const views={littoral:[-40000,-10000,55000,35000],septiles:[-5000,-10000,10000,10000],grande:[-5000,0,10000,5000],perros:[0,0,10000,10000],portblanc:[-5000,-5000,15000,10000],milliau:[-5000,0,10000,5000],'0220_6880':[0,0,5000],jaudy:[-10000,-5000,10000,15000],trieux:[-5000,0,15000,20000],brehat:[5000,0,10000,5000],laneros:[0,-5000,10000],paimpol:[5000,5000,10000]};
 for(let y=6890;y>=6865;y-=5)for(let x=235;x<=260;x+=5){
  if(y===6865?x!==245&&x!==250:x===235&&y>6875)continue;
  const name='0'+x+'_'+y;
  views[name]=[(x-250)*1000,(6880-y)*1000,5000];
 }
 let activeView=Object.prototype.hasOwnProperty.call(views,requestedZone)?requestedZone:'0220_6880';
+if(requestedZone==='0235_6875')activeView='littoral';
 if(requestedZone==='centre')activeView='laneros';
+if(requestedZone==='pleubian')activeView=new URLSearchParams(location.search).get('vue')==='trieux'?'trieux':'laneros';
+// Offsets in the shared Pleubian terrain. Follow the channels without loading the entire mosaic.
+const estuaryBlocks={
+ jaudy:['-2,-1','-1,-1','-2,0','-1,0','-2,1','-1,1'],
+ trieux:['0,0','1,0','0,1','1,1','-1,2','0,2','-1,3','0,3'],
+ brehat:['1,0','2,0']
+};
+function pickerView(view){
+ if(view==='0220_6880'||!view.includes('_'))return view;
+ const [x,y]=views[view],key=x/5000+','+y/5000;
+ return Object.keys(estuaryBlocks).find(id=>estuaryBlocks[id].includes(key))||
+  (x>=5000&&y>=5000?'paimpol':'laneros')
+}
 function zoneBlocks(blocks,view){
- if(view!=='laneros'&&view!=='paimpol')return blocks;
+ if(view==='littoral')return blocks;
+ if(view==='septiles'||view==='perros')return Object.fromEntries(Object.entries(blocks).filter(([key])=>(Number(key.split(',')[1])<0)===(view==='septiles')));
+ if(estuaryBlocks[view])return Object.fromEntries(estuaryBlocks[view].map(key=>[key,blocks[key]]));
+ if(view!=='laneros'&&view!=='paimpol'){
+  if(view!=='0220_6880'&&view.includes('_')){
+   const [x,y]=views[view],key=x/5000+','+y/5000;
+   return {[key]:blocks[key]}
+  }
+  return blocks
+ }
  const [west,north,extent]=views[view];
  const subset={};
  for(let y=north;y<north+extent;y+=5000)for(let x=west;x<west+extent;x+=5000){
@@ -462,14 +505,18 @@ function zoneBlocks(blocks,view){
  return subset
 }
 function zoneOrigin(view){
- return view==='milliau'?'0215_6875':view==='0220_6880'?'0220_6880':'0250_6880'
+ return view==='grande'?'0215_6880':(view==='perros'||view==='septiles')?'0225_6880':view==='portblanc'?'0235_6880':view==='milliau'?'0215_6875':view==='0220_6880'?'0220_6880':'0250_6880'
 }
 function syncZone(){
+ $('regionalTide').hidden=activeView!=='littoral'||Boolean(document.getElementById('fieldStatus')?.dataset.enabled);
+ $('grandeViews').hidden=activeView!=='grande';
+ $('perrosViews').hidden=activeView!=='perros';
+ $('portBlancViews').hidden=activeView!=='portblanc';
  $('milliauViews').hidden=activeView!=='milliau';
  $('paiViews').hidden=activeView!=='paimpol';
  $('lanViews').hidden=activeView!=='laneros';
- zonePicker.value=activeView==='0220_6880'||!activeView.includes('_')?activeView:'pleubian';
- $('jaudyNote').hidden=zonePicker.value!=='pleubian';
+ zonePicker.value=pickerView(activeView);
+ $('jaudyNote').hidden=zonePicker.value!=='jaudy';
  if(zonePicker.value==='0220_6880')return;
  const option=zonePicker.selectedOptions[0];
  const label=option.dataset.name||option.textContent;
@@ -479,10 +526,13 @@ function syncZone(){
 syncZone();
 let refreshZone;
 const activeZone=zoneOrigin(activeView);
+const isGrande=activeZone==='0215_6880';
+const isPerros=activeZone==='0225_6880';
+const isPortBlanc=activeZone==='0235_6880',isRenote=activeZone==='0220_6880';
 const isPleubian=activeZone==='0250_6880',isMilliau=activeZone==='0215_6875';
 const [zoneWest,zoneNorth]=activeZone.split('_').map(n=>Number(n)*1000);
-const stationName=isMilliau?'Île Milliau':isPleubian?'Pleubian':'Renote';
-if(isPleubian||isMilliau){
+const stationName=isGrande?'Île-Grande':isPerros?'Perros-Guirec':isPortBlanc?'Port-Blanc':isMilliau?'Île Milliau':isPleubian?'Pleubian':'Renote';
+if(!isRenote){
  document.querySelector('#mode option[value="old"]').remove();
  document.querySelector('#mode option[value="harmonic"]').textContent='Marée harmonique · '+stationName;
  document.querySelector('#daily strong').textContent='Marée harmonique · '+stationName;
@@ -491,6 +541,18 @@ if(isPleubian||isMilliau){
 }
 if(isMilliau){
  $('datumInfo').innerHTML='à 48,77064° N, 3,61610° O, au large de Milliau. Niveau moyen estimé à +0,437 m IGN69 selon les <a href="https://services.data.shom.fr/static/specifications/DescriptifDeContenuDeProduitExterne_RAM.pdf">références altimétriques du Shom</a> à Trébeurden (5,48 − 5,043 m).';
+ $('weatherDatum').textContent='de +0,437 m'
+}
+if(isPortBlanc){
+ $('datumInfo').textContent='à 48,85400° N, 3,31962° O, au large de Port-Blanc. Niveau moyen estimé à +0,432 m IGN69 par transfert de la référence du Shom à Tréguier (5,72 − 5,288 m).';
+ $('weatherDatum').textContent='de +0,432 m'
+}
+if(isPerros){
+ $('datumInfo').textContent='à 48,83823° N, 3,43080° O, au large de Perros-Guirec. Niveau moyen de +0,531 m IGN69 selon les références du Shom à Perros-Guirec (5,52 − 4,989 m).';
+ $('weatherDatum').textContent='de +0,531 m'
+}
+if(isGrande){
+ $('datumInfo').textContent='à 48,81120° N, 3,59589° O, au large de l’Île-Grande. Niveau moyen estimé à +0,437 m IGN69 selon les références du Shom à Trébeurden (5,48 − 5,043 m).';
  $('weatherDatum').textContent='de +0,437 m'
 }
 zonePicker.onchange=()=>{
@@ -514,7 +576,7 @@ const coefficients=[83,87,91,95,97,99,99,98,96,93,89,84,78,73];
 function tideCoefficient(t){
  if(!Number.isFinite(t)||t<events[0][0]||t>events.at(-1)[0])return '—';
  // Match the Brest coefficient to the nearest local high water.
- if((isPleubian||isMilliau)&&$('mode').value==='harmonic'&&turns){
+ if((!isRenote||station.coastal)&&$('mode').value==='harmonic'&&turns){
   const nextLow=turns.find(([at,,high])=>!high&&at>t);
   if(!nextLow)return '—';
   const high=turns.findLast(([at,,high])=>high&&at<nextLow[0]);
@@ -554,6 +616,39 @@ function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i
 const water=palette(sea);
 function draw(){if(!document.hidden&&frame==null)frame=requestAnimationFrame(()=>{frame=null;render()})}
 /*POOLS*/
+// One bit per 8 m cell, aligned with the fine resolutions of the Jaudy grids.
+function buildCoastalMask(rows){
+ const cells=new Uint8Array(Math.ceil(1250*1875/8)),details=new Uint8Array(10*15);
+ rows.forEach((runs,y)=>{
+  for(let i=0;i<runs.length;i+=2){
+   for(let x=runs[i];x<runs[i+1];x++){
+    const bit=y*1250+x;
+    cells[bit>>3]|=1<<(bit&7)
+   }
+   for(let x=Math.floor(runs[i]/125);x*125<runs[i+1];x++)details[Math.floor(y/125)*10+x]=1
+  }
+ });
+ return {cells,details,rows}
+}
+let jaudyMask;
+function getJaudyMask(){return jaudyMask??=buildCoastalMask(/*JAUDY_MASK*/[])}
+function coastalMask(){return activeView==='jaudy'?getJaudyMask():null}
+function maskContains(mask,bit){return mask.cells[bit>>3]&(1<<(bit&7))}
+const coastalFiles=/*COAST_FILES*/{};
+function coastalBlocks(blocks){
+ const selected={};
+ for(const [key,urls] of Object.entries(blocks)){
+  const [bx,by]=key.split(',').map(Number);
+  const variants=coastalFiles[key];
+  selected[key]=urls.map((url,i)=>{
+   const x=bx*5+i%5,y=by*5+Math.floor(i/5);
+   if(i<25&&!getJaudyMask().details[(y+5)*10+x+10])return null;
+   return variants?.[i]||url
+  })
+ }
+ return selected
+}
+
 /*TERRAIN*/
 /*MOSAIC*/
 /*CHANGES*/
@@ -573,30 +668,37 @@ function render(){
  metres=availableResolution(metres,left,top);
  let useGPU=$('gpu').checked&&!gpuFailed&&level!==null;
  if(useGPU&&!gpu)try{gpu=createGPU()}catch(error){console.warn(error);gpuFailed=true;useGPU=false}
- const key=[useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('hillshade').checked,$('missing').checked].join('/');
+ const key=[!!spatialActive(),preview,useGPU,width,height,cx,cy,span,metres,level!==null,planThreshold(),$('hillshade').checked,$('missing').checked].join('/');
  const fresh=key!==viewKey;
  if(fresh){speedGrid=null;sampleView(left,top,img.data);if(level!==null)indexRegions();viewKey=key}
+ updateField(fresh,left,top);
  const retained=pools(),minimum=Math.max(0,+$('minimum').value);
+ probePools=retained;probeMinimum=minimum;
+ const compact=!!(useGPU&&field?.pixelCell&&!field.drain&&!field.override&&!$('riverPools').checked);
+ if(compact)cellSurfaces(retained);
+ else spatialSurfaces(retained,minimum,useGPU);
  let display=img;
  if(level!==null){
-  const style=[preview,$('edgeFactor').value,$('outline').checked].join('/');
+  const style=[compact,preview,$('edgeFactor').value,$('outline').checked].join('/');
   let runs=changes(retained,minimum,style);
   if(useGPU)try{
-   display=gpu(runs,retained,minimum,left,top,fresh)
+   display=gpu(runs,retained,minimum,left,top,fresh,compact)
   }catch(error){
-   console.warn(error);gpuFailed=true;useGPU=false;runs=null;viewKey=''
+   console.warn(error);gpuFailed=true;useGPU=false;runs=null;viewKey='';if(field)spatialSurfaces(retained,minimum)
   }
   if(!useGPU)display=cpuFrame(runs,retained,minimum,left,top)
  }
  engine=useGPU?'GPU':'CPU';
  $('renderer').textContent=useGPU?'Rendu WebGL 2 actif':gpuFailed&&$('gpu').checked?'WebGL matériel indisponible · rendu CPU':'Rendu CPU';
- if(useGPU){
-  ctx.save();ctx.globalCompositeOperation='copy';ctx.drawImage(display,0,0);ctx.restore()
- }else ctx.putImageData(display,0,0);
+ // Keep WebGL on screen. Copying its canvas back to a 2D context
+ // forces a synchronous GPU readback in some Firefox configurations.
+ setLayer('relief',useGPU?display:null,-2);
+ if(useGPU)ctx.clearRect(0,0,width,height);
+ else ctx.putImageData(display,0,0);
  surroundings(left,top);
  riverOverlay(left,top,retained,minimum);
  drawSpeedCoast(left,top);
- probePools=retained;probeMinimum=minimum;updateProbe();
+ updateProbe();
  updateTileGrid(left,top);
  placeLocation(left,top);
  report(startPaint,fresh&&!preview);
@@ -615,7 +717,7 @@ const cache=new Map();
 async function marine(t){
  const iso=v=>new Date(v).toISOString().slice(0,10),key=iso(t);
  if(!cache.has(key)){
- const point=isMilliau?'latitude=48.770642&longitude=-3.616103':isPleubian?'latitude=48.883292&longitude=-3.110738':'latitude=48.845&longitude=-3.51';
+ const point=isGrande?'latitude=48.811196&longitude=-3.595889':isPerros?'latitude=48.838232&longitude=-3.430803':isPortBlanc?'latitude=48.854003&longitude=-3.319622':isMilliau?'latitude=48.770642&longitude=-3.616103':isPleubian?'latitude=48.883292&longitude=-3.110738':'latitude=48.845&longitude=-3.51';
  const url='https://marine-api.open-meteo.com/v1/marine?'+point+'&hourly=sea_level_height_msl&timeformat=unixtime&timezone=GMT&start_date='+iso(t-86400000)+'&end_date='+iso(t+86400000);
  cache.set(key,fetch(url,{signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw Error();return (await r.json()).hourly}).catch(e=>{cache.delete(key);throw e}))
  }
@@ -624,6 +726,7 @@ async function marine(t){
  return [v[i]+(v[i+1]-v[i])*(t%3600000)/3600000+station.mean,v[i+1]>v[i],d.time.map((x,j)=>[x*1000,v[j]===null?NaN:v[j]+station.mean])]
 }
 /*TIDES*/
+/*SPATIAL*/
 let selected;
 let wallTimer,resumePlayback=false;
 function stop(){clearTimeout(wallTimer);resumePlayback=false;if(timer)draw();clearTimeout(timer);timer=null;live=false;$('now').classList.remove('on')}
@@ -649,7 +752,7 @@ async function update(t){
   if(!cache.has(new Date(t).toISOString().slice(0,10)))show(null,'Recherche de la prévision…');
   try{v=await marine(t)}catch{if(id===seq){if(timer)stop();show(null,'Prévision indisponible. Le mode harmonique fonctionne hors ligne.')}return}
  }else{
-  v=localTide(t);source=stationName+' · prédiction harmonique';
+  v=localTide(t);source=station.coastal?'MARC · marée locale':stationName+' · prédiction harmonique';
   if(!v){stop();show(null,'Prédiction hors ligne disponible de 2020 à 2035.');return}
  }
  if(id!==seq)return;
@@ -789,18 +892,20 @@ async function loadRaster(url){
  }
 }
 async function init(allBlocks){
- const loaded=new Map();
  const progress=$('progress');
  let loading=false;
- const offline=Object.values(allBlocks)[0][0].endsWith('.js');
+ const offline=Object.values(allBlocks)[0][26].endsWith('.js');
  const retry=async()=>{
   if(loading)return;
   loading=true;
   zonePicker.disabled=true;
-  const blocks=zoneBlocks(allBlocks,activeView);
-  for(const [key,group] of grid)loaded.set(key,group);
-  grid.clear();
-  for(const key of Object.keys(blocks))if(loaded.has(key))grid.set(key,loaded.get(key));
+  const full=zoneBlocks(allBlocks,activeView);
+  const blocks=coastalMask()?coastalBlocks(full):full;
+  // Keep the overlap when changing zones, releasing grids outside the new view.
+  wanted.clear();
+  for(const [key,group] of grid)if(group.urls!==blocks[key])grid.delete(key);
+  const retainedGroups=new Set(grid.values());
+  for(const [url,item] of detailCache)if(!retainedGroups.has(item.group))detailCache.delete(url);
   ready=false;
   progress.hidden=false;
   progress.textContent='Chargement du relief…';
@@ -808,14 +913,14 @@ async function init(allBlocks){
   try{
    failed=await overview(blocks);
    viewKey='';detailKey='';
-   ready=grid.size>0;
+   ready=Array.from(grid.values()).some(g=>g[baseStep]);
    if(ready)render();
    if(!failed.length){progress.hidden=true;return}
    const names=failed.map(key=>{
     const [x,y]=key.split(',').map(Number);
     return String(zoneWest/1000+5*x).padStart(4,'0')+'_'+(zoneNorth/1000-5*y)
    });
-   const message=grid.size?'Relief partiel':'Relief indisponible';
+   const message=ready?'Relief partiel':'Relief indisponible';
    const hint=offline?'Vérifiez que le dossier Tidalmap-data est décompressé à côté de la page.':navigator.onLine===false?'Pas de connexion Internet.':'Chargement impossible. Vérifiez la connexion.';
    progress.textContent=message+' · '+names.slice(0,2).join(', ')+(names.length>2?'…':'')+'. '+hint
   }catch(error){
@@ -836,11 +941,24 @@ for(const option of zonePicker.options){
  option.dataset.name=option.textContent;
  option.textContent+=' · '+count+(count===1?' dalle':' dalles')
 }
+/*OVERVIEW_SCRIPT*/
 loadRivers().catch(error=>{
  console.warn(error);
  $('riverStatus').textContent='Données des cours d’eau indisponibles. Rechargez la page pour réessayer.'
 });
 init(terrainZones[activeZone]).then(()=>{
+ if(activeView==='jaudy'&&new URLSearchParams(location.search).get('vue')==='chateau')focusCoast(-5770,-1170,1720,1380);
+ if(isGrande&&new URLSearchParams(location.search).get('vue')!=='dalles')$('grandeIsland').click();
+ if(isPerros){
+  const view=new URLSearchParams(location.search).get('vue');
+  if(view==='tome')$('perrosTome').click();
+  if(view==='ville')$('perrosTown').click()
+ }
+ if(isPortBlanc){
+  const view=new URLSearchParams(location.search).get('vue');
+  if(view==='port')$('portBlancHarbour').click();
+  else if(view!=='dalles')$('portBlancBay').click()
+ }
  if(isMilliau){
   const view=new URLSearchParams(location.search).get('vue');
   if(view==='passage')$('milliauPass').click();
@@ -855,7 +973,7 @@ init(terrainZones[activeZone]).then(()=>{
   lanDemo(3920,819,540);
   $('experimental').scrollIntoView({block:'start'})
  }
- if(!isMilliau&&!isPleubian&&['pointe','poul','1'].includes(demo)){
+ if(isRenote&&['pointe','poul','1'].includes(demo)){
   if(demo==='pointe')pointeDemo();else riverDemo(demo==='poul');
   $('experimental').scrollIntoView({block:'start'})
  }

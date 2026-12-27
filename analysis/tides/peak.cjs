@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync('tides.js','utf8').split('function harmonic(')[1].split('let curveDay')[0];
 const models=require('../../harmonics.json'),HOUR=3600000;
 const predict=Function('models','HOUR','return function harmonic('+src)(models,HOUR);
-for(const name of ['renote','pleubian','milliau']){
+for(const name of ['renote','pleubian','milliau','portblanc','perros','grande']){
  const f=t=>predict(models[name],t);
  let peak=-Infinity,when;
  for(let t=Date.UTC(2020,0,1)-HOUR;t<Date.UTC(2036,0,1)-HOUR;t+=HOUR/6){

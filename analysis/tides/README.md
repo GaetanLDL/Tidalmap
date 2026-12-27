@@ -40,3 +40,33 @@ du point. Le niveau moyen de Trébeurden (RAM du Shom) vaut
 5,480 − 5,043 = 0,437 m IGN69. L’ajustement porte sur 4 726 échantillons
 de novembre 2025 à novembre 2026. La comparaison de décembre 2026
 porte sur le même modèle, sans validation par des observations locales.
+
+### Penvénan – Port-Blanc
+
+Utiliser la maille MANW250 [181,263] à 48,854003° N et 3,319622° O,
+puis lancer `fit.py --portblanc` dans le répertoire des séries du point.
+Le niveau moyen de Tréguier (RAM du Shom, 5,72 − 5,288 = 0,432 m IGN69)
+est transféré à Port-Blanc sans validation locale. Sur les 276 points de
+décembre 2026 exclus des 4 726 échantillons d’ajustement, l’écart
+quadratique moyen au modèle Ifremer est de 9,7 cm. Ce contrôle ne
+mesure pas l’écart à la mer réelle.
+
+### Perros-Guirec – Île Tomé
+
+Utiliser la maille MANW250 [174,230] à 48,838232° N et 3,430803° O
+puis lancer `fit.py --perros` dans le répertoire des séries du point.
+Le RAM du Shom à Perros-Guirec donne 5,52 − 4,989 = +0,531 m IGN69.
+La station est commune aux quatre dalles. Après ajustement sur 4 726
+échantillons, l’écart quadratique moyen sur les 276 points de contrôle de
+décembre 2026 est de 9,1 cm par rapport au même modèle Ifremer.
+
+### Île-Grande
+
+Utiliser la maille MANW250 [162,181] à 48,811196° N et 3,595889° O,
+puis lancer `fit.py --grande` dans le répertoire des séries du point.
+Le niveau moyen de Trébeurden (RAM du Shom, 5,48 − 5,043 = 0,437 m IGN69)
+est transféré aux deux dalles. Les coefficients sont propres à cette
+maille, distincte de celle de Milliau.
+Après ajustement sur 4 726 échantillons, l’écart quadratique moyen sur les
+276 points de contrôle de décembre 2026 est de 8,3 cm par rapport au même
+modèle Ifremer, sans validation par des observations locales.

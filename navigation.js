@@ -60,11 +60,11 @@ function settings(){
 }
 for(const id of ['auto','limit','fps'])$(id).oninput=settings;
 settings();
-const [areaWest,areaNorth,areaSize]=isMilliau?[-7500,-5000,15000]:isPleubian?views.pleubian:[-5000,-5000,15000];
-const areaEast=areaWest+areaSize,areaSouth=areaNorth+areaSize;
+const [areaWest,areaNorth,areaSize]=isPerros?[-5000,-10000,20000]:isPortBlanc?[-10000,-10000,25000]:(isMilliau||isGrande)?[-7500,-5000,15000]:isPleubian?[-40000,-10000,55000]:[-5000,-5000,15000];
+const areaEast=areaWest+areaSize,areaSouth=isPleubian?25000:areaNorth+areaSize;
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
- const [west,north,extent]=views[activeView];
+ const [west,north,extent,fitHeight=0]=views[activeView];
  if(fitNorth)span=extent*Math.min(w,h)/w;
  const factor=edgeLimit(w,h)/Math.max(w,h);
  const W=Math.round(w*factor),H=Math.round(h*factor);
@@ -74,9 +74,9 @@ function resize(){
  }
  // Fit the surveyed width and anchor its north edge until the first pan or zoom.
  if(fitNorth){
-  scale=isMilliau?Math.max(extent/width,5000/height):extent/width;span=scale*Math.min(width,height);
-  cx=west+extent/2;cy=isMilliau?2500:north+scale*height/2
-  if(activeView==="pleubian"&&new URLSearchParams(location.search).get("vue")==="trieux"){
+  scale=Math.max(extent/width,fitHeight/height);span=scale*Math.min(width,height);
+  cx=west+extent/2;cy=north+(fitHeight||scale*height)/2
+  if(activeView==="trieux"&&new URLSearchParams(location.search).get("vue")==="trieux"){
    cx=1210;cy=9970;span=2080;scale=span/Math.min(width,height)
   }
  }else scale=span/Math.min(width,height);
@@ -84,15 +84,20 @@ function resize(){
  const maxY=mobile||fitNorth?Math.max(areaSouth,north+scale*height/2):areaSouth;
  cx=clamp(cx,areaWest,areaEast);cy=clamp(cy,areaNorth,maxY)
 }
-function focusMilliau(x,y,w,h){
- if(!isMilliau)return;
+function focusCoast(x,y,w,h){
+ if(activeView!=='jaudy'&&!isGrande&&!isMilliau&&!isPortBlanc&&!isPerros)return;
  fitNorth=false;cx=x;cy=y;
  span=Math.max(w/width,h/height)*Math.min(width,height);
  draw()
 }
-$('milliauIsland').onclick=()=>focusMilliau(840,2700,2150,1390);
-$('milliauPass').onclick=()=>focusMilliau(1110,2780,640,470);
-$('milliauAll').onclick=()=>{fitNorth=true;draw()};
+$('milliauIsland').onclick=()=>focusCoast(840,2700,2150,1390);
+$('milliauPass').onclick=()=>focusCoast(1110,2780,640,470);
+$('portBlancBay').onclick=()=>focusCoast(2150,1300,3600,2300);
+$('portBlancHarbour').onclick=()=>focusCoast(1940,1680,1250,850);
+$('perrosTown').onclick=()=>focusCoast(2350,3400,5100,3200);
+$('perrosTome').onclick=()=>focusCoast(5120,1300,1800,2100);
+$('grandeIsland').onclick=()=>focusCoast(2500,4130,3100,1980);
+$('grandeAll').onclick=$('perrosAll').onclick=$('portBlancAll').onclick=$('milliauAll').onclick=()=>{fitNorth=true;draw()};
 function move(){
  fitNorth=false;
  preview=true;clearTimeout(settle);draw();
@@ -103,7 +108,7 @@ function point(e){
  return [(e.clientX-b.left-b.width/2)/d,(e.clientY-b.top-b.height/2)/d]
 }
 function zoom(f,[x,y]=[0,0]){
- const next=clamp(span*f,120,isPleubian?30000:15000);
+ const next=clamp(span*f,120,activeView==='littoral'?60000:isPleubian?30000:15000);
  cx+=x*(span-next);cy+=y*(span-next);span=next;move()
 }
 canvas.onwheel=e=>{
@@ -130,7 +135,7 @@ canvas.onpointermove=e=>{
   const [nx,ny]=pointers.get(e.pointerId);
   if(nx!==x||ny!==y)canvas.dataset.pan='moving'
  }
- const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,isPleubian?30000:15000):span;
+ const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,activeView==='littoral'?60000:isPleubian?30000:15000):span;
  cx+=x*span-u*next;cy+=y*span-v*next;span=next;move()
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
@@ -184,6 +189,7 @@ panel.addEventListener('webkitfullscreenerror',()=>{
 });
 new ResizeObserver(draw).observe(panel);
 document.addEventListener('keydown',e=>{
+ if(e.target===$('openOverview'))return;
  if(e.key===' '){
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable)return;
   if(e.target.matches('textarea,select,input:not([type="range"])'))return;
@@ -247,6 +253,7 @@ function preparePhoto(image){
  context.putImageData(pixels,0,0);
  return surface
 }
+let photoRevision=0,photoCache;
 function photo(x,y,size=2500){
  const key=size+'/'+x+','+y;
  if(photos.has(key)){
@@ -262,11 +269,12 @@ function photo(x,y,size=2500){
  photos.set(key,image);
  image.onload=()=>{
   if(photos.get(key)!==image)return;
+  photoRevision++;
   try{photos.set(key,preparePhoto(image))}
   catch(error){console.warn('Photo IGN conservée sans correction',error)}
   draw()
  };
- image.onerror=()=>{if(photos.get(key)===image)photos.set(key,null);draw()};
+ image.onerror=()=>{if(photos.get(key)===image)photos.set(key,null);photoRevision++;draw()};
  image.src='https://data.geopf.fr/wms-r/ows?'+new URLSearchParams({
   SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:'ORTHOIMAGERY.ORTHOPHOTOS',
   STYLES:'',CRS:'EPSG:2154',BBOX:[west,north-size,west+size,north].join(','),
@@ -274,31 +282,29 @@ function photo(x,y,size=2500){
  });
  return image
 }
-function surroundings(left,top){
+function paintBackground(ctx,left,top){
  let outside=false,failed=false,shown=false;
  // At overview scale one orthophoto per 5 km block keeps the visible
  // imagery and plan within the cache, even when all blocks are shown.
- const sizePhoto=isPleubian&&Math.max(width,height)*scale>12500?5000:2500;
+ const sizePhoto=isPleubian&&Math.max(width,height)*scale>30000?10000:(isPleubian||isPortBlanc||isPerros)&&Math.max(width,height)*scale>12500?5000:2500;
  const first=areaWest/sizePhoto,end=areaSouth/sizePhoto;
- const south=mobile&&height>width?Math.max(end,Math.min(end+6,Math.ceil((top+height*scale)/sizePhoto))):end;
+ const south=activeView!=='littoral'&&mobile&&height>width?Math.max(end,Math.min(end+6,Math.ceil((top+height*scale)/sizePhoto))):end;
  for(let y=areaNorth/sizePhoto;y<south;y++)for(let x=first;x<areaEast/sizePhoto;x++){
   const u=(x*sizePhoto-left)/scale,v=(y*sizePhoto-top)/scale,d=sizePhoto/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
-  const inside=grid.has(Math.floor(x*sizePhoto/5000)+','+Math.floor(y*sizePhoto/5000));
-  if(inside&&$('missing').checked)continue;
   outside=true;
   const im=photo(x,y,sizePhoto);
   if(im===null)failed=true;
   if(im?.width){
    ctx.save();
-   if(inside)ctx.globalCompositeOperation='destination-over';
+   ctx.globalCompositeOperation='destination-over';
    const x0=Math.round(u),y0=Math.round(v);
    ctx.drawImage(im,x0,y0,Math.round(u+d)-x0,Math.round(v+d)-y0);
    ctx.restore();
    shown=true
   }
  }
- if(!$('missing').checked){
+ {
   ctx.save();
   ctx.globalCompositeOperation='destination-over';
   ctx.fillStyle=offshoreFill;
@@ -309,12 +315,40 @@ function surroundings(left,top){
  if(shown)credits.push('Photos hors simulation');
  if(failed)credits.push('Photos indisponibles');
  if(outside&&!shown&&!failed)credits.push('Chargement des photos…');
- if($('plan').checked)drawPlan(credits);
+ return credits
+}
+const renderLayers={};
+function setLayer(name,image,z){
+ const old=renderLayers[name];
+ if(image===old)return;
+ old?.remove();
+ renderLayers[name]=image;
+ if(image){
+  image.className='renderLayer';image.style.zIndex=z;
+  image.setAttribute('aria-hidden','true');
+  canvas.after(image)
+ }
+}
+function surroundings(left,top){
+ const key=[left,top,width,height,scale,photoRevision,activeView,preview].join('/');
+ if(photoCache?.key!==key){
+  const image=photoCache?.image||document.createElement('canvas');
+  if(image.width!==width)image.width=width;
+  if(image.height!==height)image.height=height;
+  const background=image.getContext('2d');
+  background.clearRect(0,0,width,height);
+  photoCache={key,image,credits:paintBackground(background,left,top)}
+ }
+ setLayer('photo',photoCache.image,-3);
+ const credits=photoCache.credits.slice();
+ const plan=$('plan').checked&&drawPlan(credits);
+ setLayer('plan',plan?planFrame:null,-1);
  const sourceNotes=credits.length?['© IGN · '+credits.join(' · ')]:[];
  if(riverData&&($('riverOsm').checked||($('osmFeed').checked&&($('riverTrace').checked||$('riverFill').checked)))){
   sourceNotes.push('© contributeurs OpenStreetMap · ODbL')
  }
- $('pageCredit').textContent=sourceNotes.join(' · ')
+ const label=sourceNotes.join(' · ');
+ if($('pageCredit').textContent!==label)$('pageCredit').textContent=label
 }
 $('nativeGrid').onchange=draw;
 // Normal speed of the sea-level contour. Elevations and vertical rate
@@ -360,12 +394,14 @@ function updateProbe(){
  let text='';
  if(cell){
   const format=m=>m.toFixed(2).replace('.',',')+' m';
-  const depth=waterDepth(cell,level,probePools,probeMinimum);
+  const local=localWater(cx+x*span,cy+y*span,cell);
+  const depth=local?.depth??waterDepth(cell,level,probePools,probeMinimum);
   text='Terrain · '+format((cell.z-600)/100)+' · Hauteur d’eau · '+(depth===null?'—':format(depth))
+  if(local)text+='\nMarée locale · '+format(local.sea)+' IGN69';
   const radius=clamp(10*span/Math.min(canvas.clientWidth,canvas.clientHeight),metres,6*metres);
   const velocity=$('speedCoast').checked?
    nearestSpeed(width/2+x*span/scale,height/2+y*span/scale,radius/scale):
-   shorelineSpeed(cx+x*span,cy+y*span,metres,level,verticalRate,radius);
+   shorelineSpeed(cx+x*span,cy+y*span,metres,local?.sea??level,local?.rate??verticalRate,radius);
   if(velocity!==null)text+='\nLigne d’eau · ≈ '+velocity.toLocaleString('fr',{maximumFractionDigits:1})+' m/h'
  }
  if($('alt').textContent!==text)$('alt').textContent=text
@@ -382,14 +418,14 @@ $('tileGrid').onchange=draw;
 function updateTileGrid(left,top){
  const layer=$('tileLayer'),enabled=$('tileGrid').checked;
  const w=canvas.clientWidth,h=canvas.clientHeight;
- const key=[enabled,left,top,scale,width,height,w,h,grid.size].join('/');
+ const key=[enabled,left,top,scale,width,height,w,h,activeView].join('/');
  if(tileView===key)return;
  tileView=key;
  layer.hidden=!enabled;
  if(!enabled)return;
  const sx=w/(width*scale),sy=h/(height*scale);
  const boxes=[];
- for(const id of grid.keys()){
+ for(const id of Object.keys(blockSources)){
   const [bx,by]=id.split(',').map(Number);
   const x=(bx*5000-left)*sx,y=(by*5000-top)*sy;
   const x0=Math.max(0,x),x1=Math.min(w,x+5000*sx);
@@ -452,7 +488,7 @@ locateButton.onclick=()=>{
    if(tracking!==session)return;
    const [east,north]=lambert93(coords.latitude,coords.longitude);
    const x=east-zoneWest,y=zoneNorth-north,radius=coords.accuracy;
-   if(!grid.has(Math.floor(x/5000)+','+Math.floor(y/5000)))
+   if(!blockSources[Math.floor(x/5000)+','+Math.floor(y/5000)])
     return stopLocation('Votre position est hors de la zone sélectionnée.');
    if(session.lost){session.lost=false;gpsNotice("")}
    if(!fix){

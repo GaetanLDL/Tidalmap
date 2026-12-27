@@ -15,11 +15,19 @@ function buildSpeedGrid(left,top){
  const sill=new Uint16Array(width*height).fill(65535);
  for(let i=0;i<count;i++)sill[addresses[i]]=spills[i];
  const z=new Int32Array(nx*ny),s=new Uint16Array(nx*ny);
+ const spatialIndex=field?new Int32Array(nx*ny).fill(-1):null;
+
  for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++){
   const p=Y.pixels[j]*width+X.pixels[i];
   z[k]=ground[p];s[k]=shoreMask[p]===255?65534:sill[p]
  }
- return {X:X.coords,Y:Y.coords,nx,ny,z,s,byCell:new Float32Array(z.length)}
+ if(field){
+  const px=new Int32Array(width*height).fill(-1);
+  for(let i=0;i<count;i++)px[addresses[i]]=7*i;
+  for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++)
+   spatialIndex[k]=px[Y.pixels[j]*width+X.pixels[i]]
+ }
+ return {X:X.coords,Y:Y.coords,nx,ny,z,s,spatialIndex,byCell:new Float32Array(z.length)}
 }
 // A plane through the four corners gives the normal gradient. Reject
 // unresolved centimetre steps and strongly opposing slopes (spikes).
@@ -29,13 +37,21 @@ function coastVelocity(a,b,c,d,step,rate){
  if(rise<1.5||Math.abs(a+c-b-d)>2*rise)return null;
  return Math.abs(rate)*step/rise
 }
-function speedSegments({X,Y,nx,ny,z,s,byCell=new Float32Array(z.length)},h,step,rate){
+function speedSegments({X,Y,nx,ny,z,s,spatialIndex,byCell=new Float32Array(z.length)},h,step,rate){
  // Compare each segment with its immediate neighbours along the contour.
  // Keep sustained fast stretches, discard isolated jumps above 4x both sides.
  const lines=[],indices=[];
  byCell.fill(0);
 
  for(let j=0;j<ny-1;j++)for(let i=0,k=j*nx;i<nx-1;i++,k++){
+  if(spatialIndex){
+   let p=spatialIndex[k];
+   if(p<0)p=spatialIndex[k+1];
+   if(p<0)p=spatialIndex[k+nx];
+   if(p<0)p=spatialIndex[k+nx+1];
+   if(p<0)continue;
+   h=mix4(field.z,field.data,p);rate=mix4(field.rate,field.data,p)
+  }
   const a=z[k],b=z[k+1],c=z[k+nx+1],d=z[k+nx];
   if(h<=Math.min(a,b,c,d)||h>Math.max(a,b,c,d))continue;
   // Skip gaps, enclosed pools and ambiguous diagonal crossings.

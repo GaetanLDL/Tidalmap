@@ -25,6 +25,9 @@ def encode(data):
     z = a[:, :, 0].astype('uint16') * 256 + a[:, :, 1]
     spill = r[:, :, 1].astype('uint16') * 256 + r[:, :, 2]
     raw = delta(z) + delta(spill - base(z))
+    return compress(raw)
+
+def compress(raw):
     out = c.create_string_buffer(lib.ZSTD_compressBound(len(raw)))
     n = lib.ZSTD_compress(out, len(out), raw, len(raw), 4)
     if n > len(out):

@@ -1,15 +1,15 @@
 let terrainWorker,workId=0;
 const workQueue=new Map();
-function decodeTerrain(raw,step){
+function decodeTerrain(raw,step,packed=false){
  if(!terrainWorker){
   const embedded=/*WORKER*/null;
-  const src=embedded?URL.createObjectURL(new Blob([embedded],{type:'text/javascript'})):'terrain-worker-v1.js';
+  const src=embedded?URL.createObjectURL(new Blob([embedded],{type:'text/javascript'})):'terrain-worker-v3.js';
   try{terrainWorker=new Worker(src)}finally{if(embedded)URL.revokeObjectURL(src)}
   terrainWorker.onmessage=({data:{id,tiles,error}})=>{
    const task=workQueue.get(id);
    workQueue.delete(id);
    if(error)task.reject(Error(error));
-   else task.resolve(tiles.map(({tile,spill})=>{tile.spill=spill;return tile}))
+   else task.resolve(tiles.map(({tile,spill,offsets,coverage})=>{if(coverage)tile.coverage=coverage;tile.spill=spill;if(offsets)tile.offsets=offsets;return tile}))
   };
   terrainWorker.onerror=()=>{
    terrainWorker.terminate();terrainWorker=null;
@@ -20,7 +20,7 @@ function decodeTerrain(raw,step){
  return new Promise((resolve,reject)=>{
   const id=++workId;
   workQueue.set(id,{resolve,reject});
-  terrainWorker.postMessage({id,raw,step},typeof raw==='string'?[]:[raw.buffer])
+  terrainWorker.postMessage({id,raw,step,packed},typeof raw==='string'?[]:[raw.buffer])
  })
 }
 async function terrainBytes(url){
@@ -38,14 +38,16 @@ async function terrainBytes(url){
  }
 }
 async function readGrid(url,step){
+ const packed=url.endsWith('.coast.zst')||url.endsWith('.coast.zst.js');
  if(url.endsWith('.zst.js')){
   const script=document.createElement('script');
   script.src=url;
   try{
    await new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;document.head.append(script)});
-   return decodeTerrain(script.terrain,step)
+   return decodeTerrain(script.terrain,step,packed)
   }finally{script.remove()}
  }
+ if(packed||step>8)return decodeTerrain(await terrainBytes(url),step,packed);
  if(url.endsWith('.zst')){
   const png=url.slice(0,-4)+'.png';
   // During the two Pages deployments the catalogue can still list PNGs.

@@ -5,9 +5,9 @@ Décompressez tout le ZIP, gardez le dossier `Tidalmap-data` à côté de la pag
 
 Interactive tide map for Île Renote (Trégastel) and Pleubian, France. The interface is in French.
 
-Run `python3 make.py --site` and serve `site/` with `python3 -m http.server -d site` to use the published terrain. For offline builds, first run `git clone --depth 1 https://github.com/GaetanLDL/Tidalmap-data.git ../Tidalmap-data` or set `TIDALMAP_TILES` to the checkout’s tiles directory. Run `python3 make.py` and open `index.html` in a browser. The [data repository](https://github.com/GaetanLDL/Tidalmap-data) includes one Litto3D block for Renote (0220_6880) and a 29-block Pleubian mosaic spanning 30 × 30 km with 542 supplied 1 km grids. Keep the offline data directory next to the HTML. Startup loads one overview for Renote or four for Laneros or Paimpol and 29 for Presqu'île sauvage. Failed overviews are retried automatically and can be requested again with Réessayer. Zooming loads visible 1 km grids, with up to 64 cached. The desktop viewer stays at 4 m when a finer view would exceed this budget. Phones start with 8 m overviews, load 4 m blocks and 1 m grids on demand and cache up to 16 detailed images. Their initial rendering limit is 1024 px and can be changed under Affichage.
+Run `python3 make.py --site` and serve `site/` with `python3 -m http.server -d site` to use the published terrain. For offline builds, first run `git clone --depth 1 https://github.com/GaetanLDL/Tidalmap-data.git ../Tidalmap-data` or set `TIDALMAP_TILES` to the checkout’s tiles directory. Run `python3 make.py` and open `index.html` in a browser. The [data repository](https://github.com/GaetanLDL/Tidalmap-data) includes one Litto3D block for Renote (0220_6880) and a 29-block Pleubian mosaic spanning 30 × 30 km with 542 supplied 1 km grids. Keep the offline data directory next to the HTML. Startup loads one overview per tile in the selected zone. The shared Pleubian mosaic starts at 8 m and loads finer data on demand. Switching zones keeps only overlapping tiles in memory. Failed overviews are retried automatically and can be requested again with Réessayer. Zooming loads visible 1 km grids, with up to 64 cached. The desktop viewer stays at 4 m when a finer view would exceed this budget. Phones start with 8 m overviews, load 4 m blocks and 1 m grids on demand and cache up to 16 detailed images. Their initial rendering limit is 1024 px and can be changed under Affichage.
 
-- Open `?dalle=pleubian` for Presqu'île sauvage or `?dalle=laneros` for Pleubian — Laneros (0250_6880, 0255_6880, 0250_6885, 0255_6885). The Paimpol view (`?dalle=paimpol`) uses 0255_6875, 0260_6875, 0255_6870 and 0260_6870 with the shared Pleubian tide prediction. The old centre and individual block links remain supported. Switching between Pleubian views preserves the selected time and settings. All 29 Pleubian blocks share one tide prediction and a connected flood calculation.
+- Open `?dalle=jaudy`, `?dalle=trieux` or `?dalle=brehat` for the two estuaries or Île de Bréhat, and `?dalle=laneros` for Pleubian — Laneros (0250_6880, 0255_6880, 0250_6885, 0255_6885). The Paimpol view (`?dalle=paimpol`) uses 0255_6875, 0260_6875, 0255_6870 and 0260_6870 with the shared Pleubian tide prediction. The old centre and individual block links remain supported. Switching between Pleubian views preserves the selected time and settings. All 29 Pleubian blocks share one tide prediction and a connected flood calculation.
 - The initial view fits the width of the selected area, aligned with the northern edge. It follows window resizing until the first pan or zoom.
 - Drag to pan, pinch or scroll to zoom around the pointer. Double-click zooms in, Shift + double-click zooms out.
 - On a phone, drag with one finger and pinch with two. Tap the play button on the map to start or pause. In full screen, drag the 24-hour slider to change time or tap the arrows at its ends to step by one day. Tap the time in the map readout to return to the current date and time. A green dot indicates live mode.
@@ -37,7 +37,7 @@ Include all source grids together so the flood calculation crosses boundaries. T
 
 ## Model and sources
 
-Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. At Pont Canada on the Jaudy, a local hydraulic opening connects the surveyed channel margins through the unsurveyed centre during flood calculation. Only missing cells in the Lambert-93 window 243350 ≤ X < 243440 and 6871730 < Y ≤ 6871840 can transmit flow under this assumption. They remain missing in the displayed terrain. The crossing contributes no additional sill, so downstream thresholds still apply. This is a connectivity assumption, not measured bathymetry. Run `python3 check_jaudy.py` after rebuilding the Presqu’île sauvage mosaic.
+Terrain from Litto3D Bretagne, Shom / IGN, distribution dated 2023-10-11, 1 m resolution, Lambert-93 / IGN69. Flood connectivity uses four neighbors from the north, west and east edges of the mosaic. At Pont Canada on the Jaudy, a local hydraulic opening connects the surveyed channel margins through the unsurveyed centre during flood calculation. Only missing cells in the Lambert-93 window 243350 ≤ X < 243440 and 6871730 < Y ≤ 6871840 can transmit flow under this assumption. They remain missing in the displayed terrain. The crossing contributes no additional sill, so downstream thresholds still apply. This is a connectivity assumption, not measured bathymetry. Run `python3 check_jaudy.py` after rebuilding the shared Pleubian mosaic.
 
 The renderer uses centimetre flood thresholds. One water level is applied across the map. Retention is approximate. Currents and wave run-up are omitted. Do not use for navigation, crossing times or flood safety.
 
@@ -49,7 +49,7 @@ The optional weather mode uses [Open-Meteo Marine](https://open-meteo.com/en/doc
 
 ### Trieux south of Lézardrieux
 
-Open `?dalle=pleubian&vue=trieux` to centre on the channel. The four binary masks in `masks/trieux` are derived from Shom / IGN Litto3D Bretagne source rasters dated 2023-10-11 (Masque_Source, code 69). Only fictitious cells at −4.50 m IGN69 are hidden. The original flood calculation is retained. Regenerate these masks from the matching source rasters when updating the survey.
+Open `?dalle=trieux&vue=trieux` to centre on the channel. The four binary masks in `masks/trieux` are derived from Shom / IGN Litto3D Bretagne source rasters dated 2023-10-11 (Masque_Source, code 69). Only fictitious cells at −4.50 m IGN69 are hidden. The original flood calculation is retained. Regenerate these masks from the matching source rasters when updating the survey.
 
 ## Verification
 
@@ -77,9 +77,26 @@ The map displays internal render dimensions and measured redraw FPS during conti
 
 ### Multiresolution
 
-The source is the Shom / IGN 1 m MNT, with elevations encoded to centimetres (the finest spacing found in this block). The browser builds 2, 4 and 8 m overview grids from aligned 2 × 2 groups. Each group uses a valid sample nearest the mean height, its spill threshold, plus average hillshade. Groups with fewer than two valid cells are masked. Overview grids can hide small rocks or pools. No extra detail is synthesized below one metre.
+The Shom / IGN terrain stores centimetre heights and hydraulic sills.
+The viewer selects 1, 2, 4, 8, 16, 32 or 64 m based on metres per rendered
+pixel. The 64 m grid takes over at the geometric midpoint between 32 and
+64 m (about 45.3 m per pixel). Finer levels retain their original thresholds.
+The terrain probe uses the displayed grid. The browser derives 2 m
+from 1 m detail, and requests the other levels directly. Coarser grids can
+hide small rocks and pools. They do not change the underlying flood calculation.
 
-The renderer chooses the largest spacing no greater than the metres per rendered pixel, down to 1 m. The status shows the active spacing. “Forcer la grille de 1 m” bypasses the overview grids, though the viewport can still undersample terrain. Hovering reads the original 1 m cell in all modes. The full-resolution flood calculation runs before overview selection. Rebuild any additional blocks using the current build.py before packaging.
+Run `python3 pack_overviews.py` after generating `littoral.json` and before
+regenerating the data catalogue. This generates `overviews.json` and three
+Zstandard files per tile. The 16–64 m cells use the measured 8 m sample
+nearest the mean height and its corresponding sill. Each file retains a
+bit mask at 8 m spacing. Partial rows and columns at the east and south
+edges are bounded by the 5 km tile.
+
+The viewer loads visible tiles first. Its buffer extends 12% of the shorter
+viewport dimension, between 200 and 1500 metres. New high-resolution grids
+are requested only inside the viewport. Previously visited detail can be
+kept within this buffer. Grids outside it are released from the renderer.
+The browser's persistent cache is managed separately.
 
 ### Shoreline
 
@@ -97,3 +114,62 @@ Hardware WebGL 2 is enabled by default. The GPU applies the water palette, wet/d
 Each .zst frame contains four byte planes (low then high for elevation, low then high for spill residual). Both fields use row-wise 16-bit zigzag deltas. Elevation is in centimetres offset by 32768, with 65535 reserved for gaps. The residual is relative to elevation minus 32168 clamped to 0–1201. See terrain_codec.py for the reference encoder and decoder. A worker reconstructs hillshade from the current grid and transfers the decoded buffers to the viewer. Overview shading may differ from earlier PNGs. The portable build embeds the same worker and decoder for file URLs.
 
 The vendored JavaScript and WebAssembly files come from @bokuweb/zstd-wasm 0.0.28 (dist/web). License notices are included in the worker.
+
+### Carte des zones
+
+Le lien `?carte=1` ouvre la carte des emprises. Les contours sont calculés
+à partir des dalles de chaque zone, y compris les sous-ensembles de
+Laneros et de Paimpol. Le fond côtier intégré dans `coast.svg` provient de
+[Plan IGN](https://data.geopf.fr/tms/1.0.0/PLAN.IGN/metadata.json)
+(© IGN, Licence Ouverte 2.0, couche hydro_surf au zoom 10). Les surfaces
+ont été réunies en Lambert-93 et simplifiées à 45 m pour cet aperçu.
+
+### Littoral de Bihit à Bilfot
+
+La vue `?dalle=littoral` réunit les 48 dalles retenues à partir de
+49 emprises distinctes. La dalle 0235_6875 est hors masque. La marée
+de Pleubian sert de référence unique pour cette vue. La vue
+`?dalle=septiles` utilise celle de Perros-Guirec. Les données expérimentales
+des ruisseaux restent celles de la station sélectionnée.
+
+Le découpage est permanent. Les seuils de connexion sont calculés avant le
+découpage. Chaque cellule de 8 m contenant un point mesuré relié à la mer
+à +6 m IGN69 ou moins est conservée, puis la marge de 200 m est appliquée
+sur la mosaïque. Les extrémités sont approximatives. Le masque conserve
+les fonds mesurés et les estrans, y compris autour des îles.
+
+Pour compléter les sources de `mosaics.py`, extraire les MNT 1 m IGN69
+des dalles 0210, 0215, 0220, 0225, 0230 sur la rangée 6885 et des mêmes
+dalles sauf 0215 sur la rangée 6890. Pour chaque dalle supplémentaire,
+exécuter `TIDALMAP_TILES=/chemin/supplement python3 build.py --origin 0220_6885 /chemin/0220_6885`
+en adaptant son identifiant. Puis exécuter
+`python3 pack_littoral.py /chemin/supplement` avec NumPy et SciPy.
+Le fichier `littoral.json` référence chaque grille partagée une fois,
+les grilles partielles sous `tiles/0210_6890` et les grilles entièrement
+conservées à leur emplacement original. Les entrées nulles ne déclenchent
+aucune requête. Régénérer le catalogue des données et la page avec
+`catalog.py` et `make.py` après toute modification.
+
+### Découpage du Jaudy
+
+Le masque spécifique du Jaudy part de chaque cellule de 8 m contenant au moins
+un point mesuré à 1 m dont le seuil de connexion est inférieur ou égal
+à +6 m IGN69. Il ajoute une marge de 200 m par distance euclidienne.
+Après ajout de la marge, seule la composante connexe du Jaudy est
+retenue (huit voisins par cellule, point de départ Lambert-93 à
+244500, 6875000). Sur 0240_6885, la limite ouest avant ajout de la marge
+suit le méridien de grille de la pointe du Château (X = 243860 m).
+Le lien `?dalle=jaudy&vue=chateau` centre la carte sur la pointe. L’anse de Gouermel est ainsi exclue de la simulation.
+Les seuils sont calculés avant le découpage sur la mosaïque complète.
+Le même masque à 8 m s’applique aux sept résolutions. Les aperçus à
+8 et 4 m sont découpés avant compression. À 1 m, les grilles de 1 km
+entièrement incluses sont réutilisées, les grilles partielles sont
+découpées et les autres sont ignorées. La grille à 2 m est dérivée
+de celle à 1 m. Le décodeur utilise des tableaux temporaires rectangulaires
+puis conserve les cellules utiles et un index par blocs de 8 m.
+
+Après modification du relief ou des limites, exécuter `python3 coastal_mask.py`
+puis `python3 pack_coast.py` avec NumPy et SciPy. Régénérer le catalogue
+avec `python3 catalog.py` dans Tidalmap-data et publier les fichiers
+`*.coast.zst` avec les données. Le site utilise `jaudy-mask.json` et
+`jaudy-frames.json` lors de la compilation par `make.py`.

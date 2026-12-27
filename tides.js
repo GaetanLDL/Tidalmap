@@ -1,9 +1,13 @@
 // UTide astronomical arguments and nodal factors sampled weekly after
 // removal of each constituent's fast rotation. UTC throughout.
 const models=/*HARMONICS*/;
-const station=isMilliau?models.milliau:isPleubian?models.pleubian:models.renote;
+let station=isGrande?models.grande:isPerros?models.perros:isPortBlanc?models.portblanc:isMilliau?models.milliau:isPleubian?models.pleubian:models.renote;
 const HOUR=3600000,DAY=24*HOUR;
 function harmonic(st,t){
+ if(st.coastal){
+  const basis=basisAt(t);
+  return basis?[dot71(st.coastal,0,basis[0]),100*dot71(st.coastal,0,basis[1])]:null
+ }
  const h=(t-models.epoch)/HOUR,week=Math.floor(h/168),u=h/168-week;
  const a=st.coeff[week],b=st.coeff[week+1];
  if(!a||!b)return null;

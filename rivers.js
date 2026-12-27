@@ -1,11 +1,18 @@
 let riverData,osmRivers;
 async function loadRivers(){
  const source=(/*RIVER_SOURCES*/{})[activeZone];
- if(typeof source==='string'){
+ if(source.endsWith('.js')){
+  const script=document.createElement('script');
+  script.src=source;
+  try{
+   await new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;document.head.append(script)});
+   riverData=JSON.parse(script.rivers)
+  }finally{script.remove()}
+ }else{
   const response=await fetch(source);
   if(!response.ok)throw Error(response.status);
   riverData=await response.json()
- }else riverData=source;
+ }
  osmRivers=riverData[2];
  for(const [,line] of riverData[1]){
   let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
@@ -16,9 +23,12 @@ async function loadRivers(){
 }
 let poolOverlay;
 let poolPixels,riverPaths;
-$('osmCompare').hidden=isPleubian||isMilliau;
+$('osmCompare').hidden=!isRenote;
+if(isGrande)$('osmArea').textContent='Île-Grande';
+if(isPerros)$('osmArea').textContent='Perros-Guirec';
+if(isPortBlanc)$('osmArea').textContent='Penvénan – Port-Blanc';
 if(isMilliau)$('osmArea').textContent='Trébeurden – Milliau';
-if(isPleubian)$('osmArea').textContent='Pleubian–Laneros et Paimpol';
+if(isPleubian)$('osmArea').textContent='Jaudy, Trieux, Bréhat, Pleubian–Laneros et Paimpol';
 $('osmCompare').onclick=()=>{
  if(!ready)return;
  $('riverOn').checked=$('riverOsm').checked=$('riverTemp').checked=true;
@@ -27,7 +37,7 @@ $('osmCompare').onclick=()=>{
 };
 function riverControls(){
  $('riverCompare').textContent=$('riverFill').checked?'Masquer le remplissage':'Afficher le remplissage';
- $('riverHint').textContent=!isPleubian&&!isMilliau&&!$('riverTemp').checked?'Les prolongements IGN temporaires sont masqués.':'';
+ $('riverHint').textContent=isRenote&&!$('riverTemp').checked?'Les prolongements IGN temporaires sont masqués.':'';
 
  $('riverDist').disabled=!$('riverTrace').checked&&!$('riverFill').checked;
  $('riverFillOptions').hidden=!$('riverFill').checked;
@@ -43,6 +53,17 @@ function riverOverlay(left,top,retained,minimum){
  const channels=$('riverTrace').checked||$('riverFill').checked;
  if(!vectors&&!channels&&!$('riverPools').checked)return;
  ctx.save();
+ const mask=coastalMask();
+ if(mask){
+  if(!mask.clip){
+   mask.clip=new Path2D();
+   mask.rows.forEach((runs,y)=>{
+    for(let i=0;i<runs.length;i+=2)mask.clip.rect((runs[i]-1250)*8,(y-625)*8,(runs[i+1]-runs[i])*8,8)
+   })
+  }
+  ctx.setTransform(1/scale,0,0,1/scale,-left/scale,-top/scale);
+  ctx.clip(mask.clip);ctx.resetTransform()
+ }
  ctx.globalAlpha=Number($('riverAlpha').value)/100;
  if($('riverPools').checked&&retained&&level!==null){
   poolOverlay??=document.createElement('canvas');
@@ -55,7 +76,9 @@ function riverOverlay(left,top,retained,minimum){
   const tide=600+100*level;
   for(let i=0;i<count;i++){
    const s=spills[i],j=addresses[i],z=ground[j];
-   if(s<=tide||s===0||s-z<=minimum||!(retained[s]-z>minimum+1e-8))continue;
+   if(field){
+    if(s<=mix4(field.z,field.data,i*7)||(engine==='GPU'?field.packed[i]:field.rows[j])<0)continue
+   }else if(s<=tide||s===0||s-z<=minimum||!(retained[s]-z>minimum+1e-8))continue;
    const k=j*4;
    pixels[k]=185;pixels[k+1]=88;pixels[k+2]=255;pixels[k+3]=198
   }
@@ -90,11 +113,11 @@ function riverOverlay(left,top,retained,minimum){
   if((fill||trace)&&level!==null){
    const path=new Path2D(),water=new Path2D(),limit=$('riverDist').value===$('riverDist').max?Infinity:Number($('riverDist').value);
    const depth=Number($('riverDepth').value),step=metres;
-   const dry=cell=>cell&&waterDepth(cell,level,retained,minimum)===0;
+   const dry=(cell,x,y)=>cell&&(localWater(x,y,cell)?.depth??waterDepth(cell,level,retained,minimum))===0;
    // Sample each section from the centre out. Stop at the first bank or wet cell.
    function section(x,y,nx,ny){
     const bed=terrainAt(x,y);
-    if(!dry(bed))return false;
+    if(!dry(bed,x,y))return false;
     const surface=bed.z+depth;
     const mark=(a,b)=>water.rect(Math.floor(a/step)*step,Math.floor(b/step)*step,step,step);
     mark(x,y);
@@ -102,7 +125,7 @@ function riverOverlay(left,top,retained,minimum){
      for(let r=step/2;r<=12;r+=step/2){
       const a=x+side*r*nx,b=y+side*r*ny;
       const cell=terrainAt(a,b);
-      if(!dry(cell)||cell.z>=surface)break;
+      if(!dry(cell,a,b)||cell.z>=surface)break;
       mark(a,b)
      }
     }
@@ -119,7 +142,7 @@ function riverOverlay(left,top,retained,minimum){
      if(!profile&&length>limit)break;
      if(profile){
       // Poul-Palud and OSM: use 1 m sections, independently of screen resolution.
-      const tide=600+level*100;
+      const tide=600+(localWater(x,y)?.sea??level)*100;
       if(sill<=tide&&z+600<tide)break;
       if(i)path.lineTo(x,y);else path.moveTo(x,y);
       if(fill&&x>left-14&&x<left+width*scale+14&&y>top-14&&y<top+height*scale+14){
@@ -131,7 +154,7 @@ function riverOverlay(left,top,retained,minimum){
       if(i+1<line.length)length+=Math.hypot(line[i+1][0]-x,line[i+1][1]-y);
       continue
      }
-     if(!dry({z:z+600,sill}))break;
+     if(!dry({z:z+600,sill},x,y))break;
      if(i)path.lineTo(x,y);else path.moveTo(x,y);
      if(i+1===line.length)break;
      const dx=line[i+1][0]-x,dy=line[i+1][1]-y,d=Math.hypot(dx,dy);
@@ -151,7 +174,7 @@ function riverOverlay(left,top,retained,minimum){
  ctx.restore()
 }
 function riverDemo(poul=false){
- if(isPleubian||isMilliau)return;
+ if(!isRenote)return;
  stop();
  $('mode').value='harmonic';
  localTide(Number.isFinite(selected)?selected:Date.now());
@@ -165,7 +188,7 @@ function riverDemo(poul=false){
  fitNorth=false;cx=poul?2970:1006;cy=poul?1770:2080;span=poul?390:180;
  update(low[0]);draw()
 }
-$('riverDemoBox').hidden=isPleubian||isMilliau;
+$('riverDemoBox').hidden=!isRenote;
 $('riverDemo').onclick=()=>riverDemo();
 $('poulFull').onclick=()=>{
  if(!ready)return;
@@ -197,7 +220,7 @@ function lanDemo(x,y,size){
 }
 for(const button of document.querySelectorAll('[data-lan]'))button.onclick=()=>lanDemo(...button.dataset.lan.split(',').map(Number));
 function pointeDemo(){
- if(isPleubian||isMilliau)return;
+ if(!isRenote)return;
  riverDemo(true);
  $('osmFeed').checked=true;
  cx=4050;cy=1510;span=400;draw()

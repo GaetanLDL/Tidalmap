@@ -38,12 +38,18 @@ if __name__=='__main__':
     data=np.vstack([np.loadtxt(f) for f in sorted(glob.glob('[0-9]*.csv'))])
     valid=(data[:,1:]!=-32768).all(axis=1)&(data[:,0]-2208988800<ts('2026-12-01'))
     t,x,d=data[valid].T
-    if '--pleubian' in sys.argv or '--milliau' in sys.argv:
+    if {'--pleubian','--milliau','--portblanc','--perros','--grande'}.intersection(sys.argv):
         from pathlib import Path
         target=Path(__file__).resolve().parents[2]/'harmonics.json'
         stations=json.loads(target.read_text())
         assert len(t)>4600 and len(set(t))==len(t) and stations['epoch']==first*1000
-        if '--milliau' in sys.argv:
+        if '--grande' in sys.argv:
+            stations['grande']=prepare(t-2208988800,(x-d)*.0015259255,48.811196,True,.437)
+        elif '--perros' in sys.argv:
+            stations['perros']=prepare(t-2208988800,(x-d)*.0015259255,48.838232,True,.531)
+        elif '--portblanc' in sys.argv:
+            stations['portblanc']=prepare(t-2208988800,(x-d)*.0015259255,48.854003,True,.432)
+        elif '--milliau' in sys.argv:
             stations['milliau']=prepare(t-2208988800,(x-d)*.0015259255,48.770642,True,.437)
         else:
             stations['pleubian']=prepare(t-2208988800,(x-d)*.0015259255,48.883292,True,.426)

@@ -1,10 +1,14 @@
 // RGB terrain tiles store offset centimetres in RG, hillshade in B.
 // A sample and its spill threshold always travel together.
 function coarsen(src,n){
- const dst=new Uint8ClampedArray(n*n);
- dst.spill=new Uint16Array(n*n/4);
+ // Packed grids are contiguous 8 x 8 patches. Reduce each patch in place
+ // in the ordering, retaining the shared patch index at the 2 m level.
+ if(src.offsets)n=n/125;
+ const dst=new Uint8ClampedArray(src.length/4);
+ if(src.offsets)dst.offsets=src.offsets;
+ dst.spill=new Uint16Array(dst.length/4);
  let out=0;
- for(let y=0;y<n;y+=2)for(let x=0;x<n;x+=2){
+ for(let y=0;y<src.length/(4*n);y+=2)for(let x=0;x<n;x+=2){
   const first=y*n+x;
   let sum=0,light=0,count=0;
   for(let i=0;i<4;i++){
@@ -35,19 +39,36 @@ function pyramid(tiles){
  }
  return levels
 }
+// Switch between the two coarsest grids at their geometric midpoint.
+const overviewThreshold=Math.sqrt(32*64);
 function resolution(mpp){
- return mpp>=8?8:mpp>=4?4:mpp>=2?2:1
+ return mpp>=overviewThreshold?64:mpp>=32?32:mpp>=16?16:mpp>=8?8:mpp>=4?4:mpp>=2?2:1
+}
+function patchIndex(offsets,x,y,side){
+ const patch=offsets[Math.floor(y/side)*125+Math.floor(x/side)];
+ return patch===65535?-1:(patch*side+y%side)*side+x%side
+}
+// A 5 km tile does not divide evenly by 16, 32 or 64. Use local metre
+// coordinates so the short last row and column never shift the next tile.
+function overviewIndex(tile,x,y,step){
+ const bit=Math.floor(y/8)*625+Math.floor(x/8);
+ if(!(tile.coverage[bit>>3]&(1<<(bit&7))))return -1;
+ return Math.floor(y/step)*Math.ceil(5000/step)+Math.floor(x/step)
 }
 function terrainAt(x,y){
  x=Math.floor(x);y=Math.floor(y);
  const bx=Math.floor(x/5000),by=Math.floor(y/5000);
  const group=grid.get(bx+','+by);
  if(!group)return null;
+ const mask=coastalMask();
+ if(mask&&!maskContains(mask,(Math.floor(y/8)+625)*1250+Math.floor(x/8)+1250))return null;
  x-=bx*5000;y-=by*5000;
  const index=Math.floor(y/1000)*5+Math.floor(x/1000);
- const step=metres,t=group[step]?.[index];
+ const step=metres,t=group[step]?.[step>8?0:index];
  if(!t)return null;
- const i=Math.floor(y%1000/step)*(1000/step)+Math.floor(x%1000/step);
+ const u=Math.floor(x%1000/step),v=Math.floor(y%1000/step);
+ const i=step>8?overviewIndex(t,x,y,step):t.offsets?patchIndex(t.offsets,u,v,8/step):v*(1000/step)+u;
+ if(i<0||!t.length)return null;
  const code=t[i*4]*256+t[i*4+1];
  return code===65535?null:{z:code-32168,sill:t.spill[i]}
 }
@@ -71,7 +92,10 @@ for(let code=0,i=1;code<65535;code++){
 let viewKey='',samples,addresses,spills,count=0,metres=1;
 // Harmonic maxima over 2020–2035 from analysis/tides/peak.cjs.
 // Spill values are centimetres above -6 m IGN69.
-const highestTide=isMilliau?5.173523599006628:isPleubian?5.690681487465287:5.281555244647195;
+const highestTide=isGrande?5.132892479235093:isPerros?5.4204432465986105:isPortBlanc?5.38982366541876:isMilliau?5.173523599006628:isPleubian?5.690681487465287:5.281555244647195;
+if(isGrande)$('peakInfo').textContent='à l’Île-Grande de 2020 à 2035 (+5,13 m IGN69)';
+if(isPerros)$('peakInfo').textContent='à Perros-Guirec de 2020 à 2035 (+5,42 m IGN69)';
+if(isPortBlanc)$('peakInfo').textContent='à Port-Blanc de 2020 à 2035 (+5,39 m IGN69)';
 if(isMilliau)$('peakInfo').textContent='à Milliau de 2020 à 2035 (+5,17 m IGN69)';
 if(isPleubian)$('peakInfo').textContent='à Pleubian de 2020 à 2035 (+5,69 m IGN69)';
 let planClip,ground,poolSurface;
@@ -79,10 +103,12 @@ function planThreshold(){
  return $('plan').checked&&$('planMask').checked?Math.floor(600+100*Math.max(highestTide,level??0)):0
 }
 function sampleView(left,top,a){
+ const mask=coastalMask();
  const threshold=planThreshold();
  planClip=threshold?new Path2D():null;
  const land=threshold?new Uint8Array(width):null;
- const total=width*height,n=1000/metres,highlight=$('missing').checked,shaded=$('hillshade').checked;
+ const unit=metres>8?1:metres;
+ const total=width*height,n=1000/unit,highlight=$('missing').checked,shaded=$('hillshade').checked;
  shoreMask=new Uint8Array(total);
  ground=new Int32Array(total);poolSurface=new Float32Array(total);
  if(!samples||samples.length<total){
@@ -90,25 +116,29 @@ function sampleView(left,top,a){
  }
  count=0;
  const cols=new Int32Array(width);
- for(let i=0;i<width;i++)cols[i]=Math.floor((left+(i+.5)*scale)/metres);
+ for(let i=0;i<width;i++)cols[i]=Math.floor((left+(i+.5)*scale)/unit);
  let p=0;
  for(let j=0;j<height;j++){
-  const y=Math.floor((top+(j+.5)*scale)/metres),by=Math.floor(y/(5*n)),localY=y-by*5*n;
+  const y=Math.floor((top+(j+.5)*scale)/unit),by=Math.floor(y/(5*n)),localY=y-by*5*n;
   const row=Math.floor(localY/n)*5,off=localY%n*n;
+  const maskRow=mask?(Math.floor(y*unit/8)+625)*1250:0;
   let last=-99,block;
   if(land)land.fill(0);
   for(let i=0;i<width;i++){
    const raw=cols[i],bx=Math.floor(raw/(5*n)),x=raw-bx*5*n;
    if(bx!==last){last=bx;block=grid.get(bx+','+by)?.[metres]}
-   if(!block){shoreMask[p>>2]=255;a[p++]=29;a[p++]=54;a[p++]=65;a[p++]=255;continue}
-   const tile=block[row+Math.floor(x/n)],q=(off+x%n)*4;
+   if(!block){shoreMask[p>>2]=255;a.fill(0,p,p+4);p+=4;continue}
+   // WebGL composites premultiplied colors over the orthophoto. Transparent RGB must be zero.
+   if(mask&&!maskContains(mask,maskRow+Math.floor(raw*unit/8)+1250)){
+    shoreMask[p>>2]=255;a.fill(0,p,p+4);p+=4;continue
+   }
+   const tile=block[metres>8?0:row+Math.floor(x/n)];
+   const q=!tile?.length?-1:metres>8?4*overviewIndex(tile,x,localY,metres):(tile.offsets?patchIndex(tile.offsets,x%n,localY%n,8/metres):off+x%n)*4;
+   if(q<0){shoreMask[p>>2]=255;a.fill(0,p,p+4);p+=4;continue}
    const z=tile[q]*256+tile[q+1],shade=shaded?tile[q+2]:128;
    if(z===65535){
     shoreMask[p>>2]=255;
-    a[p++]=highlight?255:59;
-    a[p++]=highlight?255:67;
-    a[p++]=highlight?255:76;
-    a[p++]=highlight?255:0;continue
+    a.fill(highlight?255:0,p,p+4);p+=4;continue
    }
    ground[p>>2]=z-32168;
    const sill=tile.spill[q>>2];
@@ -133,16 +163,17 @@ function paintTide(a,fresh,retained,minimum,start=0,end=count){
  const tide=level*100+600;
  for(let i=start;i<end;i++){
   const sample=samples[i],code=sample&65535,z=code-32168,sill=spills[i];
-  if(!fresh&&sill>tide&&sill<=z&&!shoreMask[addresses[i]])continue;
+  if(!field&&!fresh&&sill>tide&&sill<=z&&!shoreMask[addresses[i]])continue;
   const l=((sample>>>16)&255)/128,p=addresses[i]*4,c=code*3;
   const held=retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8;
-  const wet=held||tide>=sill;
-  poolSurface[addresses[i]]=held?retained[sill]:0;
+  const local=field?field.rows[addresses[i]]:-1;
+  const wet=field?local>=0:held||tide>=sill;
+  poolSurface[addresses[i]]=field?(wet?local:0):held?retained[sill]:0;
   shoreMask[addresses[i]]=wet?254:0;
   if(!wet){
    a[p]=dryColor[c]*l;a[p+1]=dryColor[c+1]*l;a[p+2]=dryColor[c+2]*l
   }else{
-   const depth=(held?retained[sill]:tide)-z;
+   const depth=(field?local:held?retained[sill]:tide)-z;
    const d=Math.min(599,Math.max(0,depth*.2)),n=Math.floor(d);
    const from=water[n],to=water[n+1],wl=.55+.45*l,t=(d-n)*wl,f=wl-t;
    a[p]=from[0]*f+to[0]*t;

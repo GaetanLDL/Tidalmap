@@ -17,3 +17,24 @@ Renote, Pleubian–Laneros et Paimpol utilisent également les données [© cont
 en Lambert-93 à (215000, 6875000). Les 69 tracés IGN et 33 tracés
 OpenStreetMap sont complétés par cinq profils de chenaux estimés sur
 le relief Litto3D. Ces profils ne mesurent pas un débit.
+
+### Penvénan – Port-Blanc
+
+`0235_6880.json` couvre les dalles 0230_6880, 0235_6880, 0240_6880,
+0235_6885 et 0240_6885 avec une origine
+en Lambert-93 à (235000, 6880000). Il contient 306 tracés IGN, 80 tracés
+OpenStreetMap et seize profils de chenaux estimés sur le relief Litto3D.
+
+### Perros-Guirec
+
+`0225_6880.json` couvre les dalles 0225_6880, 0230_6880, 0225_6875 et
+0230_6875 avec une origine Lambert-93 à (225000, 6880000). Les 460 tracés
+IGN et les 102 tracés OpenStreetMap sont complétés par 12 profils de
+chenaux estimés sur le relief Litto3D.
+
+### Île-Grande
+
+`0215_6880.json` couvre les dalles 0210_6880 et 0215_6880, avec une
+origine Lambert-93 à (215000, 6880000). Il contient 33 tracés IGN,
+6 tracés OpenStreetMap et 14 profils de chenaux estimés sur le relief
+Litto3D. La couverture du relief est partielle au large, surtout à l’ouest.
