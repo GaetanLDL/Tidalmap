@@ -31,3 +31,12 @@ node analysis/tides/peak.cjs
 Le dernier script recherche le maximum de chaque série entre 2020 et 2035 pour le masque IGN dans terrain.js. Vérifier les dates des fichiers récupérés avant chaque ajustement. Les indices temporels du serveur peuvent évoluer.
 
 Pour Pleubian, l’ajustement des 35 composantes utilise 4 726 valeurs de novembre 2025 à novembre 2026. L’écart quadratique moyen sur les 276 points réservés de décembre 2026 est de 9,2 cm relativement au modèle Ifremer. Ce contrôle ne mesure ni les erreurs du modèle océanographique, ni celles du rattachement à IGN69.
+
+### Trébeurden – Île Milliau
+
+Pour Milliau, utiliser le point MANW250 (ligne 144, colonne 175) à
+48,770642° N et 3,616103° O et lancer `fit.py --milliau` avec les séries
+du point. Le niveau moyen de Trébeurden (RAM du Shom) vaut
+5,480 − 5,043 = 0,437 m IGN69. L’ajustement porte sur 4 726 échantillons
+de novembre 2025 à novembre 2026. La comparaison de décembre 2026
+porte sur le même modèle, sans validation par des observations locales.

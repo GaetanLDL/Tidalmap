@@ -16,7 +16,8 @@ async function loadRivers(){
 }
 let poolOverlay;
 let poolPixels,riverPaths;
-$('osmCompare').hidden=isPleubian;
+$('osmCompare').hidden=isPleubian||isMilliau;
+if(isMilliau)$('osmArea').textContent='Trébeurden – Milliau';
 if(isPleubian)$('osmArea').textContent='Pleubian–Laneros et Paimpol';
 $('osmCompare').onclick=()=>{
  if(!ready)return;
@@ -26,7 +27,7 @@ $('osmCompare').onclick=()=>{
 };
 function riverControls(){
  $('riverCompare').textContent=$('riverFill').checked?'Masquer le remplissage':'Afficher le remplissage';
- $('riverHint').textContent=!isPleubian&&!$('riverTemp').checked?'Les prolongements IGN temporaires sont masqués.':'';
+ $('riverHint').textContent=!isPleubian&&!isMilliau&&!$('riverTemp').checked?'Les prolongements IGN temporaires sont masqués.':'';
 
  $('riverDist').disabled=!$('riverTrace').checked&&!$('riverFill').checked;
  $('riverFillOptions').hidden=!$('riverFill').checked;
@@ -150,7 +151,7 @@ function riverOverlay(left,top,retained,minimum){
  ctx.restore()
 }
 function riverDemo(poul=false){
- if(isPleubian)return;
+ if(isPleubian||isMilliau)return;
  stop();
  $('mode').value='harmonic';
  localTide(Number.isFinite(selected)?selected:Date.now());
@@ -164,7 +165,7 @@ function riverDemo(poul=false){
  fitNorth=false;cx=poul?2970:1006;cy=poul?1770:2080;span=poul?390:180;
  update(low[0]);draw()
 }
-$('riverDemoBox').hidden=isPleubian;
+$('riverDemoBox').hidden=isPleubian||isMilliau;
 $('riverDemo').onclick=()=>riverDemo();
 $('poulFull').onclick=()=>{
  if(!ready)return;
@@ -196,7 +197,7 @@ function lanDemo(x,y,size){
 }
 for(const button of document.querySelectorAll('[data-lan]'))button.onclick=()=>lanDemo(...button.dataset.lan.split(',').map(Number));
 function pointeDemo(){
- if(isPleubian)return;
+ if(isPleubian||isMilliau)return;
  riverDemo(true);
  $('osmFeed').checked=true;
  cx=4050;cy=1510;span=400;draw()

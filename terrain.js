@@ -71,7 +71,8 @@ for(let code=0,i=1;code<65535;code++){
 let viewKey='',samples,addresses,spills,count=0,metres=1;
 // Harmonic maxima over 2020–2035 from analysis/tides/peak.cjs.
 // Spill values are centimetres above -6 m IGN69.
-const highestTide=isPleubian?5.690681487465287:5.281555244647195;
+const highestTide=isMilliau?5.173523599006628:isPleubian?5.690681487465287:5.281555244647195;
+if(isMilliau)$('peakInfo').textContent='à Milliau de 2020 à 2035 (+5,17 m IGN69)';
 if(isPleubian)$('peakInfo').textContent='à Pleubian de 2020 à 2035 (+5,69 m IGN69)';
 let planClip,ground,poolSurface;
 function planThreshold(){

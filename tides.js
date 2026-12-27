@@ -1,7 +1,7 @@
 // UTide astronomical arguments and nodal factors sampled weekly after
 // removal of each constituent's fast rotation. UTC throughout.
 const models=/*HARMONICS*/;
-const station=isPleubian?models.pleubian:models.renote;
+const station=isMilliau?models.milliau:isPleubian?models.pleubian:models.renote;
 const HOUR=3600000,DAY=24*HOUR;
 function harmonic(st,t){
  const h=(t-models.epoch)/HOUR,week=Math.floor(h/168),u=h/168-week;

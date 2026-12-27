@@ -10,3 +10,10 @@ Chaque fichier contient les lignes du Plan IGN, les profils estimés sur le reli
 Renote, Pleubian–Laneros et Paimpol utilisent également les données [© contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright) du 26 décembre 2026. Les bases dérivées sont disponibles dans ce répertoire sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Les tracés OSM et leurs profils couvrent Renote, Pleubian–Laneros et la baie de Paimpol. Les 15 profils de Laneros à 1 m remplacent dix anciens tracés à 4 m.
 
 À Paimpol, 21 profils à 1 m remplacent 13 tracés à 4 m. La valeur `lagoon` identifie le trajet possible du trop-plein de Poulafret, déduit du relief indépendamment des tracés IGN et OSM. Le passage du Quinic dans les bassins du port reste indéterminé.
+
+### Trébeurden – Île Milliau
+
+`0215_6875.json` couvre les dalles 0210_6875 et 0215_6875 avec une origine
+en Lambert-93 à (215000, 6875000). Les 69 tracés IGN et 33 tracés
+OpenStreetMap sont complétés par cinq profils de chenaux estimés sur
+le relief Litto3D. Ces profils ne mesurent pas un débit.

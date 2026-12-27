@@ -34,7 +34,7 @@ s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  await checkWorker();
- for(const zone of ['0220_6880','0250_6880']){
+ for(const zone of ['0220_6880','0250_6880','0215_6875']){
   const [lines,paths,osm]=readRiverZone(zone);
   assert(lines.length&&paths.length);
   if(zone==='0220_6880'){
@@ -61,6 +61,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  }
  const [east,north]=lambert93(48.830,-3.510);
  assert.ok(Math.abs(east-222634.30)<.01&&Math.abs(north-6878571.71)<.01);
+ assert.deepEqual(views.milliau,[-5000,0,10000]);assert.equal(zoneOrigin('milliau'),'0215_6875');
  assert.deepEqual(views.laneros,[0,-5000,10000]);
  const example={'0,0':1,'1,0':2,'0,-1':3,'1,-1':4,'-1,0':5};
  assert.deepEqual(Object.values(zoneBlocks(example,'laneros')),[3,4,1,2]);
@@ -284,6 +285,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  $('mode').value='harmonic';
  const t=instant('2026-12-24T09:30:00');await update(t);
  assert(level!==null&&localTide(t)[3]<-100);
+ assert.equal(models.milliau.mean,.437);
  assert.equal(models.pleubian.mean,.426);
  const peakTime=instant('2026-12-24T06:35:00');
  assert(Math.abs(harmonic(models.pleubian,peakTime)[0]-4.56)<.01);

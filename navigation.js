@@ -60,7 +60,7 @@ function settings(){
 }
 for(const id of ['auto','limit','fps'])$(id).oninput=settings;
 settings();
-const [areaWest,areaNorth,areaSize]=isPleubian?views.pleubian:[-5000,-5000,15000];
+const [areaWest,areaNorth,areaSize]=isMilliau?[-7500,-5000,15000]:isPleubian?views.pleubian:[-5000,-5000,15000];
 const areaEast=areaWest+areaSize,areaSouth=areaNorth+areaSize;
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -74,8 +74,8 @@ function resize(){
  }
  // Fit the surveyed width and anchor its north edge until the first pan or zoom.
  if(fitNorth){
-  scale=extent/width;span=scale*Math.min(width,height);
-  cx=west+extent/2;cy=north+scale*height/2
+  scale=isMilliau?Math.max(extent/width,5000/height):extent/width;span=scale*Math.min(width,height);
+  cx=west+extent/2;cy=isMilliau?2500:north+scale*height/2
   if(activeView==="pleubian"&&new URLSearchParams(location.search).get("vue")==="trieux"){
    cx=1210;cy=9970;span=2080;scale=span/Math.min(width,height)
   }
@@ -84,6 +84,15 @@ function resize(){
  const maxY=mobile||fitNorth?Math.max(areaSouth,north+scale*height/2):areaSouth;
  cx=clamp(cx,areaWest,areaEast);cy=clamp(cy,areaNorth,maxY)
 }
+function focusMilliau(x,y,w,h){
+ if(!isMilliau)return;
+ fitNorth=false;cx=x;cy=y;
+ span=Math.max(w/width,h/height)*Math.min(width,height);
+ draw()
+}
+$('milliauIsland').onclick=()=>focusMilliau(840,2700,2150,1390);
+$('milliauPass').onclick=()=>focusMilliau(1110,2780,640,470);
+$('milliauAll').onclick=()=>{fitNorth=true;draw()};
 function move(){
  fitNorth=false;
  preview=true;clearTimeout(settle);draw();
