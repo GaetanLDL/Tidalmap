@@ -60,8 +60,8 @@ function settings(){
 }
 for(const id of ['auto','limit','fps'])$(id).oninput=settings;
 settings();
-const [areaWest,areaNorth,areaSize]=isPerros?[-5000,-10000,20000]:isPortBlanc?[-10000,-10000,25000]:(isMilliau||isGrande)?[-7500,-5000,15000]:isPleubian?[-40000,-10000,55000]:[-5000,-5000,15000];
-const areaEast=areaWest+areaSize,areaSouth=isPleubian?25000:areaNorth+areaSize;
+const [areaWest,areaNorth,areaSize,areaHeight]=views[activeView];
+const areaEast=areaWest+areaSize,areaSouth=areaNorth+areaHeight;
 function resize(){
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
  const [west,north,extent,fitHeight=0]=views[activeView];
@@ -76,28 +76,11 @@ function resize(){
  if(fitNorth){
   scale=Math.max(extent/width,fitHeight/height);span=scale*Math.min(width,height);
   cx=west+extent/2;cy=north+(fitHeight||scale*height)/2
-  if(activeView==="trieux"&&new URLSearchParams(location.search).get("vue")==="trieux"){
-   cx=1210;cy=9970;span=2080;scale=span/Math.min(width,height)
-  }
  }else scale=span/Math.min(width,height);
  // On tall screens the centre can lie beyond the last tile when fitting the width.
  const maxY=mobile||fitNorth?Math.max(areaSouth,north+scale*height/2):areaSouth;
  cx=clamp(cx,areaWest,areaEast);cy=clamp(cy,areaNorth,maxY)
 }
-function focusCoast(x,y,w,h){
- if(activeView!=='jaudy'&&!isGrande&&!isMilliau&&!isPortBlanc&&!isPerros)return;
- fitNorth=false;cx=x;cy=y;
- span=Math.max(w/width,h/height)*Math.min(width,height);
- draw()
-}
-$('milliauIsland').onclick=()=>focusCoast(840,2700,2150,1390);
-$('milliauPass').onclick=()=>focusCoast(1110,2780,640,470);
-$('portBlancBay').onclick=()=>focusCoast(2150,1300,3600,2300);
-$('portBlancHarbour').onclick=()=>focusCoast(1940,1680,1250,850);
-$('perrosTown').onclick=()=>focusCoast(2350,3400,5100,3200);
-$('perrosTome').onclick=()=>focusCoast(5120,1300,1800,2100);
-$('grandeIsland').onclick=()=>focusCoast(2500,4130,3100,1980);
-$('grandeAll').onclick=$('perrosAll').onclick=$('portBlancAll').onclick=$('milliauAll').onclick=()=>{fitNorth=true;draw()};
 function move(){
  fitNorth=false;
  preview=true;clearTimeout(settle);draw();
@@ -108,7 +91,7 @@ function point(e){
  return [(e.clientX-b.left-b.width/2)/d,(e.clientY-b.top-b.height/2)/d]
 }
 function zoom(f,[x,y]=[0,0]){
- const next=clamp(span*f,120,activeView==='littoral'?60000:isPleubian?30000:15000);
+ const next=clamp(span*f,120,60000);
  cx+=x*(span-next);cy+=y*(span-next);span=next;move()
 }
 canvas.onwheel=e=>{
@@ -135,7 +118,7 @@ canvas.onpointermove=e=>{
   const [nx,ny]=pointers.get(e.pointerId);
   if(nx!==x||ny!==y)canvas.dataset.pan='moving'
  }
- const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,activeView==='littoral'?60000:isPleubian?30000:15000):span;
+ const [u,v,r]=gesture(),next=d&&r?clamp(span*d/r,120,60000):span;
  cx+=x*span-u*next;cy+=y*span-v*next;span=next;move()
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
@@ -206,9 +189,9 @@ document.addEventListener('keydown',e=>{
 /*PLAN*/
 // Mean RGB sampled on IGN orthophotos over Litto3D depths below −4 m IGN69.
 // Use a fixed colour per area to avoid seams between neighbouring WMS images.
-const offshoreRGB=isPleubian?[45,66,78]:[44,65,75];
+const offshoreRGB=[45,66,78];
 const offshoreFill='rgb('+offshoreRGB.join(',')+')';
-function fillPhotoGaps(data,w,h,rgb){
+function fillPhotoGaps(data,w,h){
  // IGN returns opaque white offshore. Require a large edge-connected patch
  // with a pure white core, preserving isolated highlights and pale beaches.
  let queue,changed=false;
@@ -233,14 +216,42 @@ function fillPhotoGaps(data,w,h,rgb){
   const fill=end>=256&&white>=32;
   for(let j=0;j<end;j++){
    const p=queue[j]*4;
-   if(fill){data[p]=rgb[0];data[p+1]=rgb[1];data[p+2]=rgb[2]}
-   data[p+3]=255
+   data[p+3]=fill?0:255
   }
   if(fill)changed=true
  }
  for(let x=0;x<w;x++){patch(x);patch((h-1)*w+x)}
  for(let y=1;y<h-1;y++){patch(y*w);patch(y*w+w-1)}
- return changed
+ if(!changed)return false;
+ // The JPEG boundary around the white offshore mask contains mixed pixels.
+ // Grow only from confirmed gaps, then feather into the original water.
+ // Leave these gaps transparent until all visible photos are assembled.
+ let end=0;
+ for(let i=0;i<w*h;i++){
+  if(data[4*i+3]!==0)continue;
+  if((i>=w&&data[4*(i-w)+3]===255)||(i+w<w*h&&data[4*(i+w)+3]===255)||
+     (i%w&&data[4*i-1]===255)||(i%w!==w-1&&data[4*i+7]===255))queue[end++]=i
+ }
+ let head=0;
+ const radius=Math.min(24,Math.floor(Math.min(w,h)/40));
+ for(let d=1;d<=radius&&head<end;d++){
+  const stop=end,t=Math.max(0,(d-2)/Math.max(1,radius-1)),keep=t*t*(3-2*t);
+  function blend(i){
+   const p=i*4;
+   if(data[p+3]!==255)return;
+   data[p+3]=Math.min(254,Math.round(255*keep));
+   queue[end++]=i
+  }
+  while(head<stop){
+   const i=queue[head++];
+   if(i>=w)blend(i-w);
+   if(i+w<w*h)blend(i+w);
+   if(i%w)blend(i-1);
+   if(i%w!==w-1)blend(i+1)
+  }
+ }
+
+ return true
 }
 function preparePhoto(image){
  const w=image.naturalWidth,h=image.naturalHeight;
@@ -249,7 +260,7 @@ function preparePhoto(image){
  const context=surface.getContext('2d',{willReadFrequently:true});
  context.drawImage(image,0,0);
  const pixels=context.getImageData(0,0,w,h);
- if(!fillPhotoGaps(pixels.data,w,h,offshoreRGB)){surface.width=0;return image}
+ if(!fillPhotoGaps(pixels.data,w,h)){surface.width=0;return image}
  context.putImageData(pixels,0,0);
  return surface
 }
@@ -282,13 +293,62 @@ function photo(x,y,size=2500){
  });
  return image
 }
+// Extrapolate the colour of the nearest photographed water across the whole
+// mosaic, so the join can cross a WMS tile edge. Work on a small grid only.
+function extendSea(data,w,h,rgb){
+ let src=data,dst=new Uint8ClampedArray(data.length);
+ const gaps=new Uint32Array(w*h);let count=0;
+ for(let p=0;p<data.length;p+=4){
+  const r=data[p],g=data[p+1],b=data[p+2];
+  // Reject land, bright surf and JPEG fringes.
+  if(data[p+3]>16&&r<110&&g<155&&b<175&&g>r+3&&b>r+5&&b>=g-14){
+   data[p+3]=255
+  }else{
+   data[p]=rgb[0];data[p+1]=rgb[1];data[p+2]=rgb[2];data[p+3]=0;
+   gaps[count++]=p
+  }
+ }
+ dst.set(src);
+ const stride=w*4;
+ for(let pass=0;pass<20;pass++){
+  for(let i=0;i<count;i++){
+   const p=gaps[i],x=p%stride;
+   const l=x?p-4:p,r=x+4<stride?p+4:p,u=p>=stride?p-stride:p,d=p+stride<src.length?p+stride:p;
+   const weight=src[l+3]+src[r+3]+src[u+3]+src[d+3];
+   if(!weight)continue;
+   for(let c=0;c<3;c++){
+    const v=(src[l+c]*src[l+3]+src[r+c]*src[r+3]+src[u+c]*src[u+3]+src[d+c]*src[d+3])/weight;
+    dst[p+c]=v
+   }
+   dst[p+3]=Math.max(src[l+3],src[r+3],src[u+3],src[d+3])-13
+  }
+  const swap=src;src=dst;dst=swap
+ }
+ // Fade the extension smoothly with distance rather than ending it abruptly.
+ for(let i=0;i<count;i++){
+  const p=gaps[i],t=Math.min(1,data[p+3]/230);
+  data[p+3]=255*t*t*(3-2*t)
+ }
+}
+let seaGrid;
+function paintSea(ctx){
+ seaGrid??=document.createElement('canvas');
+ const step=preview?12:6,w=Math.ceil(width/step),h=Math.ceil(height/step);
+ seaGrid.width=w;seaGrid.height=h;
+ const small=seaGrid.getContext('2d',{willReadFrequently:true});
+ small.drawImage(ctx.canvas,0,0,w,h);
+ const pixels=small.getImageData(0,0,w,h);
+ extendSea(pixels.data,w,h,offshoreRGB);
+ small.putImageData(pixels,0,0);
+ ctx.drawImage(seaGrid,0,0,width,height)
+}
 function paintBackground(ctx,left,top){
  let outside=false,failed=false,shown=false;
  // At overview scale one orthophoto per 5 km block keeps the visible
  // imagery and plan within the cache, even when all blocks are shown.
- const sizePhoto=isPleubian&&Math.max(width,height)*scale>30000?10000:(isPleubian||isPortBlanc||isPerros)&&Math.max(width,height)*scale>12500?5000:2500;
+ const sizePhoto=Math.max(width,height)*scale>30000?10000:Math.max(width,height)*scale>12500?5000:2500;
  const first=areaWest/sizePhoto,end=areaSouth/sizePhoto;
- const south=activeView!=='littoral'&&mobile&&height>width?Math.max(end,Math.min(end+6,Math.ceil((top+height*scale)/sizePhoto))):end;
+ const south=end;
  for(let y=areaNorth/sizePhoto;y<south;y++)for(let x=first;x<areaEast/sizePhoto;x++){
   const u=(x*sizePhoto-left)/scale,v=(y*sizePhoto-top)/scale,d=sizePhoto/scale;
   if(u>=width||v>=height||u+d<=0||v+d<=0)continue;
@@ -307,6 +367,7 @@ function paintBackground(ctx,left,top){
  {
   ctx.save();
   ctx.globalCompositeOperation='destination-over';
+  if(shown)paintSea(ctx);
   ctx.fillStyle=offshoreFill;
   ctx.fillRect(0,0,width,height);
   ctx.restore()

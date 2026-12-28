@@ -38,7 +38,7 @@ async function readBase(key,urls,step){
  }
 }
 function spatialActive(){
- return spatialFiles&&!fieldFailed&&nodeData&&$('mode').value==='harmonic'&&!manualMode&&level!==null
+ return !testLoop?.synthetic&&spatialFiles&&!fieldFailed&&nodeData&&$('mode').value==='harmonic'&&!manualMode&&level!==null
 }
 function spatialTable(x,y){
  const bx=Math.floor(x/5000),by=Math.floor(y/5000);

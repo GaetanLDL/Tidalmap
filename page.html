@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Trégastel • Marées</title>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Bihit – Bilfot • Marées</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}
 main{height:100vh;height:100dvh;--map-height:min(60%,calc(100vw - 16px));--pad:10px;--top-pad:var(--pad);--left-pad:var(--pad);--right-pad:var(--pad);--bottom-pad:var(--pad)}
@@ -63,7 +63,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
 @media(max-width:1120px){#alt:not(:empty){top:90px}}
 #rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
 #gaugePlot{width:100%;fill:#bbd4d7;font:12px system-ui}#gaugeValue{font-size:13px;margin:6px 0}
-#mode{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
+#mode,#testLoop,#seaInterval{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
 .group{margin:12px 0;padding:12px;border:1px solid #33515b;border-radius:12px}
 .group>summary{font-size:16px;font-weight:600}
 .group[open]>summary{margin-bottom:12px}
@@ -170,7 +170,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
  #scrub::-webkit-slider-thumb{height:20px;width:20px;margin-top:-8px}
  #scrub::-moz-range-thumb{height:20px;width:20px}
  #status{pointer-events:none}
- #zone{width:100%}
+
  .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
  .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
  .controls .dateRow{grid-column:1/-1;grid-template-columns:44px minmax(0,1fr) 44px minmax(80px,.9fr);gap:4px}
@@ -253,7 +253,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #gpsMessage:empty{display:none}
 #speedScale{position:absolute;right:var(--right,12px);top:calc(var(--top,10px) + 108px);background:#06232de6;padding:6px 9px;border-radius:8px;color:#fff;font:12px system-ui;pointer-events:none;white-space:pre;text-align:center}
 #speedScale[data-ramp=true]::before{content:"";display:block;height:5px;border-radius:4px;margin-bottom:3px;background:linear-gradient(90deg,#ffdccd,#f00)}
-/*OVERVIEW_STYLE*/
+
 </style>
 <main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="speedScale" hidden></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
 <div>Date<strong id="mapDate"></strong></div>
@@ -273,27 +273,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <nav><button id="locate" title="Ma position" aria-label="Ma position" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
-<div class="place"><select id="zone" aria-label="Zone géographique" style="background:#173f4c;color:#94dbd1;padding:6px;border-radius:8px;font:inherit"><option value="0220_6880">Île Renote</option><option value="grande">Île-Grande</option><option value="milliau">Trébeurden — Île Milliau</option><option value="littoral">Bihit – Bilfot</option><option value="septiles">Sept-Îles</option><option value="perros">Perros-Guirec</option><option value="portblanc">Penvénan — Port-Blanc</option><option value="laneros">Pleubian — Laneros</option><option value="jaudy">Estuaire du Jaudy</option><option value="trieux">Estuaire du Trieux</option><option value="brehat">Île de Bréhat</option><option value="paimpol">Paimpol</option></select><button id="openOverview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Carte des zones</button><h1>Trégastel · Île Renote</h1><p id="note"></p></div>
-<div id="perrosViews" hidden style="margin:8px 0">
-<button type="button" id="perrosTown">Perros-Guirec</button>
-<button type="button" id="perrosTome">Île Tomé</button>
-<button type="button" id="perrosAll">Quatre dalles</button>
-</div>
-<div id="portBlancViews" hidden style="margin:8px 0">
-<button type="button" id="portBlancBay">Port-Blanc et Saint-Gildas</button>
-<button type="button" id="portBlancHarbour">Le port</button>
-<button type="button" id="portBlancAll">Cinq dalles</button>
-</div>
-<div id="grandeViews" hidden style="margin:8px 0">
-<button type="button" id="grandeIsland">Île-Grande</button>
-<button type="button" id="grandeAll">Deux dalles</button>
-</div>
-<div id="milliauViews" hidden style="margin:8px 0">
-<button type="button" id="milliauIsland">Île Milliau</button>
-<button type="button" id="milliauPass">Passage vers l’île</button>
-<button type="button" id="milliauAll">Deux dalles</button>
-<small>La simulation ne permet pas de décider si la traversée est sûre.</small>
-</div>
+<div class="place"><h1>Bihit – Bilfot</h1><p id="note"></p></div>
 <div id="turns" hidden>
 <div><strong id="firstTurnLabel"></strong><span id="firstTurnTime"></span><b id="firstTurnLevel"></b></div>
 <div><strong id="secondTurnLabel"></strong><span id="secondTurnTime"></span><b id="secondTurnLevel"></b></div>
@@ -308,12 +288,19 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <section><small>00 h</small><small style="text-align:center">12 h</small><small style="text-align:right">24 h</small></section>
 </div><div class="settings"><details class="group" id="physics" open><summary>Physique de la marée</summary>
 <select id="mode" aria-label="Source du niveau d’eau">
-<option value="harmonic">Marée harmonique · Renote</option>
-<option value="old">Ancienne interpolation · Ploumanac’h</option>
+<option value="harmonic">Marée harmonique · Pleubian</option>
 <option value="weather">Modèle météo-marin · Open-Meteo</option></select>
+<label for="testLoop">Mode test en boucle</label>
+<select id="testLoop">
+<option value="off">Désactivé</option>
+<option value="range">Marnage maximal local · 2020–2035</option>
+<option value="max" id="maxLoop">Marée locale maximale de la table</option>
+<option value="sine">Cycle fictif · −6 à +6 m en 12 h 30</option>
+</select>
+<small hidden id="testInfo"></small>
 <small id="fieldStatus" hidden></small>
 <figure id="daily">
-<figcaption><strong>Marée harmonique · Île Renote</strong><span id="plotDate"></span></figcaption>
+<figcaption><strong>Marée harmonique · Pleubian</strong><span id="plotDate"></span></figcaption>
 <div class="plotLine"><span>Hauteur en m IGN69</span><output id="plotValue"></output></div>
 <svg id="dailyPlot" role="img" aria-label="Hauteur de la marée harmonique en fonction de l’heure de Paris"></svg>
 <small>Heure de Paris · Cliquez sur la courbe pour choisir une heure.</small>
@@ -338,8 +325,8 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <details class="group" open><summary>Affichage</summary>
 <div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
 <small>Le navigateur peut afficher un message temporaire. Décochez pour agrandir la carte dans la page.</small></div>
-<small>Relief Litto3D limité aux zones accessibles à la marée et à une marge terrestre de 200 m. Les photos IGN restent visibles ailleurs.</small>
-<small id="regionalTide" hidden>Vue d’ensemble · la marée de Pleubian est appliquée à tout le littoral. Sélectionnez une zone pour utiliser sa référence locale.</small>
+<small>Relief Litto3D limité aux zones accessibles à la marée, aux îles et à une marge terrestre de 200 m. Les photos IGN restent visibles ailleurs.</small>
+<small id="regionalTide">Vue d’ensemble · la marée de Pleubian est appliquée à tout le littoral.</small>
 <div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
 <div><label><input id="plan" type="checkbox" checked> Plan IGN · style transparent</label></div>
 <small id="planStatus" role="status"></small>
@@ -351,11 +338,15 @@ Si la prochaine pleine mer est plus basse, le plafond de rétention descend lin�
 <label for="planZoomText">Coefficient de zoom du texte · <output id="planZoomValue" for="planZoomText">0,1</output></label>
 <input id="planZoomText" type="range" min="0" max="1" step="0.01" value="0.1">
 <small>Zoom 0 lorsque la zone tient en largeur. À 0, la taille reste fixe. À 1, le texte suit le grossissement de la carte.</small>
-<label><input id="planMask" type="checkbox"> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Renote de 2020 à 2035 (+5,28 m IGN69)</span>.</small></div>
+<label><input id="planMask" type="checkbox"> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Pleubian de 2020 à 2035 (+5,69 m IGN69)</span>.</small></div>
 <section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
 <select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
 <option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
 <div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
+<div><label><input id="seaContours" type="checkbox"> Isoaltitudes de la mer · IGN69</label></div>
+<div id="seaOptions" hidden><label for="seaInterval">Intervalle entre les courbes</label>
+<select id="seaInterval"><option value="1">1 cm</option><option value="2">2 cm</option><option value="5" selected>5 cm</option><option value="10">10 cm</option><option value="20">20 cm</option></select>
+<small id="seaNote"></small></div>
 <div><label><input id="speedCoast" type="checkbox" aria-describedby="speedHelp"> Colorer le trait de côte selon sa vitesse</label></div>
 <small id="speedHelp">Du rose pâle au rouge vif selon la vitesse horizontale en m/h. Le rouge vif correspond aux 5 % les plus rapides de la vue, avec un seuil arrondi. Les pentes trop incertaines, les bassins isolés et les lacunes restent sans couleur.</small>
 <div><label><input id="hillshade" type="checkbox" checked> Ombrage du relief</label></div>
@@ -375,44 +366,17 @@ La cadence cible règle le nombre d’images par seconde sans modifier la vitess
 </details></details>
 <details class="group" id="experimental" open><summary>Expérimental · Apports fluviaux</summary>
 <small id="riverStatus" role="status"></small>
-<div id="lanViews" hidden>
-<small>Sur les quatre dalles de Pleubian–Laneros, 15 chenaux estimés sur le relief à 1 m. Les boutons sélectionnent la basse mer harmonique la plus proche.</small>
-<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
-<button type="button" data-lan="3920,819,540">Laneros</button>
-<button type="button" data-lan="3560,729,500">Sortie de buse</button>
-<button type="button" data-lan="349,292,490">Port la Chaîne</button>
-<button type="button" data-lan="3910,-541,800">Mer Mélen</button>
-<button type="button" data-lan="4150,1240,780">Confluence</button>
-<button type="button" data-lan="3430,3250,1000">Estuaire au sud</button>
-<button type="button" data-lan="0,0,0">Quatre dalles</button>
-</div>
-<small>La branche la plus au sud s’arrête en bordure des données. Les traits de l’IGN et d’OSM peuvent être affichés séparément.</small></div>
-<div id="paiViews" hidden>
-<small>Baie de Paimpol · 21 tracés possibles sur la grille à 1 m. Les boutons sélectionnent la basse mer harmonique la plus proche.</small>
-<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
-<button type="button" data-lan="7530,10200,540">Base de Poulafret</button>
-<button type="button" data-lan="7770,10230,1000">Baie de Poulafret</button>
-<button type="button" data-lan="8360,11100,650">Beauport</button>
-<button type="button" data-lan="8050,10470,700">Kérity</button>
-<button type="button" data-lan="6700,9130,600">Sortie du port</button>
-<button type="button" data-lan="8050,9190,760">Chenal de la baie</button>
-<button type="button" data-lan="8260,8360,730">Kerroc’h</button>
-<button type="button" data-lan="10150,11500,740">Boulgueff</button>
-<button type="button" data-lan="11720,11750,820">Vers Port Lazo</button>
-<button type="button" data-lan="0,0,0">Quatre dalles</button>
-</div>
+<div hidden>
 <div><label><input id="lagoonFeed" type="checkbox" checked> Montrer le chenal de sortie de Poulafret</label></div>
 <small>Tracé déduit du relief à partir du seuil. Sa coloration indique le trajet possible du trop-plein, y compris lorsque le débit réel est inconnu.</small>
 <small>Le trajet du Quinic dans les bassins portuaires reste indéterminé. La bande bleue dans la baie indique le fond probable du chenal, sans estimation du débit. Le modèle de marée est celui de Pleubian.</small></div>
-<div id="riverDemoBox"><button type="button" id="pointeDemo">Chemin de la Pointe à basse mer</button> <button id="poulDemo" type="button">Poul-Palud à basse mer</button> <button type="button" id="poulFull">Voir tout le chenal à l’heure sélectionnée</button> <button id="riverDemo" type="button">Voir un chenal à basse mer</button>
-<small>Renote · 5 tracés issus de l’IGN et 8 branches supplémentaires estimées à partir d’OSM. Les exemples à basse mer sélectionnent la basse mer harmonique la plus proche. À Poul-Palud, les profils à 1 m prolongent le tracé à travers les cuvettes jusqu’à la mer.</small></div>
 <div><label><input type="checkbox" id="ignFeed" checked> Inclure les débouchés IGN dans le calcul des chenaux</label></div>
 <label><input type="checkbox" id="riverOn"> Afficher les cours d’eau IGN</label>
 <div id="riverOsmBox"><label><input type="checkbox" id="riverOsm"> <b style="color:#ffb341">━━</b> Ruisseaux OpenStreetMap</label>
-<small>Orange en tirets pour les passages souterrains · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OpenStreetMap · ODbL</a> · <span id="osmArea">Renote</span>, 26/12/2026</small>
+<small>Orange en tirets pour les passages souterrains · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OpenStreetMap · ODbL</a> · <span id="osmArea">Jaudy, Trieux, Bréhat, Pleubian–Laneros et Paimpol</span>, 26/12/2026</small>
 <div><label><input id="osmFeed" type="checkbox" checked> Inclure les débouchés OSM dans le calcul des chenaux</label></div>
 <small>Les sorties de buses servent de points de départ. Le tracé sous terre reste sans remplissage. Les branches qui rejoignent un chenal existant s’y arrêtent.</small>
-<button type="button" id="osmCompare">Comparer IGN et OSM à Poul-Palud</button></div>
+</div>
 <div id="riverOptions">
 <small><b style="color:#41eaff">━━</b> Cours permanents et canaux · © IGN, Plan IGN</small>
 <div><label><input type="checkbox" id="riverTemp" checked> <b style="color:#41eaff">┅┅</b> Inclure les cours temporaires IGN et leurs prolongements</label></div>
@@ -446,13 +410,12 @@ La cadence cible règle le nombre d’images par seconde sans modifier la vitess
 <details><summary>Sources et limites</summary>
 Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. L’eau atteint chaque zone dès que la marée atteint son seuil de connexion à la mer. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
 Coefficient de <a href="https://services.data.shom.fr/hdm/vignette/grande/BREST?locale=fr">Brest (Shom)</a> associé aux pleines mers par correspondance avec Ploumanac’h. À Pleubian et à Milliau en mode harmonique, le coefficient change à la basse mer calculée sur la dalle. Le tiret indique une valeur indisponible.<br>
-Prédiction 2020–2035 calculée par analyse harmonique avec UTide des hauteurs du modèle <a href="https://tds1.ifremer.fr/thredds/dodsC/MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE.html">Ifremer MARC MANW250</a> <span id="datumInfo">à 48,845° N, 3,508° O. Niveau moyen local estimé à +0,45 m IGN69.</span> Sans surcote météorologique. Rétention calculée à partir des deux jours UTC précédents et du jour sélectionné. Vitesse verticale du niveau marin, distincte du courant.<br>
+Prédiction 2020–2035 calculée par analyse harmonique avec UTide des hauteurs du modèle <a href="https://tds1.ifremer.fr/thredds/dodsC/MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE.html">Ifremer MARC MANW250</a> <span id="datumInfo">au large de Pleubian, avec un niveau moyen estimé à +0,426 m IGN69</span> Sans surcote météorologique. Rétention calculée à partir des deux jours UTC précédents et du jour sélectionné. Vitesse verticale du niveau marin, distincte du courant.<br>
 Roscoff · analyse indépendante des observations horaires validées de 2025, comparaison avec les mesures brutes de la station 54. <a href="https://doi.org/10.17183/REFMAR#RONIM">REFMAR / RONIM, Shom et partenaires</a>.<br>
-Ancien mode de Renote · du 23 au 29 décembre 2026 selon les heures disponibles, interpolation cosinusoïdale des extrêmes de <a href="https://camonte.fr/ploumanac-h">Ploumanac’h</a> avec <a href="https://www.cotes-darmor.gouv.fr/contenu/telechargement/70803/585529/file/Eval_Env-IndD_Tome1_1-2.pdf#page=119">correction de −5,05 m</a>.<br>
 Données de marée fournies par <a href="https://api-maree.fr/">api-maree.fr</a> sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, calculées à partir des composantes harmoniques Ifremer / PREVIMER (CC BY) et recalées sur les observations du réseau <a href="https://data.shom.fr/donnees/refmar">REFMAR</a> (Shom et producteurs partenaires, Licence Ouverte 2.0, juil. 2026).<br>
-Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé <span id="weatherDatum">de +0,45 m</span> d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
+Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo Marine</a> (CC BY), interpolation horaire du modèle en mer. Décalage estimé <span id="weatherDatum">de +0,426 m</span> d’après le niveau moyen local, sans conversion géodésique exacte. Aucune mesure en direct.</details>
 </aside><footer id="pageCredit"></footer><!--DOWNLOAD--></div></div></main>
-<!--OVERVIEW-->
+
 <script>
 const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
@@ -461,122 +424,19 @@ if(mobile){
  $('limit').value='1024';
  $('detailCap').textContent='16';
 }
-const zonePicker=$('zone'),requestedZone=new URLSearchParams(location.search).get('dalle');
-// West and north offsets in metres, followed by width and optional height to fit.
-const views={littoral:[-40000,-10000,55000,35000],septiles:[-5000,-10000,10000,10000],grande:[-5000,0,10000,5000],perros:[0,0,10000,10000],portblanc:[-5000,-5000,15000,10000],milliau:[-5000,0,10000,5000],'0220_6880':[0,0,5000],jaudy:[-10000,-5000,10000,15000],trieux:[-5000,0,15000,20000],brehat:[5000,0,10000,5000],laneros:[0,-5000,10000],paimpol:[5000,5000,10000]};
-for(let y=6890;y>=6865;y-=5)for(let x=235;x<=260;x+=5){
- if(y===6865?x!==245&&x!==250:x===235&&y>6875)continue;
- const name='0'+x+'_'+y;
- views[name]=[(x-250)*1000,(6880-y)*1000,5000];
-}
-let activeView=Object.prototype.hasOwnProperty.call(views,requestedZone)?requestedZone:'0220_6880';
-if(requestedZone==='0235_6875')activeView='littoral';
-if(requestedZone==='centre')activeView='laneros';
-if(requestedZone==='pleubian')activeView=new URLSearchParams(location.search).get('vue')==='trieux'?'trieux':'laneros';
-// Offsets in the shared Pleubian terrain. Follow the channels without loading the entire mosaic.
-const estuaryBlocks={
- jaudy:['-2,-1','-1,-1','-2,0','-1,0','-2,1','-1,1'],
- trieux:['0,0','1,0','0,1','1,1','-1,2','0,2','-1,3','0,3'],
- brehat:['1,0','2,0']
-};
-function pickerView(view){
- if(view==='0220_6880'||!view.includes('_'))return view;
- const [x,y]=views[view],key=x/5000+','+y/5000;
- return Object.keys(estuaryBlocks).find(id=>estuaryBlocks[id].includes(key))||
-  (x>=5000&&y>=5000?'paimpol':'laneros')
-}
-function zoneBlocks(blocks,view){
- if(view==='littoral')return blocks;
- if(view==='septiles'||view==='perros')return Object.fromEntries(Object.entries(blocks).filter(([key])=>(Number(key.split(',')[1])<0)===(view==='septiles')));
- if(estuaryBlocks[view])return Object.fromEntries(estuaryBlocks[view].map(key=>[key,blocks[key]]));
- if(view!=='laneros'&&view!=='paimpol'){
-  if(view!=='0220_6880'&&view.includes('_')){
-   const [x,y]=views[view],key=x/5000+','+y/5000;
-   return {[key]:blocks[key]}
-  }
-  return blocks
- }
- const [west,north,extent]=views[view];
- const subset={};
- for(let y=north;y<north+extent;y+=5000)for(let x=west;x<west+extent;x+=5000){
-  const key=(x/5000)+','+(y/5000);
-  subset[key]=blocks[key]
- }
- return subset
-}
-function zoneOrigin(view){
- return view==='grande'?'0215_6880':(view==='perros'||view==='septiles')?'0225_6880':view==='portblanc'?'0235_6880':view==='milliau'?'0215_6875':view==='0220_6880'?'0220_6880':'0250_6880'
-}
-function syncZone(){
- $('regionalTide').hidden=activeView!=='littoral'||Boolean(document.getElementById('fieldStatus')?.dataset.enabled);
- $('grandeViews').hidden=activeView!=='grande';
- $('perrosViews').hidden=activeView!=='perros';
- $('portBlancViews').hidden=activeView!=='portblanc';
- $('milliauViews').hidden=activeView!=='milliau';
- $('paiViews').hidden=activeView!=='paimpol';
- $('lanViews').hidden=activeView!=='laneros';
- zonePicker.value=pickerView(activeView);
- $('jaudyNote').hidden=zonePicker.value!=='jaudy';
- if(zonePicker.value==='0220_6880')return;
- const option=zonePicker.selectedOptions[0];
- const label=option.dataset.name||option.textContent;
- document.title=label+' • Marées';
- document.querySelector('h1').textContent=label
-}
-syncZone();
-let refreshZone;
-const activeZone=zoneOrigin(activeView);
-const isGrande=activeZone==='0215_6880';
-const isPerros=activeZone==='0225_6880';
-const isPortBlanc=activeZone==='0235_6880',isRenote=activeZone==='0220_6880';
-const isPleubian=activeZone==='0250_6880',isMilliau=activeZone==='0215_6875';
+const activeView='littoral',activeZone='0250_6880';
+const views={littoral:[-40000,-10000,55000,35000]};
 const [zoneWest,zoneNorth]=activeZone.split('_').map(n=>Number(n)*1000);
-const stationName=isGrande?'Île-Grande':isPerros?'Perros-Guirec':isPortBlanc?'Port-Blanc':isMilliau?'Île Milliau':isPleubian?'Pleubian':'Renote';
-if(!isRenote){
- document.querySelector('#mode option[value="old"]').remove();
- document.querySelector('#mode option[value="harmonic"]').textContent='Marée harmonique · '+stationName;
- document.querySelector('#daily strong').textContent='Marée harmonique · '+stationName;
- $('datumInfo').innerHTML='à 48,8833° N, 3,1107° O, au large de Pleubian. Niveau moyen estimé à +0,426 m IGN69 selon les <a href="https://services.data.shom.fr/static/specifications/DescriptifDeContenuDeProduitExterne_RAM.pdf">références altimétriques du Shom</a> à Port-Béni (5,70 − 5,274 m). Une même prédiction pour toute la zone. Les secteurs sans grille Litto3D restent hors simulation.';
- $('weatherDatum').textContent='de +0,426 m';
-}
-if(isMilliau){
- $('datumInfo').innerHTML='à 48,77064° N, 3,61610° O, au large de Milliau. Niveau moyen estimé à +0,437 m IGN69 selon les <a href="https://services.data.shom.fr/static/specifications/DescriptifDeContenuDeProduitExterne_RAM.pdf">références altimétriques du Shom</a> à Trébeurden (5,48 − 5,043 m).';
- $('weatherDatum').textContent='de +0,437 m'
-}
-if(isPortBlanc){
- $('datumInfo').textContent='à 48,85400° N, 3,31962° O, au large de Port-Blanc. Niveau moyen estimé à +0,432 m IGN69 par transfert de la référence du Shom à Tréguier (5,72 − 5,288 m).';
- $('weatherDatum').textContent='de +0,432 m'
-}
-if(isPerros){
- $('datumInfo').textContent='à 48,83823° N, 3,43080° O, au large de Perros-Guirec. Niveau moyen de +0,531 m IGN69 selon les références du Shom à Perros-Guirec (5,52 − 4,989 m).';
- $('weatherDatum').textContent='de +0,531 m'
-}
-if(isGrande){
- $('datumInfo').textContent='à 48,81120° N, 3,59589° O, au large de l’Île-Grande. Niveau moyen estimé à +0,437 m IGN69 selon les références du Shom à Trébeurden (5,48 − 5,043 m).';
- $('weatherDatum').textContent='de +0,437 m'
-}
-zonePicker.onchange=()=>{
- stopLocation();
- const link=new URL(location.href);
- link.searchParams.set('dalle',zonePicker.value);
- link.searchParams.delete('vue');
- link.searchParams.delete('chenal');
- if(isPleubian&&zoneOrigin(zonePicker.value)===activeZone){
-  activeView=zonePicker.value;
-  history.replaceState(null,'',link.href);
-  syncZone();fitNorth=true;refreshZone();return
- }
- location.assign(link.href)
-};
-window.addEventListener('pageshow',syncZone);
+const stationName='Pleubian';
 const tables=['0525:880 1146:144 1754:887','0010:142 0616:923 1238:99 1845:916','0100:115 0705:949 1328:73 1934:927','0149:105 0753:955 1416:69 2022:919','0236:114 0839:942 1504:87 2108:894','0323:140 0925:913 1551:122 2154:859','0410:178 1011:872 1639:169 2241:818'];
 const events=tables.flatMap((s,i)=>s.split(' ').map(v=>[Date.UTC(2026,11,23+i,+v.slice(0,2)-1,+v.slice(2,4)),+v.slice(5)/100-5.05]));
 // SHOM Brest high-water coefficients paired with local high waters in order.
 const coefficients=[83,87,91,95,97,99,99,98,96,93,89,84,78,73];
 function tideCoefficient(t){
+ if(testLoop&&!testLoop.range)return testLoop.synthetic?'—':maxCoefficient;
  if(!Number.isFinite(t)||t<events[0][0]||t>events.at(-1)[0])return '—';
  // Match the Brest coefficient to the nearest local high water.
- if((!isRenote||station.coastal)&&$('mode').value==='harmonic'&&turns){
+ if($('mode').value==='harmonic'&&turns){
   const nextLow=turns.find(([at,,high])=>!high&&at>t);
   if(!nextLow)return '—';
   const high=turns.findLast(([at,,high])=>high&&at<nextLow[0]);
@@ -595,7 +455,7 @@ function updateReadout(){
  const timed=!manualMode&&Number.isFinite(selected)&&day.value&&hour.value;
  const date=timed?day.value.split('-').reverse().join('/'):'';
  const time=timed?(hour.value.length===5?hour.value+':00':hour.value):'';
- $('mapDate').textContent=date||'—';
+ $('mapDate').textContent=testLoop?.synthetic?'Test':date||'—';
  $('mapHour').textContent=time||'—';
  $('mapNow').classList.toggle('live',live&&timed);
  $('mapCoef').textContent=timed?tideCoefficient(selected):'—';
@@ -616,43 +476,11 @@ function palette(stops){let out=[];for(let i=1;i<stops.length;i++){let a=stops[i
 const water=palette(sea);
 function draw(){if(!document.hidden&&frame==null)frame=requestAnimationFrame(()=>{frame=null;render()})}
 /*POOLS*/
-// One bit per 8 m cell, aligned with the fine resolutions of the Jaudy grids.
-function buildCoastalMask(rows){
- const cells=new Uint8Array(Math.ceil(1250*1875/8)),details=new Uint8Array(10*15);
- rows.forEach((runs,y)=>{
-  for(let i=0;i<runs.length;i+=2){
-   for(let x=runs[i];x<runs[i+1];x++){
-    const bit=y*1250+x;
-    cells[bit>>3]|=1<<(bit&7)
-   }
-   for(let x=Math.floor(runs[i]/125);x*125<runs[i+1];x++)details[Math.floor(y/125)*10+x]=1
-  }
- });
- return {cells,details,rows}
-}
-let jaudyMask;
-function getJaudyMask(){return jaudyMask??=buildCoastalMask(/*JAUDY_MASK*/[])}
-function coastalMask(){return activeView==='jaudy'?getJaudyMask():null}
-function maskContains(mask,bit){return mask.cells[bit>>3]&(1<<(bit&7))}
-const coastalFiles=/*COAST_FILES*/{};
-function coastalBlocks(blocks){
- const selected={};
- for(const [key,urls] of Object.entries(blocks)){
-  const [bx,by]=key.split(',').map(Number);
-  const variants=coastalFiles[key];
-  selected[key]=urls.map((url,i)=>{
-   const x=bx*5+i%5,y=by*5+Math.floor(i/5);
-   if(i<25&&!getJaudyMask().details[(y+5)*10+x+10])return null;
-   return variants?.[i]||url
-  })
- }
- return selected
-}
-
 /*TERRAIN*/
 /*MOSAIC*/
 /*CHANGES*/
 /*VELOCITY*/
+/*SEA-CONTOURS*/
 /*GPU*/
 $('gpu').onchange=draw;
 let engine='CPU';
@@ -697,6 +525,7 @@ function render(){
  else ctx.putImageData(display,0,0);
  surroundings(left,top);
  riverOverlay(left,top,retained,minimum);
+ drawSeaContours(useGPU&&compact);
  drawSpeedCoast(left,top);
  updateProbe();
  updateTileGrid(left,top);
@@ -717,7 +546,7 @@ const cache=new Map();
 async function marine(t){
  const iso=v=>new Date(v).toISOString().slice(0,10),key=iso(t);
  if(!cache.has(key)){
- const point=isGrande?'latitude=48.811196&longitude=-3.595889':isPerros?'latitude=48.838232&longitude=-3.430803':isPortBlanc?'latitude=48.854003&longitude=-3.319622':isMilliau?'latitude=48.770642&longitude=-3.616103':isPleubian?'latitude=48.883292&longitude=-3.110738':'latitude=48.845&longitude=-3.51';
+ const point='latitude=48.883292&longitude=-3.110738';
  const url='https://marine-api.open-meteo.com/v1/marine?'+point+'&hourly=sea_level_height_msl&timeformat=unixtime&timezone=GMT&start_date='+iso(t-86400000)+'&end_date='+iso(t+86400000);
  cache.set(key,fetch(url,{signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw Error();return (await r.json()).hourly}).catch(e=>{cache.delete(key);throw e}))
  }
@@ -728,8 +557,67 @@ async function marine(t){
 /*TIDES*/
 /*SPATIAL*/
 let selected;
+let testLoop=null;
+const testChoice=$('testLoop');
+const maxCoefficient=Math.max(...coefficients);
+$('maxLoop').textContent='Marée locale · coef. '+maxCoefficient+' (maximum de la table)';
+function strongestCycle(){
+ // Use the higher of the Brest table's tied high waters, then find the
+ // surrounding low waters from the current local harmonic prediction.
+ const highs=events.filter(([,h])=>h>0);
+ const [peak]=highs.filter((_,i)=>coefficients[i]===maxCoefficient).sort((a,b)=>b[1]-a[1])[0];
+ localTide(peak);
+ const start=Math.round(turns.findLast(([at,,high])=>!high&&at<peak)[0]);
+ const end=Math.round(turns.find(([at,,high])=>!high&&at>peak)[0]);
+ return {start,duration:end-start}
+}
+let rangeSearch=null,lastSearch=null;
+function endTest(){
+ if(!testLoop&&!rangeSearch)return;
+ rangeSearch=null;testLoop=null;testChoice.value='off';
+ $('testInfo').hidden=true;
+ $('mode').disabled=false;
+}
+testChoice.onchange=async()=>{
+ const kind=testChoice.value;
+ stop();endTest();
+ if(kind==='off'){update(selected);return}
+ testChoice.value=kind;
+ $('mode').value='harmonic';$('mode').disabled=true;
+ const info=$('testInfo');
+ info.hidden=false;
+ if(kind==='range'){
+  const token=rangeSearch={},model=station;
+  const key=model.coastal?focusKey:stationName;
+  const result=lastSearch?.key===key?lastSearch.result:await largestRange(model,fraction=>{
+   if(rangeSearch!==token)return false;
+   info.textContent='Recherche du plus grand marnage local · '+Math.floor(100*fraction)+' %';
+   return true
+  });
+  if(rangeSearch!==token||!result)return;
+  rangeSearch=null;lastSearch={key,result};
+  testLoop=result;
+  const when=paris(result.peak.time);
+  info.textContent='Marnage maximal au point de départ · '+result.range.toFixed(2).replace('.',',')+' m · pleine mer le '+when.slice(0,10).split('-').reverse().join('/')+' à '+when.slice(11,16)+' · '+result.cycles.toLocaleString('fr')+' cycles comparés.'
+ }else if(kind==='sine'){
+  const start=instant('2026-12-26T00:00:00'),duration=12.5*HOUR;
+  testLoop={start,duration,synthetic:true,points:Array.from({length:13},(_,i)=>[start+(i-4)*duration/2,i%2?6:-6,i%2===1])};
+  info.textContent='Cycle fictif uniforme de 12 h 30 · −6 à +6 m IGN69. La date sert de repère.'
+ }else{
+  testLoop=strongestCycle();
+  info.textContent='Boucle entre deux basses mers autour de la pleine mer du 26 décembre 2026. Horaires fixés au lancement.'
+ }
+ if(document.hidden){selected=testLoop.start;resumePlayback=true;return}
+ update(testLoop.start);startPlayback()
+};
+function testTide(t,loop){
+ const phase=2*Math.PI*(t-loop.start)/loop.duration;
+ const rate=1200*Math.PI*HOUR/loop.duration*Math.sin(phase);
+ return [-6*Math.cos(phase),Math.abs(rate)<1?'Étale':rate>0?'Montante':'Descendante',loop.points,rate]
+}
+
 let wallTimer,resumePlayback=false;
-function stop(){clearTimeout(wallTimer);resumePlayback=false;if(timer)draw();clearTimeout(timer);timer=null;live=false;$('now').classList.remove('on')}
+function stop(){if(rangeSearch)endTest();clearTimeout(wallTimer);resumePlayback=false;if(timer)draw();clearTimeout(timer);timer=null;live=false;$('now').classList.remove('on')}
 async function update(t){
  if(document.hidden)return;
  const id=++seq;selected=t;
@@ -744,7 +632,8 @@ async function update(t){
  gauge();updatePlot();
  const mode=$('mode').value;
  let v,source;
- if(mode==='old'){
+ if(testLoop?.synthetic){v=testTide(t,testLoop);source='Test sinusoïdal';}
+ else if(mode==='old'){
   v=local(t);source='Ploumanac’h · interpolation';
   if(!v){stop();show(null,'Ancienne table limitée au 23–29 décembre 2026. Choisissez le mode harmonique.');return}
  }else if(mode==='weather'){
@@ -756,12 +645,12 @@ async function update(t){
   if(!v){stop();show(null,'Prédiction hors ligne disponible de 2020 à 2035.');return}
  }
  if(id!==seq)return;
- historyAt(v[2]||events,t,!v[2]);
+ historyAt(v[2]||events,t,!v[2]||!!testLoop?.synthetic);
  showTurns(t,mode,v[2]);
  show(v[0],(typeof v[1]==='string'?v[1]:v[1]?'Montante':'Descendante')+' · '+source,v[3]);
 }
 $('mode').onchange=()=>{if(live)update(Date.now());else choose()};
-function choose(){stop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
+function choose(){stop();endTest();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
 day.onclick=()=>{try{day.showPicker?.()}catch{}};
 day.onchange=()=>{if(day.value)selectDay(day.value);else update(selected)};
 hour.onfocus=()=>{stop();hour.select()};
@@ -793,7 +682,7 @@ $('scrub').oninput=()=>{
  clockBar.value=$('scrub').value;
  clockBar.oninput()
 };
-manual.oninput=()=>{stop();seq++;
+manual.oninput=()=>{stop();endTest();seq++;
  if(!manualMode){
   previous=level??-6;
   if(level!==null)for(const [time,h] of series){
@@ -801,6 +690,10 @@ manual.oninput=()=>{stop();seq++;
   }
  }
  previous=Math.max(previous,+manual.value);manualMode=true;show(+manual.value,'Mode manuel · heure déconnectée')};
+function loopTime(t,start,duration){
+ const elapsed=t-start;
+ return start+((elapsed%duration)+duration)%duration
+}
 function playbackClock(time,now,factor){
  return {
   at(t){return Math.round(time+(t-now)*factor)},
@@ -811,7 +704,7 @@ let playback;
 $('multiplier').onchange=()=>{
  if(timer)playback.change(performance.now(),Number($('multiplier').value))
 };
-function togglePlayback(){if(timer){stop();return}stop();choose();if(!Number.isFinite(selected))return;
+function togglePlayback(){if(timer){stop();return}stop();if(!testLoop)choose();if(!Number.isFinite(selected))return;
  startPlayback()
 }
 function startPlayback(){
@@ -821,7 +714,8 @@ function startPlayback(){
  const tick=async()=>{
  if(document.hidden)return;
  const token=timer;
- await update(playback.at(performance.now()));
+ const t=playback.at(performance.now());
+ await update(testLoop?loopTime(t,testLoop.start,testLoop.duration):t);
  if(timer===token){
   const now=performance.now(),dt=period();
   due=Math.max(due+dt,now+dt*.25);
@@ -834,7 +728,7 @@ function liveTick(){
  update(Date.now());
  wallTimer=setTimeout(liveTick,1000)
 }
-$('mapNow').onclick=$('now').onclick=()=>{stop();live=true;$('now').classList.add('on');liveTick()};
+$('mapNow').onclick=$('now').onclick=()=>{stop();endTest();live=true;$('now').classList.add('on');liveTick()};
 function visibilityChanged(){
  if(document.hidden){
   resumePlayback=!!timer;
@@ -898,10 +792,7 @@ async function init(allBlocks){
  const retry=async()=>{
   if(loading)return;
   loading=true;
-  zonePicker.disabled=true;
-  const full=zoneBlocks(allBlocks,activeView);
-  const blocks=coastalMask()?coastalBlocks(full):full;
-  // Keep the overlap when changing zones, releasing grids outside the new view.
+  const blocks=allBlocks;
   wanted.clear();
   for(const [key,group] of grid)if(group.urls!==blocks[key])grid.delete(key);
   const retainedGroups=new Set(grid.values());
@@ -926,57 +817,20 @@ async function init(allBlocks){
   }catch(error){
    console.error(error);
    progress.textContent='Erreur d’affichage du relief · '+error.name
-  }finally{loading=false;zonePicker.disabled=false}
+  }finally{loading=false}
   const button=document.createElement('button');
   button.textContent='Réessayer';button.onclick=retry;progress.append(button)
  };
- refreshZone=retry;
+
  if(!offline)window.addEventListener('online',()=>{if(!progress.hidden&&!loading)retry()});
  await retry()
 }
 const terrainZones=TILES;
-for(const option of zonePicker.options){
- const zone=zoneOrigin(option.value);
- const count=Object.keys(zoneBlocks(terrainZones[zone],option.value)).length;
- option.dataset.name=option.textContent;
- option.textContent+=' · '+count+(count===1?' dalle':' dalles')
-}
-/*OVERVIEW_SCRIPT*/
 loadRivers().catch(error=>{
  console.warn(error);
  $('riverStatus').textContent='Données des cours d’eau indisponibles. Rechargez la page pour réessayer.'
 });
 init(terrainZones[activeZone]).then(()=>{
- if(activeView==='jaudy'&&new URLSearchParams(location.search).get('vue')==='chateau')focusCoast(-5770,-1170,1720,1380);
- if(isGrande&&new URLSearchParams(location.search).get('vue')!=='dalles')$('grandeIsland').click();
- if(isPerros){
-  const view=new URLSearchParams(location.search).get('vue');
-  if(view==='tome')$('perrosTome').click();
-  if(view==='ville')$('perrosTown').click()
- }
- if(isPortBlanc){
-  const view=new URLSearchParams(location.search).get('vue');
-  if(view==='port')$('portBlancHarbour').click();
-  else if(view!=='dalles')$('portBlancBay').click()
- }
- if(isMilliau){
-  const view=new URLSearchParams(location.search).get('vue');
-  if(view==='passage')$('milliauPass').click();
-  if(view==='ile')$('milliauIsland').click()
- }
- const demo=new URLSearchParams(location.search).get('chenal');
- if(activeView==='paimpol'&&['poulafret','paimpol'].includes(demo)){
-  if(demo==='poulafret')lanDemo(7530,10200,540);else lanDemo(8050,10470,700);
-  $('experimental').scrollIntoView({block:'start'})
- }
- if(activeView==='laneros'&&demo==='laneros'){
-  lanDemo(3920,819,540);
-  $('experimental').scrollIntoView({block:'start'})
- }
- if(isRenote&&['pointe','poul','1'].includes(demo)){
-  if(demo==='pointe')pointeDemo();else riverDemo(demo==='poul');
-  $('experimental').scrollIntoView({block:'start'})
- }
  if($('plan').checked&&!planLibraries)$('plan').onchange()
 });
 </script></html>

@@ -60,8 +60,6 @@ function terrainAt(x,y){
  const bx=Math.floor(x/5000),by=Math.floor(y/5000);
  const group=grid.get(bx+','+by);
  if(!group)return null;
- const mask=coastalMask();
- if(mask&&!maskContains(mask,(Math.floor(y/8)+625)*1250+Math.floor(x/8)+1250))return null;
  x-=bx*5000;y-=by*5000;
  const index=Math.floor(y/1000)*5+Math.floor(x/1000);
  const step=metres,t=group[step]?.[step>8?0:index];
@@ -92,18 +90,12 @@ for(let code=0,i=1;code<65535;code++){
 let viewKey='',samples,addresses,spills,count=0,metres=1;
 // Harmonic maxima over 2020–2035 from analysis/tides/peak.cjs.
 // Spill values are centimetres above -6 m IGN69.
-const highestTide=isGrande?5.132892479235093:isPerros?5.4204432465986105:isPortBlanc?5.38982366541876:isMilliau?5.173523599006628:isPleubian?5.690681487465287:5.281555244647195;
-if(isGrande)$('peakInfo').textContent='à l’Île-Grande de 2020 à 2035 (+5,13 m IGN69)';
-if(isPerros)$('peakInfo').textContent='à Perros-Guirec de 2020 à 2035 (+5,42 m IGN69)';
-if(isPortBlanc)$('peakInfo').textContent='à Port-Blanc de 2020 à 2035 (+5,39 m IGN69)';
-if(isMilliau)$('peakInfo').textContent='à Milliau de 2020 à 2035 (+5,17 m IGN69)';
-if(isPleubian)$('peakInfo').textContent='à Pleubian de 2020 à 2035 (+5,69 m IGN69)';
+const highestTide=5.690681487465287;
 let planClip,ground,poolSurface;
 function planThreshold(){
  return $('plan').checked&&$('planMask').checked?Math.floor(600+100*Math.max(highestTide,level??0)):0
 }
 function sampleView(left,top,a){
- const mask=coastalMask();
  const threshold=planThreshold();
  planClip=threshold?new Path2D():null;
  const land=threshold?new Uint8Array(width):null;
@@ -121,7 +113,6 @@ function sampleView(left,top,a){
  for(let j=0;j<height;j++){
   const y=Math.floor((top+(j+.5)*scale)/unit),by=Math.floor(y/(5*n)),localY=y-by*5*n;
   const row=Math.floor(localY/n)*5,off=localY%n*n;
-  const maskRow=mask?(Math.floor(y*unit/8)+625)*1250:0;
   let last=-99,block;
   if(land)land.fill(0);
   for(let i=0;i<width;i++){
@@ -129,9 +120,6 @@ function sampleView(left,top,a){
    if(bx!==last){last=bx;block=grid.get(bx+','+by)?.[metres]}
    if(!block){shoreMask[p>>2]=255;a.fill(0,p,p+4);p+=4;continue}
    // WebGL composites premultiplied colors over the orthophoto. Transparent RGB must be zero.
-   if(mask&&!maskContains(mask,maskRow+Math.floor(raw*unit/8)+1250)){
-    shoreMask[p>>2]=255;a.fill(0,p,p+4);p+=4;continue
-   }
    const tile=block[metres>8?0:row+Math.floor(x/n)];
    const q=!tile?.length?-1:metres>8?4*overviewIndex(tile,x,localY,metres):(tile.offsets?patchIndex(tile.offsets,x%n,localY%n,8/metres):off+x%n)*4;
    if(q<0){shoreMask[p>>2]=255;a.fill(0,p,p+4);p+=4;continue}

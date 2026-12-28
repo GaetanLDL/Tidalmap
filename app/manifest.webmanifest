@@ -2,7 +2,7 @@
   "name": "Tidalmap · Marées",
   "short_name": "Tidalmap",
   "lang": "fr",
-  "start_url": "./?dalle=pleubian",
+  "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "background_color": "#082732",

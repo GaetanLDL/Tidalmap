@@ -36,14 +36,40 @@ Object.assign(global,{
 });
 node('riverWidth').value='2';
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
-s=s.replace('/*JAUDY_MASK*/[]',fs.readFileSync('jaudy-mask.json','utf8').trim());
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
-for(const id of ['changes','gpu','mosaic','velocity','rivers'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
+for(const id of ['changes','gpu','mosaic','velocity','sea-contours','rivers'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
 s=s.replace('/*SPATIAL*/',fs.readFileSync('spatial.js','utf8'));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
  await checkWorker();
+ {
+  const segments=[],emit=(...args)=>segments.push(args);
+  surfaceQuad(-2,2,2,-2,5,0,0,emit);
+  assert.deepEqual(segments,[[.5,0,.5,1,0]]);
+  surfaceQuad(NaN,8,2,-2,5,0,0,emit);
+  surfaceQuad(2,2,2,2,1,0,0,emit);
+  assert.equal(segments.length,1);
+  surfaceQuad(1,-1,1,-1,5,0,0,emit);
+  assert.equal(segments.length,3);
+  const anchor={x:100,y:120,last:15,best:Infinity};
+  selectSeaLabel(anchor,103,120,20,1);
+  selectSeaLabel(anchor,105,120,15,1);
+  assert.equal(anchor.h,15);
+  anchor.best=Infinity;
+  selectSeaLabel(anchor,102,120,20,1);
+  selectSeaLabel(anchor,116,120,15,1);
+  assert.deepEqual([anchor.x,anchor.y,anchor.px,anchor.h],[100,120,102,20]);
+  anchor.best=Infinity;
+  selectSeaLabel(anchor,150,120,20,1);
+  assert.equal(anchor.best,Infinity);
+  const best=await largestRange(models.renote);
+  assert(best.cycles>11000&&best.cycles<11400);
+  assert(best.start<best.peak.time&&best.peak.time<best.finalLow.time);
+  assert.equal(best.range,best.peak.height-Math.min(best.low.height,best.finalLow.height));
+  for(const turn of [best.low,best.peak,best.finalLow])assert(Math.abs(harmonic(models.renote,turn.time)[1])<.01);
+  assert.equal(await largestRange(models.renote,()=>false),null)
+ }
  {
   const saved=[width,height,scale];
   width=height=2;scale=4;
@@ -136,20 +162,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  }
  const [east,north]=lambert93(48.830,-3.510);
  assert.ok(Math.abs(east-222634.30)<.01&&Math.abs(north-6878571.71)<.01);
- assert.deepEqual(views.grande,[-5000,0,10000,5000]);
- assert.equal(zoneOrigin('grande'),'0215_6880');
- assert.deepEqual(views.perros,[0,0,10000,10000]);
- assert.equal(zoneOrigin('perros'),'0225_6880');
- assert.deepEqual(views.portblanc,[-5000,-5000,15000,10000]);
- assert.equal(zoneOrigin('portblanc'),'0235_6880');
- assert.deepEqual(views.milliau,[-5000,0,10000,5000]);assert.equal(zoneOrigin('milliau'),'0215_6875');
- assert.deepEqual(views.laneros,[0,-5000,10000]);
- const example={'0,0':1,'1,0':2,'0,-1':3,'1,-1':4,'-1,0':5};
- assert.equal(zoneOrigin('septiles'),'0225_6880');
- assert.equal(zoneOrigin('littoral'),'0250_6880');
- assert.equal(zoneBlocks(example,'littoral'),example);
- assert.deepEqual(Object.values(zoneBlocks(example,'septiles')),[3,4]);
- assert.deepEqual(Object.values(zoneBlocks(example,'perros')),[1,2,5]);
+ assert.equal(activeView,'littoral');
+ assert.equal(activeZone,'0250_6880');
+ assert.deepEqual(views.littoral,[-40000,-10000,55000,35000]);
  const patches=new Uint8ClampedArray(2*2*2*4);
  patches.spill=new Uint16Array(8);patches.offsets=new Uint16Array(125*125).fill(65535);
  patches.offsets[0]=0;patches.offsets[2]=1;
@@ -158,47 +173,35 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.deepEqual([coarse[1],coarse[5]],[12,42]);
  assert.equal(patchIndex(coarse.offsets,2,0,1),1);
  assert.equal(patchIndex(coarse.offsets,1,0,1),-1);
- assert.deepEqual(Object.values(zoneBlocks(example,'laneros')),[3,4,1,2]);
- assert.deepEqual(views.paimpol,[5000,5000,10000]);
- assert.deepEqual(Object.keys(zoneBlocks({},'paimpol')),['1,1','2,1','1,2','2,2']);
- assert(!('pleubian' in views));
- assert.deepEqual(Object.keys(zoneBlocks({},'brehat')),['1,0','2,0']);
- assert.deepEqual(Object.keys(zoneBlocks({},'jaudy')),['-2,-1','-1,-1','-2,0','-1,0','-2,1','-1,1']);
- assert.deepEqual(Object.keys(zoneBlocks({},'trieux')),['0,0','1,0','0,1','1,1','-1,2','0,2','-1,3','0,3']);
- assert.equal(pickerView('0245_6865'),'trieux');
- assert.equal(pickerView('0240_6875'),'jaudy');
- assert.equal(pickerView('0245_6885'),'jaudy');
- assert.equal(pickerView('0245_6870'),'trieux');
- assert.equal(getJaudyMask().details.reduce((a,b)=>a+b,0),76);
- const inJaudy=(x,y)=>!!maskContains(jaudyMask,Math.floor((6885000-y)/8)*1250+Math.floor((x-240000)/8));
- assert(inJaudy(243860,6881273)); // Pointe du Château
- assert(!inJaudy(240553,6877876)); // Anse de Gouermel
- assert(inJaudy(244500,6875000)); // Jaudy
- assert(inJaudy(243400,6871800)); // Pont Canada
- assert(inJaudy(246000,6882000)); // Offshore
- assert.equal(jaudyMask.cells.length,Math.ceil(1875*1250/8));
- assert.deepEqual(views.jaudy,[-10000,-5000,10000,15000]);
- assert.deepEqual(Object.keys(zoneBlocks({},'0260_6880')),['2,0']);
- assert.deepEqual(views['0235_6875'],[-15000,5000,5000]);
- assert.deepEqual(views['0235_6870'],[-15000,10000,5000]);
- assert.deepEqual(views['0245_6865'],[-5000,15000,5000]);
- assert.deepEqual(views['0250_6865'],[0,15000,5000]);
- for(let row=0;row<5;row++)for(let col=0;col<5;col++){
-  const id='0'+(240+5*col)+'_'+(6890-5*row);
-  assert.deepEqual(views[id],[(col-2)*5000,(row-2)*5000,5000]);
- }
  assert.deepEqual([.2,1,1.99,2,3.8,4,8,16,32,45.25,Math.sqrt(32*64),45.3,56.6,64,200].map(resolution),[1,1,1,2,2,4,8,16,32,32,64,64,64,64,64]);
  const photoPixels=new Uint8ClampedArray(64*64*4);
  for(let i=0;i<64*64;i++)photoPixels.set([40,65,73,255],i*4);
  photoPixels.fill(255,0,64*10*4);
  photoPixels.fill(255,64*32*4+32*4,64*32*4+33*4);
  photoPixels.fill(255,photoPixels.length-12);
- assert(fillPhotoGaps(photoPixels,64,64,[45,66,78]));
- assert.deepEqual([...photoPixels.slice(0,4)],[45,66,78,255]);
+ assert(fillPhotoGaps(photoPixels,64,64));
+ assert.equal(photoPixels[3],0);
  assert.equal(photoPixels[(64*32+32)*4],255);
  assert.equal(photoPixels.at(-4),255);
  assert.equal(photoPixels[64*11*4],40);
- assert(!fillPhotoGaps(photoPixels,64,64,[45,66,78]));
+ assert(!fillPhotoGaps(photoPixels,64,64));
+ // A pale compressed edge adjoining the offshore gap must not leave a line.
+ const edge=new Uint8ClampedArray(200*200*4);
+ for(let i=0;i<200*200;i++)edge.set([25,48,70,255],4*i);
+ edge.fill(255,0,4*200*10);
+ for(let i=2000;i<2200;i++)edge.set([199,204,205,255],4*i);
+ assert(fillPhotoGaps(edge,200,200));
+ assert.equal(edge[8003],0);
+ assert(edge[4*2600+3]>0&&edge[4*2600+3]<255);
+ assert.deepEqual([...edge.slice(12000,12004)],[25,48,70,255]);
+ const ocean=new Uint8ClampedArray(64*8*4);
+ ocean.set([25,48,70,255]);ocean.set([47,91,95,255],63*4);
+ ocean.set([210,190,115,255],32*4);
+ extendSea(ocean,64,8,[45,66,78]);
+ assert.deepEqual([...ocean.slice(4,8)],[25,48,70,255]);
+ assert.deepEqual([...ocean.slice(248,252)],[47,91,95,255]);
+ assert(ocean[4*5+3]>ocean[4*10+3]&&ocean[4*10+3]>ocean[4*15+3]);
+ assert.equal(ocean[32*4+3],0);
  const cells=new Uint8ClampedArray([128,0,100,0,128,10,120,1,128,40,140,2,128,90,160,3]);
  cells.spill=new Uint16Array([600,610,645,690]);
  const overview=coarsen(cells,2);
@@ -394,6 +397,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  manual.value=-4.5;manual.oninput();assert(Math.abs(previous-4.18)<.001);
  manual.value=5;manual.oninput();manual.value=-5;manual.oninput();assert.equal(previous,5);
  choose();assert.equal(manualMode,false);
+ assert.equal(loopTime(150,50,100),50);
+ assert.equal(loopTime(453,50,100),53);
+ assert.equal(loopTime(49,50,100),149);
  const sim=playbackClock(0,20,100);
  assert.equal(sim.at(1020),100000);
  sim.change(1020,10);
@@ -405,6 +411,22 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   assert(selected>before);assert((selected-before)/step<=performance.now()-start+1)
  }
  $('mode').value='harmonic';
+ for(const kind of ['max','sine']){
+  testChoice.value=kind;testChoice.onchange();
+  assert(timer);
+  const {start,duration}=testLoop;
+  assert(duration>11*HOUR&&duration<14*HOUR);
+  assert.equal(tideCoefficient(start),kind==='max'?99:'—');
+  togglePlayback();assert(!timer&&testLoop);
+  if(kind==='sine'){
+   assert.equal(level,-6);
+   await update(start+duration/2);assert.equal(level,6);
+  }else assert(level<0&&turns.some(([at,h,high])=>high&&at>start&&at<start+duration));
+  selected=start+duration-1;togglePlayback();
+  await new Promise(r=>setTimeout(r,150));stop();
+  assert(selected>=start&&selected<start+HOUR);
+  testChoice.value='off';testChoice.onchange();assert(!testLoop&&!timer);
+ }
  const t=instant('2026-12-24T09:30:00');await update(t);
  assert(level!==null&&localTide(t)[3]<-100);
  assert.equal(models.grande.mean,.437);
@@ -424,8 +446,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal($('mapDate').textContent,'24/12/2026');
  assert.equal(($('tideMarks').innerHTML.match(/>BM</g)||[]).length,2);
  assert.equal(($('tideMarks').innerHTML.match(/>PM</g)||[]).length,2);
- assert($('firstTurnTime').textContent.includes('25/12/2026 01:00'));
- assert($('secondTurnTime').textContent.includes('25/12/2026 07:09'));
+ assert($('firstTurnTime').textContent.includes('25/12/2026 01:20'));
+ assert($('secondTurnTime').textContent.includes('25/12/2026 07:25'));
  assert.equal($('firstTurnLabel').textContent,'Basse mer');
  assert.equal($('secondTurnLabel').textContent,'Pleine mer');
  const lowIndex=turns.findIndex(([at])=>at>=selected);
@@ -437,9 +459,9 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  for(const high of [false,true]){
   const [at,h]=turns.find(([time,,peak])=>time>=selected&&high===peak);
   const sign=high?1:-1;
-  assert(sign*harmonic(models.renote,at-60000)[1]>0);
-  assert(sign*harmonic(models.renote,at+60000)[1]<0);
-  assert.equal(h,harmonic(models.renote,at)[0]);
+  assert(sign*harmonic(station,at-60000)[1]>0);
+  assert(sign*harmonic(station,at+60000)[1]<0);
+  assert.equal(h,harmonic(station,at)[0]);
  }
  assert.equal(localTide(Date.UTC(2040,1,1)),null);
  for(const year of [2020,2025,2027,2035])assert(Number.isFinite(localTide(Date.UTC(year,1,1))[0]));
@@ -472,7 +494,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   assert(graph.events.some(e=>e[2])&&graph.events.some(e=>!e[2]));
   for(const [at,z] of graph.events){
    assert.equal(paris(at).slice(0,10),date);
-   assert.equal(harmonic(models.renote,at)[0],z)
+   assert.equal(harmonic(station,at)[0],z)
   }
  }
  const full=changes(levels,0,'initial');
@@ -488,8 +510,8 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(changes(null,0,'new style'),null);
  fitNorth=true;canvas.clientWidth=1000;canvas.clientHeight=500;
  $('auto').checked=false;$('limit').value=640;resize();
- assert.equal(width*scale,5000);assert.equal(cy-height*scale/2,0);
- assert.equal(cx,2500);zoom(.5);const zoomed=span;resize();assert.equal(span,zoomed);
+ assert.equal(width*scale,70000);assert.equal(cy-height*scale/2,-10000);
+ assert.equal(cx,-12500);zoom(.5);const zoomed=span;resize();assert.equal(span,zoomed);
  $('mode').value='harmonic';await update(t);
  startPlayback();document.hidden=true;visibilityChanged();
  assert(!timer&&resumePlayback);

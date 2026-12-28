@@ -1,9 +1,10 @@
 # Marée spatiale locale
 
-La carte hors ligne charge les fichiers de `Tidalmap-data/spatial` si
-`manifest.json` existe lors de la compilation. La compilation du site public
-continue à utiliser les modèles par zone. La carte ne contacte pas Ifremer
-pendant la lecture.
+Le site et la version hors ligne utilisent le même catalogue
+`analysis/spatial/manifest.json`. Les fichiers de ce catalogue se trouvent
+dans le dossier `spatial` du dépôt Tidalmap-data. Après régénération,
+mettre à jour le catalogue du site et celui du dépôt de données ensemble.
+La carte ne contacte pas Ifremer pendant la lecture.
 
 ## Régénération
 
@@ -19,8 +20,9 @@ python3 "$R/analysis/spatial/prepare.py" /chemin/vers/les/originaux/complementai
 g++ -std=c++17 -O3 "$R/analysis/interpolation/weights.cpp" -o nearest
 ./nearest <in >out
 python3 "$R/analysis/spatial/pack.py"
-mkdir -p "$R/Tidalmap-data/spatial"
-cp public/* "$R/Tidalmap-data/spatial/"
+mkdir -p "$R/../Tidalmap-data/spatial"
+cp public/* "$R/../Tidalmap-data/spatial/"
+cp public/manifest.json "$R/analysis/spatial/manifest.json"
 python3 "$R/make.py"
 ```
 

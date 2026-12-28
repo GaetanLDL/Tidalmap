@@ -109,7 +109,6 @@ function availableResolution(step,left,top){
    for(const {key,urls} of entries)wanted.set(urls[index],{key,group:grid.get(key),index,step:requestedBase})
   }
   queueBase(visible);
-  const mask=coastalMask();
   function collect(size){
    const items=new Map();
    for(let y=Math.floor(top/size);y*size<top+height*scale;y++){
@@ -117,7 +116,6 @@ function availableResolution(step,left,top){
      const bx=Math.floor(x*size/5000),by=Math.floor(y*size/5000);
      const group=grid.get(bx+','+by);
      if(!group)continue;
-     if(mask&&size===1000&&!mask.details[(y+5)*10+x+10])continue;
      const index=size===5000?25:(y-5*by)*5+x-5*bx;
      const url=group.urls[index];
      if(url)items.set(url,{group,index,step:size===5000?4:1,x:x*size,y:y*size,size})

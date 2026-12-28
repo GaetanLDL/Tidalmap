@@ -1,7 +1,7 @@
 // UTide astronomical arguments and nodal factors sampled weekly after
 // removal of each constituent's fast rotation. UTC throughout.
 const models=/*HARMONICS*/;
-let station=isGrande?models.grande:isPerros?models.perros:isPortBlanc?models.portblanc:isMilliau?models.milliau:isPleubian?models.pleubian:models.renote;
+let station=models.pleubian;
 const HOUR=3600000,DAY=24*HOUR;
 function harmonic(st,t){
  if(st.coastal){
@@ -50,6 +50,40 @@ function localTide(t){
  }
  const direction=Math.abs(rate)<1?'Étale':rate>0?'Montante':'Descendante';
  return [height,direction,curve,rate]
+}
+// Rank complete low–high–low cycles by the largest adjacent tidal range.
+// Use the same height and derivative as playback, including spatial weights.
+async function largestRange(model,progress){
+ const start=Date.UTC(2020,0,1)-HOUR,end=Date.UTC(2036,0,1)-HOUR;
+ const step=HOUR/2;
+ let previous=harmonic(model,start)[1],low,peak,best,cycles=0;
+ for(let at=start+step;at<=end;at+=step){
+  const rate=harmonic(model,at)[1];
+  if((previous>0)!==(rate>0)){
+   const high=previous>0;
+   let a=at-step,b=at;
+   while(b-a>100){
+    const mid=(a+b)/2;
+    if((harmonic(model,mid)[1]>0)===high)a=mid;else b=mid
+   }
+   const time=Math.round((a+b)/2),height=harmonic(model,time)[0];
+   if(high)peak={time,height};
+   else{
+    if(low&&peak){
+     cycles++;
+     const range=peak.height-Math.min(low.height,height);
+     if(!best||range>best.range)best={start:low.time,duration:time-low.time,range,low,peak,finalLow:{time,height}}
+    }
+    low={time,height};peak=null
+   }
+  }
+  previous=rate;
+  if(progress&&(at-start)%(30*DAY)===0){
+   if(!progress((at-start)/(end-start)))return null;
+   await new Promise(resolve=>setTimeout(resolve,0))
+  }
+ }
+ return {...best,cycles}
 }
 function speedText(rate){
  return Number.isFinite(rate)?(rate>0?'+':'')+rate.toLocaleString('fr',{minimumFractionDigits:1,maximumFractionDigits:1})+' cm/h':''
@@ -138,7 +172,7 @@ function showMarks(predictions,mode){
  $('tideMarks').innerHTML=html
 }
 function showTurns(t,mode,points){
- let predictions=turns;
+ let predictions=testLoop?.synthetic?testLoop.points:turns;
  if(mode==='old')predictions=events.map(([at,h])=>[at,h,h>0]);
  if(mode==='weather'){
   predictions=[];
@@ -147,7 +181,7 @@ function showTurns(t,mode,points){
    if(h>a&&h>=b||h<a&&h<=b)predictions.push([at,h,h>a])
   }
  }
- showMarks(predictions,mode);
+ showMarks(predictions,testLoop?.synthetic?'sine':mode);
  const first=predictions.findIndex(([at])=>at>=t);
  for(let i=0;i<2;i++){
   const key=i?'secondTurn':'firstTurn';
@@ -185,7 +219,7 @@ let dailyPlot;
 function updatePlot(){
  if(document.hidden||!$('physics').open||!Number.isFinite(selected))return;
  const date=day.value;
- const valid=date>='2020-01-01'&&date<='2035-12-31';
+ const valid=!testLoop?.synthetic&&date>='2020-01-01'&&date<='2035-12-31';
  if($('daily').hidden===valid)$('daily').hidden=!valid;
  if(!valid)return;
  const svg=$('dailyPlot'),w=svg.clientWidth;
@@ -232,5 +266,5 @@ $('dailyPlot').onclick=e=>{
  if(!dailyPlot)return;
  const {start,end,w}=dailyPlot;
  const fraction=(e.clientX-e.currentTarget.getBoundingClientRect().left-30)/(w-46);
- stop();update(Math.max(start,Math.min(end-1000,start+Math.round(fraction*(end-start)/1000)*1000)))
+ stop();endTest();update(Math.max(start,Math.min(end-1000,start+Math.round(fraction*(end-start)/1000)*1000)))
 };

@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import binary_fill_holes, distance_transform_edt
 from terrain_codec import base, compress, decode, delta
 from terrain_paths import terrain
 from mosaics import zones
@@ -39,10 +39,12 @@ def frames(x,y):
 
 def coastal_mask(folders):
     wet=np.zeros((35*125,55*125),bool)
+    valid=np.zeros_like(wet)
     for (x,y),folder in folders.items():
         for name,step,ix in frames(x,y):
             if step!=1:continue
             z,r=decode((folder/(name+'.zst')).read_bytes(),1000)
+            valid[ix]=(z!=65535).reshape(125,8,125,8).any((1,3))
             wet[ix]=((z!=65535)&(r<=1200)).reshape(125,8,125,8).any((1,3))
     # Approximate cross-shore ends near Bihit and Bilfot, before buffering.
     wet[(6890000-6871280)//8:, (216640-210000)//8:(220000-210000)//8]=False
@@ -53,7 +55,13 @@ def coastal_mask(folders):
         start=max(0,j-25)
         part=wet[start:j+650]
         mask[j:j+625]=(distance_transform_edt(~part)<=25)[j-start:j-start+625] if part.any() else False
-    return mask
+    return retain_islands(mask,valid)
+
+def retain_islands(mask,valid):
+    # The 200 m buffer can leave enclosed gaps on high islands and small
+    # isolated outcrops. Fill across tile boundaries, only where surveyed.
+    # Open mainland gaps remain connected to the outside of the mosaic.
+    return mask | (binary_fill_holes(mask) & valid)
 
 def pack(folders,mask):
     manifest={}
