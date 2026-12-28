@@ -8,7 +8,7 @@ const checkWorker=async()=>{
  const frame=Buffer.from('KLUv/SAkIQEAAAH9/tDJUAImAAD//wEB+wACAAIBBOCDFAsAAAAAAAICAAAA','base64');
  const raw=workerTest.decompress(mod,frame,36);
  const [{tile,spill}]=workerTest.decodeGrid(raw,3,1);
- assert.deepEqual(Array.from(spill),[0,1202,600,601,1201,650,10,5,280]);
+ assert.deepEqual(Array.from(spill),[0,1402,600,601,1201,650,10,5,280]);
  assert.deepEqual(Array.from(spill,(_,i)=>tile[4*i]*256+tile[4*i+1]),[0,65535,32768,32767,32999,32770,32168,32169,32444]);
  assert.throws(()=>workerTest.decompress(mod,frame,35));
  const packed=new Uint8Array(4+128*4);
@@ -37,8 +37,8 @@ Object.assign(global,{
 node('riverWidth').value='2';
 let s=fs.readFileSync('page.html','utf8').replace('/*NAV*/',fs.readFileSync('navigation.js','utf8')).replace('/*POOLS*/',fs.readFileSync('retention.js','utf8'));
 s=s.replace('/*TERRAIN*/',fs.readFileSync('terrain.js','utf8'));
-for(const id of ['changes','gpu','mosaic','velocity','sea-contours','rivers'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
-s=s.replace('/*SPATIAL*/',fs.readFileSync('spatial.js','utf8'));
+for(const id of ['changes','gpu','mosaic','velocity','sea-contours','marine-paths','rivers'])s=s.replace('/*'+id.toUpperCase()+'*/',fs.readFileSync(id+'.js','utf8'));
+s=s.replace('/*SPATIAL*/',fs.readFileSync('spatial.js','utf8').replace('/*MAX_CYCLES*/null',fs.readFileSync('analysis/spatial/ranges.json','utf8').trim()));
 s=s.replace('/*TIDES*/',fs.readFileSync('tides.js','utf8')).replace('/*HARMONICS*/',fs.readFileSync('harmonics.json','utf8'));
 vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
 `(async()=>{
@@ -63,7 +63,16 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   anchor.best=Infinity;
   selectSeaLabel(anchor,150,120,20,1);
   assert.equal(anchor.best,Infinity);
+  assert.deepEqual([0,200,1000,5000,20000,21000].map(pathColor),[0,64,128,191,255,255]);
+  // The centre obstacle forces a detour without diagonal corner cutting.
+  const paths=traceRoutes(new Uint8Array([239,1]),3,[3,0,2,5],3,3);
+  assert.deepEqual(paths.map(p=>p.distance),[0,8,24,32]);
+  assert.equal(traceRoutes(new Uint8Array([9]),0,[3],2,2),null);
+  assert.deepEqual([-301,-10,0,10,301].map(phaseColor),[0,64,128,191,255]);
+  assert.equal(phaseText(-139),'Avance 2 min 19 s');
+  assert.equal(phaseText(300),'Retard 5 min');
   const best=await largestRange(models.renote);
+  assert(Math.abs(nearbyHigh(models.renote,best.peak.time-HOUR,8*HOUR)-best.peak.time)<150);
   assert(best.cycles>11000&&best.cycles<11400);
   assert(best.start<best.peak.time&&best.peak.time<best.finalLow.time);
   assert.equal(best.range,best.peak.height-Math.min(best.low.height,best.finalLow.height));
@@ -405,27 +414,52 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  sim.change(1020,10);
  assert.equal(sim.at(1520),105000);
  assert.equal(playbackClock(0,0,3600).at(1000),3600000);
- for(const step of [1,10,100,200,500,1000,3600]){
+ for(const step of [3600,1800,900,300,60,1]){
   $('multiplier').value=step;let before=Math.floor(selected/1000)*1000,start=performance.now();togglePlayback();
   await new Promise(r=>setTimeout(r,150));stop();
   assert(selected>before);assert((selected-before)/step<=performance.now()-start+1)
  }
  $('mode').value='harmonic';
- for(const kind of ['max','sine']){
-  testChoice.value=kind;testChoice.onchange();
-  assert(timer);
-  const {start,duration}=testLoop;
+ {
+  const sample=storedMaxCycle([1,2,3,4,0,0,0]);
+  assert.equal(paris(sample.peak.time).slice(0,10),'2033-03-03');
+  assert(Math.abs(sample.range-rangeMM[1]/1000)<.002);
+  assert(sample.start<sample.peak.time&&sample.peak.time<sample.finalLow.time);
+  $('maxTide').onclick();
+  assert(timer&&maxLoop.range>0);
+  const {start,duration}=maxLoop;
+  assert.equal(tideCoefficient(start),'Fixe');
+  assert.equal(waterDepth({z:1250,sill:1300},6.99,null,0),0);
+  assert.equal(waterDepth({z:1250,sill:1300},7,null,0),.5);
+  assert.equal(waterDepth({z:1390,sill:1400},8,null,0),.1);
+  assert.equal(waterDepth({z:1300,sill:1402},8,null,0),0);
+  const maxPools=poolLevels([],0,0,0,false,8);
+  assert.equal(maxPools[1399],1399);
+  assert(Number.isNaN(maxPools[1400]));
+  const savedPlan=[$('plan').checked,$('planMask').checked];
+  $('plan').checked=$('planMask').checked=true;
+  for(const z of [5.99,6,6.01,6.463,7.99,8,6.006,5.99]){
+   show(z,'Marée locale',0);
+   assert.equal(level,z);
+   assert.equal(planThreshold(),Math.floor(600+100*z))
+  }
+  [$('plan').checked,$('planMask').checked]=savedPlan;
+  await update(start);
+  assert.deepEqual(stationTide(start),stationTide(start+duration));
+  assert.deepEqual(seaBasis(start),seaBasis(start+duration));
+  for(const offset of [-HOUR,HOUR,0]){
+   const t=start+offset;
+   const derivative=(stationTide(t+1000)[0]-stationTide(t-1000)[0])*180000;
+   assert(Math.abs(derivative-stationTide(t)[1])<.01);
+   const [a,b]=seaBasis(t),[c,d]=seaBasis(t+duration);
+   assert.deepEqual(a,c);assert.deepEqual(b,d)
+  }
   assert(duration>11*HOUR&&duration<14*HOUR);
-  assert.equal(tideCoefficient(start),kind==='max'?99:'—');
-  togglePlayback();assert(!timer&&testLoop);
-  if(kind==='sine'){
-   assert.equal(level,-6);
-   await update(start+duration/2);assert.equal(level,6);
-  }else assert(level<0&&turns.some(([at,h,high])=>high&&at>start&&at<start+duration));
+  togglePlayback();assert(!timer&&maxLoop);
   selected=start+duration-1;togglePlayback();
   await new Promise(r=>setTimeout(r,150));stop();
   assert(selected>=start&&selected<start+HOUR);
-  testChoice.value='off';testChoice.onchange();assert(!testLoop&&!timer);
+  await $('maxTide').onclick();assert(!maxLoop&&!timer);
  }
  const t=instant('2026-12-24T09:30:00');await update(t);
  assert(level!==null&&localTide(t)[3]<-100);
@@ -434,6 +468,15 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal(models.portblanc.mean,.432);
  assert.equal(models.milliau.mean,.437);
  assert.equal(models.pleubian.mean,.426);
+ const beforeDrag=selected;
+ dailyPlot={...plotDay(day.value),w:1046};
+ const touch={pointerId:5,button:0,pointerType:'touch',clientX:530,clientY:100};
+ plot.onpointerdown(touch);plot.onpointermove({...touch,clientY:140});plot.onpointerup(touch);
+ assert.equal(selected,beforeDrag);
+ plot.onpointerdown(touch);plot.onpointermove({...touch,clientX:780});
+ assert.equal(hour.value,'18:00:00');
+ plot.onpointerup(touch);assert.equal(hour.value,'12:00:00');
+ await update(beforeDrag);
  const peakTime=instant('2026-12-24T06:35:00');
  assert(Math.abs(harmonic(models.pleubian,peakTime)[0]-4.56)<.01);
  assert(harmonic(models.pleubian,peakTime-60000)[1]>0);
@@ -444,6 +487,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
  assert.equal($('dayText').textContent,'24/12/2026');
  updateReadout();
  assert.equal($('mapDate').textContent,'24/12/2026');
+ assert.equal($('quietTime').textContent,'22:40:00 · 24/12/2026');
  assert.equal(($('tideMarks').innerHTML.match(/>BM</g)||[]).length,2);
  assert.equal(($('tideMarks').innerHTML.match(/>PM</g)||[]).length,2);
  assert($('firstTurnTime').textContent.includes('25/12/2026 01:20'));
@@ -482,7 +526,7 @@ vm.runInThisContext(s.split('<script>')[1].split('async function init')[0]+
   spills[i]=x>160?800:ground[i]
  }
  indexRegions();level=0;
- const levels=new Float64Array(1201).fill(NaN);levels[800]=760;
+ const levels=new Float64Array(1401).fill(NaN);levels[800]=760;
  function checkBlocks(runs,table){
   const incremental=cpuFrame(runs,table,0,0,0).data.slice();
   assert.deepEqual(incremental,cpuFrame(null,table,0,0,0).data)

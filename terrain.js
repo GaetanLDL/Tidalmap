@@ -72,7 +72,7 @@ function terrainAt(x,y){
 }
 function waterDepth({z,sill},sea,retained,minimum){
  if(sea===null)return null;
- if(sill>1200)return 0;
+ if(sill>1400)return 0;
  const tide=sea*100+600;
  const held=retained&&sill>0&&sill-z>minimum&&retained[sill]-z>minimum+1e-8;
  const surface=held?retained[sill]:tide>=sill?tide:z;
@@ -93,7 +93,7 @@ let viewKey='',samples,addresses,spills,count=0,metres=1;
 const highestTide=5.690681487465287;
 let planClip,ground,poolSurface;
 function planThreshold(){
- return $('plan').checked&&$('planMask').checked?Math.floor(600+100*Math.max(highestTide,level??0)):0
+ return $('plan').checked&&$('planMask').checked?Math.min(1400,Math.floor(600+100*Math.max(highestTide,level??0))):0
 }
 function sampleView(left,top,a){
  const threshold=planThreshold();
@@ -131,7 +131,7 @@ function sampleView(left,top,a){
    ground[p>>2]=z-32168;
    const sill=tile.spill[q>>2];
    if(land&&sill>threshold)land[i]=1;
-   if(level!==null&&sill<=1200){
+   if(level!==null&&sill<=1400){
     samples[count]=z|(shade<<16);
     addresses[count]=p>>2;spills[count++]=sill
    }

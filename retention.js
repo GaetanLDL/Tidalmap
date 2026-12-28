@@ -34,11 +34,11 @@ function cycleLevels(levels,h,last,reference){
  return levels
 }
 function poolLevels(points,t,h,rate,curved,override=null,hours=0){
- const out=new Float64Array(1201).fill(NaN);
+ const out=new Float64Array(1401).fill(NaN);
  if(h===null)return out;
  const sea=600+h*100;
  if(override!==null){
-  for(let s=1;s<=1200&&s<600+100*override-1e-8;s++)
+  for(let s=1;s<=1400&&s<600+100*override-1e-8;s++)
    out[s]=Math.max(sea,s-rate*hours);
   return out
  }
@@ -50,7 +50,7 @@ function poolLevels(points,t,h,rate,curved,override=null,hours=0){
   const [a,x]=points[i],[b,y]=points[i+1];
   if(a>t||x<=y||!Number.isFinite(x+y))continue;
   const peak=Math.ceil(600+100*x-1e-8);
-  for(let s=first;s<peak&&s<=1200;s++){
+  for(let s=first;s<peak&&s<=1400;s++){
 
    const f=Math.min(1,Math.max(0,(600+100*x-s)/(100*(x-y))));
    const crossing=a+(b-a)*(curved?Math.acos(1-2*f)/Math.PI:f);

@@ -105,3 +105,42 @@ function drawSeaContours(compact){
  }
  ctx.restore()
 }
+
+// Static 2020–35 estimates. Keep the same colour scale while panning.
+$('rangeMap').onchange=()=>{if($('rangeMap').checked){$('pathMap').checked=$('phaseMap').checked=false;resetPaths()}draw()};
+let rangePalette;
+function rangeIndex(mm){
+ return Math.max(0,Math.min(179,Math.round((mm-9400)*179/2800)))
+}
+function makeRangePalette(box){
+ const ramp=box.querySelector('canvas').getContext('2d');
+ const g=ramp.createLinearGradient(0,0,180,0);
+ ['#37217f','#265ee0','#00b9cc','#60dc94','#ffe858','#ff962b','#cd164b'].forEach((c,i)=>g.addColorStop(i/6,c));
+ ramp.fillStyle=g;ramp.fillRect(0,0,180,1);
+ box.querySelector('span').innerHTML='<b>9,4</b><b>10,8</b><b>12,2</b>';
+ return new Uint32Array(ramp.getImageData(0,0,180,1).data.buffer)
+}
+function drawRangeMap(){
+ const box=$('rangeScale'),note=$('rangeNote'),enabled=$('rangeMap').checked;
+ note.hidden=!enabled;
+ box.hidden=!enabled||!field||!rangeMM;
+ if(!enabled){if(field)field.rangeLayer=null;return}
+ const text=box.hidden?'Choisissez la marée harmonique locale pour afficher le marnage.':
+  'Plus grand écart entre une pleine mer et l’une des deux basses mers voisines. Les maxima des mailles Ifremer sont interpolés sur le littoral modélisé, quelle que soit la date affichée. Les dates des maxima peuvent varier. Survolez la carte pour lire la valeur estimée.';
+ if(note.textContent!==text)note.textContent=text;
+ if(box.hidden)return;
+ rangePalette??=makeRangePalette(box);
+ if(!field.rangeLayer){
+  const layer=document.createElement('canvas');
+  layer.width=width;layer.height=height;
+  const c=layer.getContext('2d'),image=c.createImageData(width,height);
+  const pixels=new Uint32Array(image.data.buffer),d=field.data;
+  for(let i=0;i<count;i++){
+   const k=i*7;
+   if(d[k])pixels[addresses[i]]=rangePalette[rangeIndex(mix4(rangeMM,d,k))]
+  }
+  c.putImageData(image,0,0);
+  field.rangeLayer=layer
+ }
+ ctx.drawImage(field.rangeLayer,0,0)
+}

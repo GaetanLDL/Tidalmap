@@ -3,7 +3,7 @@ const workQueue=new Map();
 function decodeTerrain(raw,step,packed=false){
  if(!terrainWorker){
   const embedded=/*WORKER*/null;
-  const src=embedded?URL.createObjectURL(new Blob([embedded],{type:'text/javascript'})):'terrain-worker-v3.js';
+  const src=embedded?URL.createObjectURL(new Blob([embedded],{type:'text/javascript'})):'terrain-worker-v4.js';
   try{terrainWorker=new Worker(src)}finally{if(embedded)URL.revokeObjectURL(src)}
   terrainWorker.onmessage=({data:{id,tiles,error}})=>{
    const task=workQueue.get(id);

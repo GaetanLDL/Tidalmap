@@ -3,7 +3,7 @@ const side=32;
 let regions,previousTide,previousPools,previousMin,previousStyle;
 function indexRegions(){
  const nx=Math.ceil(width/side),ny=Math.ceil(height/side);
- const blocks=Array.from({length:nx*ny},()=>({first:1201,low:1201,high:0}));
+ const blocks=Array.from({length:nx*ny},()=>({first:1401,low:1401,high:0}));
  // Samples are in scan order. Index the first sample in each row segment.
  const offsets=new Uint32Array(height*nx+1);
  let next=0;
@@ -23,8 +23,8 @@ function indexRegions(){
 function changes(retained,minimum,style){
  const {nx,ny,blocks}=regions,tide=field?field.maximum:level*100+600;
  const full=style!==previousStyle;
- const changed=new Int32Array(1202);
- for(let s=1;s<=1200;s++){
+ const changed=new Int32Array(1402);
+ for(let s=1;s<=1400;s++){
   const diff=previousMin!==minimum||!Object.is(retained?.[s],previousPools?.[s]);
   changed[s+1]=changed[s]+Number(diff)
  }

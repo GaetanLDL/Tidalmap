@@ -3,7 +3,7 @@
 
 Décompressez tout le ZIP, gardez le dossier `Tidalmap-data` à côté de la page, puis ouvrez `Tregastel.html` dans un navigateur. Les photos et le plan IGN, les observations et le modèle météo nécessitent Internet. Simulation indicative, hors navigation.
 
-Interactive tide map of the coast from Pointe de Bihit to Pointe de Bilfot, France. The interface is in French.
+Interactive tide map of the coast from the Bay of Lannion to Plouézec, France. The interface is in French.
 
 Run `python3 make.py --site` and serve `site/` with `python3 -m http.server -d site` to use the published terrain. For offline builds, first run `git clone --depth 1 https://github.com/GaetanLDL/Tidalmap-data.git ../Tidalmap-data` or set `TIDALMAP_TILES` to the checkout’s tiles directory. Run `python3 make.py` and open `index.html` in a browser. The [data repository](https://github.com/GaetanLDL/Tidalmap-data) includes one Litto3D block for Renote (0220_6880) and a 29-block Pleubian mosaic spanning 30 × 30 km with 542 supplied 1 km grids. Keep the offline data directory next to the HTML. Startup loads one overview per tile in the selected zone. The shared Pleubian mosaic starts at 8 m and loads finer data on demand. Switching zones keeps only overlapping tiles in memory. Failed overviews are retried automatically and can be requested again with Réessayer. Zooming loads visible 1 km grids, with up to 64 cached. The desktop viewer stays at 4 m when a finer view would exceed this budget. Phones start with 8 m overviews, load 4 m blocks and 1 m grids on demand and cache up to 16 detailed images. Their initial rendering limit is 1024 px and can be changed under Affichage.
 
@@ -110,22 +110,24 @@ Hardware WebGL 2 is enabled by default. The GPU applies the water palette, wet/d
 
 ### Terrain compression
 
-Each .zst frame contains four byte planes (low then high for elevation, low then high for spill residual). Both fields use row-wise 16-bit zigzag deltas. Elevation is in centimetres offset by 32768, with 65535 reserved for gaps. The residual is relative to elevation minus 32168 clamped to 0–1201. See terrain_codec.py for the reference encoder and decoder. A worker reconstructs hillshade from the current grid and transfers the decoded buffers to the viewer. Overview shading may differ from earlier PNGs. The portable build embeds the same worker and decoder for file URLs.
+Each .zst frame contains four byte planes (low then high for elevation, low then high for spill residual). Both fields use row-wise 16-bit zigzag deltas. Elevation is in centimetres offset by 32768, with 65535 reserved for gaps. The residual is relative to elevation minus 32168 clamped to 0–1401. A spill value from 0 to 1400 represents −6 to +8 m IGN69. Higher codes are outside the flood graph. Regenerate the full frames, cropped grids, overviews and spatial weights together when changing this range. Use terrain-worker-v4.js with these grids. See terrain_codec.py for the reference encoder and decoder. A worker reconstructs hillshade from the current grid and transfers the decoded buffers to the viewer. Overview shading may differ from earlier PNGs. The portable build embeds the same worker and decoder for file URLs.
 
 The vendored JavaScript and WebAssembly files come from @bokuweb/zstd-wasm 0.0.28 (dist/web). License notices are included in the worker.
 
-### Littoral de Bihit à Bilfot
+### Baie de Lannion – Plouézec
 
-La carte unique réunit les 48 dalles retenues à partir de 49 emprises
-distinctes. La dalle 0235_6875 est hors masque. La marée harmonique est
+La carte unique réunit les 55 dalles retenues à partir de 57 emprises
+distinctes. Les dalles 0235_6875 et 0220_6865 sont hors masque. La marée harmonique est
 interpolée localement avec les données Ifremer. Pleubian sert de référence
 de secours. Les courbes d’isoaltitude et les tests en boucle se règlent
 sous la carte.
 
 Le découpage est permanent. Les seuils de connexion sont calculés avant le
 découpage. Chaque cellule de 8 m contenant un point mesuré relié à la mer
-à +6 m IGN69 ou moins est conservée, puis la marge de 200 m est appliquée
-sur la mosaïque. Les extrémités sont approximatives. Le masque conserve
+à +8 m IGN69 ou moins est conservée, puis la marge de 200 m est appliquée
+sur la mosaïque. Le découpage va jusqu’aux limites des dalles disponibles,
+sans coupure à Bihit ni à Bilfot. Seul le lot Litto3D Bretagne 2018–2021 est
+utilisé. Il ne couvre pas la pointe du Corbeau à Locquirec. Le masque conserve
 les fonds mesurés et les estrans, y compris autour des îles.
 Pour conserver le relief des îles et des points isolés, le découpage
 réintègre les cellules mesurées des secteurs entièrement entourés par
@@ -142,7 +144,19 @@ Pour compléter les sources de `mosaics.py`, extraire les MNT 1 m IGN69
 des dalles 0210, 0215, 0220, 0225, 0230 sur la rangée 6885 et des mêmes
 dalles sauf 0215 sur la rangée 6890. Pour chaque dalle supplémentaire,
 exécuter `TIDALMAP_TILES=/chemin/supplement python3 build.py --origin 0220_6885 /chemin/0220_6885`
-en adaptant son identifiant. Puis exécuter
+en adaptant son identifiant.
+
+Pour le sud-ouest, exécuter une seule fois la commande suivante avec
+les huit dossiers extraits du lot Bretagne 2018–2021, afin de calculer
+les connexions hydrauliques communes avant découpage.
+
+```sh
+TIDALMAP_TILES=/chemin/supplement python3 build.py --origin 0210_6870 \
+  0210_6870 0215_6870 0220_6870 0225_6870 0220_6875 \
+  0210_6865 0215_6865 0220_6865
+```
+
+Puis exécuter
 `python3 pack_littoral.py /chemin/supplement` avec NumPy et SciPy.
 Le fichier `littoral.json` référence chaque grille partagée une fois,
 les grilles partielles sous `tiles/0210_6890` et les grilles entièrement
@@ -156,7 +170,7 @@ Régénérer le catalogue des données et la page avec
 
 Le masque spécifique du Jaudy part de chaque cellule de 8 m contenant au moins
 un point mesuré à 1 m dont le seuil de connexion est inférieur ou égal
-à +6 m IGN69. Il ajoute une marge de 200 m par distance euclidienne.
+à +8 m IGN69. Il ajoute une marge de 200 m par distance euclidienne.
 Après ajout de la marge, seule la composante connexe du Jaudy est
 retenue (huit voisins par cellule, point de départ Lambert-93 à
 244500, 6875000). Sur 0240_6885, la limite ouest avant ajout de la marge

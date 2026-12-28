@@ -44,7 +44,7 @@ function decodeGrid(a,n,step,packed=false){
    pos++;
    z[i]=h+=(d>>>1)^-(d&1);
    v+=(e>>>1)^-(e&1);
-   r[i]=v+Math.min(1201,Math.max(0,z[i]-32168))
+   r[i]=v+Math.min(1401,Math.max(0,z[i]-32168))
   }
  }
  const k=step===1||step>8?n:n/5,tiles=[];

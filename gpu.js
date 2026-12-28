@@ -27,7 +27,7 @@ Cell cell(ivec2 p){
  uvec4 raw=texelFetch(terrain,p,0);
  int s=int(raw.g);
  float z=float(raw.r)-32768.;
- if(s>1200)return Cell(z,0.,s==1202?-1:0,0.);
+ if(s>1400)return Cell(z,0.,s==1402?-1:0,0.);
  if(cellMode){
   int i=int(raw.a)+int(raw.b>>8u)*65536;
   vec4 a=texelFetch(localSurface,ivec2(i%512,i/512),0);
@@ -140,7 +140,7 @@ function createGPU(){
  upload(2,601,1,gl.RGB32F,gl.RGB,gl.FLOAT,new Float32Array(water.slice(0,601).flat()));
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(0,1);
- const levels=new Float32Array(2402);
+ const levels=new Float32Array(2*1401);
  let previousCompact=false;
  return function renderGPU(runs,retained,minimum,left,top,fresh,compact){
   if(fresh||compact!==previousCompact){
@@ -149,7 +149,7 @@ function createGPU(){
    const tex=new Uint16Array(width*height*4);
    for(let i=0;i<ground.length;i++){
     tex[i*4]=ground[i]+32768;
-    tex[i*4+1]=shoreMask[i]===255?1202:1201
+    tex[i*4+1]=shoreMask[i]===255?1402:1401
    }
    for(let i=0;i<count;i++){
     const p=addresses[i]*4;
@@ -179,12 +179,12 @@ function createGPU(){
   previousCompact=compact;
   const tide=level*100+600;
   // Decide strict centimetre cutoffs in double precision before GPU upload.
-  for(let s=0;s<=1200;s++){
+  for(let s=0;s<=1400;s++){
    const h=retained?.[s];
    levels[2*s]=h||0;
    levels[2*s+1]=s&&Number.isFinite(h)?Math.ceil(Math.min(s-minimum,h-minimum-1e-8)):-65536
   }
-  upload(3,1201,1,gl.RG32F,gl.RG,gl.FLOAT,levels);
+  upload(3,1401,1,gl.RG32F,gl.RG,gl.FLOAT,levels);
   gl.uniform1f(uniform('tide'),tide);gl.uniform1i(uniform('seaFloor'),Math.floor(tide));
   gl.uniform1i(uniform('factor'),preview?0:+$('edgeFactor').value);
   gl.uniform1i(uniform('outline'),+$('outline').checked);

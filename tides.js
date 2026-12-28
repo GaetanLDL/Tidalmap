@@ -20,10 +20,18 @@ function harmonic(st,t){
  }
  return [z,rate*100]
 }
+function stationTide(t){
+ if(!maxLoop)return harmonic(station,t);
+ const {at,other,w,dw}=cycleBlend(t);
+ const [z,v]=harmonic(station,at);
+ if(!w)return [z,v];
+ const [h,r]=harmonic(station,other);
+ return [z+w*(h-z),v+w*(r-v)+100*dw*(h-z)]
+}
 let curveDay,curve,turns;
 function localTide(t){
  if(t<Date.UTC(2020,0,1)-HOUR||t>=Date.UTC(2036,0,1)-HOUR)return null;
- const [height,rate]=harmonic(station,t);
+ const [height,rate]=stationTide(t);
  const start=Math.floor(t/DAY)*DAY;
  if(curveDay!==start){
   curveDay=start;curve=[];turns=[];
@@ -32,16 +40,16 @@ function localTide(t){
   // Include the following high even for an instant just before midnight.
   let priorRate;
   for(let at=start-2*DAY;at<=start+2*DAY;at+=HOUR/12){
-   const [z,v]=harmonic(station,at);
+   const [z,v]=stationTide(at);
    if(priorRate>0&&v<=0||priorRate<0&&v>=0){
     const high=priorRate>0;
     let lo=at-HOUR/12,hi=at;
     while(hi-lo>100){
      const mid=(lo+hi)/2;
-     if((harmonic(station,mid)[1]>0)===high)lo=mid;else hi=mid
+     if((stationTide(mid)[1]>0)===high)lo=mid;else hi=mid
     }
     const peak=(lo+hi)/2;
-    const height=harmonic(station,peak)[0];
+    const height=stationTide(peak)[0];
     if(peak<Date.UTC(2036,0,1)-HOUR)turns.push([peak,height,high]);
     if(high)curve.push([peak,height])
    }
@@ -172,7 +180,7 @@ function showMarks(predictions,mode){
  $('tideMarks').innerHTML=html
 }
 function showTurns(t,mode,points){
- let predictions=testLoop?.synthetic?testLoop.points:turns;
+ let predictions=turns;
  if(mode==='old')predictions=events.map(([at,h])=>[at,h,h>0]);
  if(mode==='weather'){
   predictions=[];
@@ -181,7 +189,7 @@ function showTurns(t,mode,points){
    if(h>a&&h>=b||h<a&&h<=b)predictions.push([at,h,h>a])
   }
  }
- showMarks(predictions,testLoop?.synthetic?'sine':mode);
+ showMarks(predictions,mode);
  const first=predictions.findIndex(([at])=>at>=t);
  for(let i=0;i<2;i++){
   const key=i?'secondTurn':'firstTurn';
@@ -210,16 +218,16 @@ function plotDay(date){
  const tomorrow=new Date(Date.parse(date+'T00:00:00Z')+DAY).toISOString().slice(0,10);
  const start=instant(date+'T00:00:00'),end=instant(tomorrow+'T00:00:00');
  const points=[];
- for(let at=start;at<=end;at+=HOUR/12)points.push([at,harmonic(station,at)[0]]);
+ for(let at=start;at<=end;at+=HOUR/12)points.push([at,stationTide(at)[0]]);
  // The cached extrema cover two days on either side of the UTC date.
  localTide(start+12*HOUR);
  return {start,end,points,events:turns.filter(([at])=>at>=start&&at<end)}
 }
 let dailyPlot;
 function updatePlot(){
- if(document.hidden||!$('physics').open||!Number.isFinite(selected))return;
+ if(document.hidden||!Number.isFinite(selected))return;
  const date=day.value;
- const valid=!testLoop?.synthetic&&date>='2020-01-01'&&date<='2035-12-31';
+ const valid=date>='2020-01-01'&&date<='2035-12-31';
  if($('daily').hidden===valid)$('daily').hidden=!valid;
  if(!valid)return;
  const svg=$('dailyPlot'),w=svg.clientWidth;
@@ -229,6 +237,7 @@ function updatePlot(){
   const {start,end,points,events}=plotDay(date);
   const x=t=>30+(w-46)*(t-start)/(end-start);
   dailyPlot={date,w,start,end,x};
+  svg.setAttribute('aria-valuemax',(end-start)/1000-1);
   $('plotDate').textContent=date.split('-').reverse().join('/');
   let html='<defs><linearGradient id="tideFill" x2="0" y2="1"><stop stop-color="#50dec9" stop-opacity=".32"/><stop offset="1" stop-color="#50dec9" stop-opacity=".02"/></linearGradient></defs>';
   for(const z of [-4,-2,0,2,4]){
@@ -253,18 +262,53 @@ function updatePlot(){
   svg.setAttribute('aria-label','Marée harmonique du '+$('plotDate').textContent+'. '+labels.join('. '));
   svg.innerHTML=html+'<line id="plotCursor" y1="42" y2="226" stroke="white" opacity=".65"/><circle id="plotDot" r="4" fill="white" stroke="#082732"/>'
  }
- const px=dailyPlot.x(selected),h=harmonic(station,selected)[0];
+ const px=dailyPlot.x(selected),h=stationTide(selected)[0];
  $('plotCursor').setAttribute('x1',px);$('plotCursor').setAttribute('x2',px);
  $('plotDot').setAttribute('cx',px);$('plotDot').setAttribute('cy',y(h));
- $('plotValue').textContent=hour.value+' · '+plotHeight(h)
+ $('plotValue').textContent=hour.value+' · '+plotHeight(h);
+ svg.setAttribute('aria-valuenow',Math.floor((selected-dailyPlot.start)/1000));
+ svg.setAttribute('aria-valuetext',$('plotValue').textContent)
 }
 const plotFormat=new Intl.NumberFormat('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'});
 function plotHeight(h){return plotFormat.format(h)+' m'}
-$('physics').ontoggle=updatePlot;
-new ResizeObserver(updatePlot).observe($('dailyPlot'));
-$('dailyPlot').onclick=e=>{
- if(!dailyPlot)return;
+const plot=$('dailyPlot');
+new ResizeObserver(updatePlot).observe(plot);
+let plotPointer=null,plotTouch=null;
+function seekPlot(time){
+ const {start,end}=dailyPlot;
+ stop();endLoop();
+ update(Math.max(start,Math.min(end-1000,Math.round(time/1000)*1000)))
+}
+function dragPlot(e){
+ if(!dailyPlot||e.pointerId!==plotPointer)return;
  const {start,end,w}=dailyPlot;
- const fraction=(e.clientX-e.currentTarget.getBoundingClientRect().left-30)/(w-46);
- stop();endTest();update(Math.max(start,Math.min(end-1000,start+Math.round(fraction*(end-start)/1000)*1000)))
+ const fraction=(e.clientX-plot.getBoundingClientRect().left-30)/(w-46);
+ seekPlot(start+fraction*(end-start))
+}
+plot.onpointerdown=e=>{
+ if(!dailyPlot||e.button!==0||plotPointer!==null)return;
+ plotPointer=e.pointerId;
+ plot.setPointerCapture(plotPointer);
+ // Wait for horizontal intent so scrolling past the plot preserves playback.
+ plotTouch=e.pointerType==='touch'?[e.clientX,e.clientY]:null;
+ if(!plotTouch)dragPlot(e)
+};
+plot.onpointermove=e=>{
+ if(plotPointer!==e.pointerId)return;
+ if(plotTouch){
+  const dx=Math.abs(e.clientX-plotTouch[0]),dy=Math.abs(e.clientY-plotTouch[1]);
+  if(Math.max(dx,dy)<6)return;
+  if(dy>dx){plotPointer=null;return}
+  plotTouch=null
+ }
+ dragPlot(e)
+};
+plot.onpointerup=e=>{dragPlot(e);if(e.pointerId===plotPointer)plotPointer=null};
+plot.onlostpointercapture=plot.onpointercancel=e=>{if(e.pointerId===plotPointer)plotPointer=null};
+plot.onkeydown=e=>{
+ if(!dailyPlot)return;
+ const delta=(e.shiftKey?15:1)*60000;
+ const time={ArrowLeft:selected-delta,ArrowRight:selected+delta,Home:dailyPlot.start,End:dailyPlot.end}[e.key];
+ if(!Number.isFinite(time))return;
+ e.preventDefault();e.stopPropagation();seekPlot(time)
 };

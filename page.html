@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Bihit – Bilfot • Marées</title>
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#082732"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Baie de Lannion – Plouézec • Marées</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#082732;color:#f8f6e8;font:16px/1.45 system-ui}
 main{height:100vh;height:100dvh;--map-height:min(60%,calc(100vw - 16px));--pad:10px;--top-pad:var(--pad);--left-pad:var(--pad);--right-pad:var(--pad);--bottom-pad:var(--pad)}
@@ -63,13 +63,13 @@ article:is(:fullscreen,.expanded,.webkitFull) #stats{top:0}
 @media(max-width:1120px){#alt:not(:empty){top:90px}}
 #rate{color:#8ee4cf;font-variant-numeric:tabular-nums}#comparison{margin:10px 0}
 #gaugePlot{width:100%;fill:#bbd4d7;font:12px system-ui}#gaugeValue{font-size:13px;margin:6px 0}
-#mode,#testLoop,#seaInterval{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
+#mode,#seaInterval{font:inherit;width:100%;color:#eaf7f4;background:#173f4c;border:none;border-radius:8px;padding:8px}
 .group{margin:12px 0;padding:12px;border:1px solid #33515b;border-radius:12px}
 .group>summary{font-size:16px;font-weight:600}
 .group[open]>summary{margin-bottom:12px}
 .group label{line-height:1.9}
 
-.dateRow{display:grid;grid-template-columns:auto minmax(0,1.25fr) auto minmax(0,1fr)}
+.dateRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
 .dateRow>*{padding:8px 4px;font-size:14px}
 .dateRow button{padding:8px}
 article:not(:fullscreen,.expanded,.webkitFull){height:100%;min-height:0}
@@ -96,10 +96,13 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #turns b{grid-column:2;grid-row:1/3;font-size:20px;white-space:nowrap}
 .controls{display:grid;grid-template-columns:minmax(290px,1fr) auto 138px auto 110px;gap:10px;align-items:center;border-top:1px solid #33515b;padding:14px 0 4px}
 .controls label[for=multiplier]{margin-left:12px}
-#play{background:#87e8d2;color:#082732;font-weight:700}
-#play:hover{background:#aaf6e5}
-.dateRow,.playback section{margin:0}
-.playback input{display:block}
+#play{background:#173f4c;color:#b6f4e7;font-weight:700}
+#play:hover{background:#205566}
+#maxTide{color:#a7dbd5;background:transparent;border:1px solid #39616a;font:inherit;font-size:13px;border-radius:20px;padding:6px 11px;white-space:nowrap}
+#maxTide:hover,#maxTide[aria-pressed=true]{color:#082732;background:#87e8d2}
+#loopInfo:not([hidden]){display:block;margin:8px 0}
+#daily figcaption strong{margin-right:auto}
+.dateRow{margin:0}
 @media(max-width:980px){
  .dashboard{grid-template-columns:1fr}
  .controls{grid-template-columns:1fr 1fr 1fr}
@@ -125,10 +128,8 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #status #height,#status #rate{color:#8ee4cf}
 @media(max-width:850px){#legend,article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:auto;top:86px}}
 @media(max-width:600px){
- #status,article:is(:fullscreen,.expanded,.webkitFull) #status{left:6px;right:6px;max-width:none;bottom:7px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px 0;font-size:10px;padding:6px 2px}
- #status>div{grid-column:span 2;padding:0}
- #status>div:nth-child(n+4){grid-column:span 3}
- #status>div:nth-child(4){border:none}
+ #status,article:is(:fullscreen,.expanded,.webkitFull) #status{left:6px;right:6px;max-width:none;bottom:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px 0;font-size:10px;padding:6px 2px}
+ #status>div{padding:0}
  #status strong{font-size:13px}
  article:is(:fullscreen,.expanded,.webkitFull) #status{bottom:34px}
 }
@@ -141,7 +142,7 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #daily strong{font-size:16px}
 .plotLine{margin-top:8px;color:#a8c9cc;font-size:12px}
 #plotValue{font-weight:600;color:#fff}
-#dailyPlot{display:block;width:100%;height:280px;cursor:crosshair;font:12px system-ui;fill:#b5cfd4}
+#dailyPlot{display:block;width:100%;height:280px;font:12px system-ui;fill:#b5cfd4}
 @media(max-width:600px){#daily{padding:8px}#dailyPlot{font-size:11px}}
 #tileLayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none}
 #tileLayer div{position:absolute;border:1px solid #ffe391de;box-shadow:inset 0 0 0 1px #13283388}
@@ -173,9 +174,9 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 
  .place,.settings,.settings>*,.dashboard,.dashboard>*{min-width:0}
  .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
- .controls .dateRow{grid-column:1/-1;grid-template-columns:44px minmax(0,1fr) 44px minmax(80px,.9fr);gap:4px}
+ .controls .dateRow{grid-column:1/-1;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
  #hour,select,input[type=date]{font-size:16px}
- #clock,.group input[type=range]{height:36px;margin:0}
+ .group input[type=range]{height:36px;margin:0}
  .group input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
  .group summary{padding:9px 0}
  .group section{flex-wrap:wrap}
@@ -251,13 +252,58 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 #gpsMarker:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:3px solid white;border-radius:50%;background:#0878ff;box-shadow:0 1px 5px #00233d99}
 #gpsMessage{position:absolute;top:28%;left:50%;transform:translateX(-50%);background:#082732eb;color:white;font:14px system-ui;padding:8px 12px;border-radius:12px;text-align:center;pointer-events:none;width:max-content;max-width:70%}
 #gpsMessage:empty{display:none}
-#speedScale{position:absolute;right:var(--right,12px);top:calc(var(--top,10px) + 108px);background:#06232de6;padding:6px 9px;border-radius:8px;color:#fff;font:12px system-ui;pointer-events:none;white-space:pre;text-align:center}
+#pathScale,#rangeScale,#speedScale{position:absolute;right:var(--right,12px);top:calc(var(--top,10px) + 108px);background:#06232de6;padding:6px 9px;border-radius:8px;color:#fff;font:12px system-ui;pointer-events:none;white-space:pre;text-align:center}
+#pathScale{top:var(--top,10px);right:50%;transform:translateX(50%);width:254px;max-width:65%;white-space:normal;font-variant-numeric:tabular-nums}
+#pathRamp{height:7px;border-radius:4px;margin:4px 0}
+#pathTicks,#pathValues{display:flex;justify-content:space-between;font-size:11px}
+#pathValues{flex-wrap:wrap;text-align:left}
+#pathValues span{width:50%;padding-top:4px}
+#pathValues .phaseDetail{width:100%;text-align:center}
+#pathMessage{font-size:11px;color:#dcf6ef}
+@media(min-width:851px){#pathScale{right:160px;transform:none}}
+@media(max-width:850px){
+ #pathScale{top:calc(var(--top,10px) + 37px);max-width:62%}
+ #pathScale:has(#pathValues:not(:empty)){top:auto;bottom:calc(var(--dock,8px) + 50px);width:350px;max-width:95%}
+ article:is(:fullscreen,.expanded,.webkitFull) #pathScale:has(#pathValues:not(:empty)){bottom:calc(var(--dock,8px) + 91px)}
+ #pathScale:has(#pathValues:not(:empty)) #pathMessage{padding-top:2px}
+ #pathValues span{padding-top:1px}
+ article:has(#pathScale:not([hidden])) #alt{display:none}
+}
+@media(max-height:500px) and (max-width:850px){
+ #pathScale:has(#pathValues:not(:empty)) #pathTicks,#pathScale:has(#pathValues:not(:empty)) #pathRamp{display:none}
+}
+#rangeScale{width:176px;right:50%;transform:translateX(50%);top:var(--top,10px)}
+@media(max-width:760px){#rangeScale{width:154px;top:calc(var(--top,10px) + 36px)}}
+#rangeScale canvas{display:block;position:static;width:100%;height:7px;margin:3px 0;border-radius:4px;pointer-events:none}
+#rangeScale span{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 #speedScale[data-ramp=true]::before{content:"";display:block;height:5px;border-radius:4px;margin-bottom:3px;background:linear-gradient(90deg,#ffdccd,#f00)}
 
+#play[aria-pressed=true],article #touchPlay[aria-pressed=true]{background:#87e8d2;color:#082732}
+#dailyPlot{touch-action:pan-y;user-select:none;cursor:ew-resize}
+#dailyPlot:focus-visible{outline:2px solid #87e8d2}
+.dateRow>.dateTime{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px;background:#173f4c;border-radius:9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dateTime #hour,.dateTime .dateBox{background:transparent;border:0;padding:0;min-width:0;min-height:0;height:100%;color:inherit;font:inherit}
+.dateTime #hour{width:8.5ch}
+.dateTime .dateBox{width:10.8ch}
+.dateTime .dateBox::before{content:"";position:absolute;left:-4px;height:1em;border-left:1px solid #ffffff40}
+.dateTime:focus-within{outline:2px solid #8ee4cf}
+.dateTime :focus,.dateTime .dateBox:focus-within{outline:none}
+#mapNow{display:flex;flex-direction:column;justify-content:center;align-items:center;white-space:nowrap}
+#mapNow.live::before{display:none}
+#mapNow.live #mapHour::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#82efca;margin-right:4px;vertical-align:middle}
+#quietTime{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font-size:12px;font-variant-numeric:tabular-nums;color:white;text-shadow:0 1px 3px #00121d,0 0 4px #00121d;pointer-events:none;opacity:0;transition:opacity .15s}
+article.infoHidden #quietTime{opacity:.82}
+#samples{width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+#samples :is(td,th):first-child{text-align:left}
+article :is(#stats,#legend,#alt,#speedScale,#rangeScale,#pathScale,#status,#timeline,#touchPlay,nav){transition:opacity .12s}
+article.infoHidden :is(#stats,#legend,#alt,#speedScale,#rangeScale,#pathScale,#status,#timeline,#touchPlay,nav){
+ opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .28s
+}
+article.infoHidden :is(nav,#status,#timeline,#touchPlay),article.infoHidden :is(nav,#status,#timeline) *{pointer-events:none}
+@media(max-width:600px){article:is(:fullscreen,.expanded,.webkitFull) :is(#stats,#legend){max-width:calc(100% - 100px)}}
 </style>
-<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="speedScale" hidden></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
-<div>Date<strong id="mapDate"></strong></div>
-<div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour" title="Revenir à maintenant">Heure<strong id="mapHour"></strong></button></div>
+<main><div id="belowMap" role="region" aria-label="Carte, informations et réglages" tabindex="0"><div class="mapDock"><article><canvas width="1200" height="1200"></canvas><div id="tileLayer" aria-hidden="true"></div><div id="legend"></div><div id="stats"></div><div id="alt"></div><div id="pathScale" hidden><span id="pathTitle">Distance moyenne pondérée</span><div id="pathRamp"></div><div id="pathTicks"><span>0</span><span>200 m</span><span>1 km</span><span>5 km</span><span>20 km</span></div><div id="pathMessage"></div><div id="pathValues"></div></div><div id="rangeScale" hidden>Marnage max · m<canvas width="180" height="1" aria-hidden="true"></canvas><span></span></div><div id="speedScale" hidden></div><div id="progress" role="status">Chargement du relief…</div><div class="mapBar"><button id="touchPlay" aria-label="Lecture">▶</button><div id="status">
+<div><button id="mapNow" type="button" aria-label="Revenir à la date et à l’heure actuelles" aria-describedby="mapHour mapDate" title="Revenir à maintenant"><strong id="mapHour"></strong><span id="mapDate"></span></button></div>
 <div>Coef.<strong id="mapCoef"></strong></div>
 <div>Hauteur<strong id="height"></strong></div>
 <div>Vitesse verticale<strong id="rate"></strong></div>
@@ -270,43 +316,46 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <div class="ticks" aria-hidden="true"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
 <button id="nextDay" aria-label="Jour suivant" title="Jour suivant">▶</button>
 </div></div><div id="gpsMarker" hidden></div><div id="gpsMessage" role="status"></div>
-<nav><button id="locate" title="Ma position" aria-label="Ma position" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav></article></div>
+<nav><button id="locate" title="Ma position" aria-label="Ma position" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button><button id="screen" aria-label="Plein écran">⛶ Plein écran</button></nav><span id="quietTime"></span></article></div>
 
 <div class="settingsColumn"><aside><div class="dashboard">
-<div class="place"><h1>Bihit – Bilfot</h1><p id="note"></p></div>
+<div class="place"><h1>Baie de Lannion – Plouézec</h1><p id="note"></p></div>
 <div id="turns" hidden>
 <div><strong id="firstTurnLabel"></strong><span id="firstTurnTime"></span><b id="firstTurnLevel"></b></div>
 <div><strong id="secondTurnLabel"></strong><span id="secondTurnTime"></span><b id="secondTurnLevel"></b></div>
 </div>
 </div>
 <div class="controls">
-<section class="dateRow"><button id="backDay" aria-label="Jour précédent">◀</button><label class="dateBox"><span id="dayText"></span><input id="day" type="date" aria-label="Date à Paris"></label><button id="forwardDay" aria-label="Jour suivant">▶</button><input type="text" id="hour" placeholder="HH:MM:SS" maxlength="8" aria-label="Heure de Paris sur 24 heures"></section>
+<section class="dateRow"><button id="backDay" aria-label="Jour précédent">◀</button><div class="dateTime" role="group" aria-label="Heure et date à Paris"><input type="text" id="hour" placeholder="HH:MM:SS" maxlength="8" aria-label="Heure de Paris sur 24 heures"><label class="dateBox"><span id="dayText"></span><input id="day" type="date" aria-label="Date à Paris"></label></div><button id="forwardDay" aria-label="Jour suivant">▶</button></section>
 <button id="now">Maintenant</button>
 <button id="play" title="Lecture ou pause (Espace)" aria-keyshortcuts="Space">▶ Lecture</button>
-<label for="multiplier">Vitesse de lecture</label><select id="multiplier" aria-label="Vitesse de lecture" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="1">×1</option><option value="10">×10</option><option value="100">×100</option><option value="200">×200</option><option value="500">×500</option><option value="1000" selected>×1000</option><option value="3600">×3600</option></select></div>
-<div class="playback"><input id="clock" aria-label="Seconde de la journée" type="range" min="0" max="86399">
-<section><small>00 h</small><small style="text-align:center">12 h</small><small style="text-align:right">24 h</small></section>
-</div><div class="settings"><details class="group" id="physics" open><summary>Physique de la marée</summary>
+<label for="multiplier">Vitesse de lecture</label><select id="multiplier" aria-label="Vitesse de lecture" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit"><option value="3600" selected>×3600</option><option value="1800">×1800</option><option value="900">×900</option><option value="300">×300</option><option value="60">×60</option><option value="1">×1</option></select></div>
+<figure id="daily">
+<figcaption><strong>Marée harmonique · Pleubian</strong><span id="plotDate"></span><button type="button" id="maxTide" aria-pressed="false" title="Lire en boucle le plus grand marnage local de 2020 à 2035">↻ Marée max</button></figcaption>
+<small hidden id="loopInfo" role="status"></small>
+<div class="plotLine"><span>Hauteur en m IGN69</span><output id="plotValue"></output></div>
+<svg id="dailyPlot" role="slider" tabindex="0" aria-valuemin="0" aria-label="Hauteur de la marée harmonique en fonction de l’heure de Paris"></svg>
+<small>Glissez pour choisir l’heure de Paris.</small>
+</figure>
+<div class="settings"><details class="group" id="physics" open><summary>Physique de la marée</summary>
 <select id="mode" aria-label="Source du niveau d’eau">
 <option value="harmonic">Marée harmonique · Pleubian</option>
 <option value="weather">Modèle météo-marin · Open-Meteo</option></select>
-<label for="testLoop">Mode test en boucle</label>
-<select id="testLoop">
-<option value="off">Désactivé</option>
-<option value="range">Marnage maximal local · 2020–2035</option>
-<option value="max" id="maxLoop">Marée locale maximale de la table</option>
-<option value="sine">Cycle fictif · −6 à +6 m en 12 h 30</option>
-</select>
-<small hidden id="testInfo"></small>
+<details id="spatialDetails"><summary>Interpolation spatiale de la marée</summary>
+<p>La courbe suit le centre de la carte ou le point marin visible le plus proche. Déplacez la carte pour changer de point.</p>
+<table id="samples" hidden><caption>Calcul au point de la courbe</caption>
+<thead><tr><th>Maille</th><th>Poids</th><th>Niveau IGN69</th></tr></thead>
+<tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody>
+<tfoot><tr><th colspan="2">Niveau interpolé</th><td></td></tr></tfoot></table>
+<p><b>Source.</b> MARC signifie « Modélisation et Analyse pour la Recherche Côtière ». Pour chaque maille du modèle MANW250 de l’Ifremer, Tidalmap estime la marée à partir de 35 composantes harmoniques. Six références locales servent à caler le niveau moyen en IGN69.</p>
+<p><b>Trajet par la mer.</b> Sur une grille de 8 m, on cherche les quatre mailles les plus proches en suivant les passages accessibles à +8 m IGN69. Ce calcul évite de traverser les caps. Les distances restent fixes à marée basse.</p>
+<p>Le décalage horaire provient des composantes harmoniques de chaque maille. Les distances servent à pondérer ces signaux. Elles ne donnent pas directement un retard en minutes. Dans Affichage, activez « Distances par la mer » pour explorer les trajets sur la grille de 8 m.</p>
+<p><b>Calcul à l’heure choisie.</b> On multiplie chaque hauteur par son poids et on additionne les résultats. Le poids varie comme 1/d², où d est la distance par la mer. Une maille deux fois plus proche pèse donc quatre fois plus. Sur une maille exacte, son poids vaut 100 %.</p>
+<p>En bordure ou faute de quatre mailles accessibles, on reprend les poids du point valide le plus proche. Cette approximation peut franchir un obstacle. Le détail du relief à 1 m ne donne pas une précision équivalente pour la marée. Au-delà de +8 m IGN69, le niveau continue de varier, mais la carte ne peut pas représenter les nouvelles zones inondées au-dessus de ce seuil.</p>
+</details>
 <small id="fieldStatus" hidden></small>
-<figure id="daily">
-<figcaption><strong>Marée harmonique · Pleubian</strong><span id="plotDate"></span></figcaption>
-<div class="plotLine"><span>Hauteur en m IGN69</span><output id="plotValue"></output></div>
-<svg id="dailyPlot" role="img" aria-label="Hauteur de la marée harmonique en fonction de l’heure de Paris"></svg>
-<small>Heure de Paris · Cliquez sur la courbe pour choisir une heure.</small>
-</figure>
-<label for="manual">Niveau manuel · −6 à +6 m IGN69</label>
-<input id="manual" type="range" min="-6" max="6" step=".01">
+<label for="manual">Niveau manuel · −6 à +8 m IGN69</label>
+<input id="manual" type="range" min="-6" max="8" step=".01">
 <div><label><input id="retain" type="checkbox" checked> Conserver l’eau dans les cuvettes</label></div>
 <details><summary>Réglages de rétention</summary>
 <label><input id="cycle" type="checkbox" checked> Entre deux pleines mers</label>
@@ -316,55 +365,13 @@ article:is(:fullscreen,.expanded,.webkitFull) #legend{bottom:36px}
 <label>Drainage (cm/h)<br><input id="drain" type="number" min="0" max="100" step="0.5" value="0"></label></section>
 <p id="minimumHelp">Pour remplir une cuvette, la pleine mer doit dépasser son seuil de sortie. La profondeur d’eau retenue au-dessus du fond doit être strictement supérieure à la valeur choisie. À 0 cm, toute profondeur positive compte.</p>
 <label><input id="custom" type="checkbox"> Imposer une pleine mer</label>
-<section><label>Niveau (m IGN69)<br><input id="peak" type="number" min="-6" max="6" step=".01" value="4" disabled></label>
+<section><label>Niveau (m IGN69)<br><input id="peak" type="number" min="-6" max="8" step=".01" value="4" disabled></label>
 <label>Depuis l’isolement (h)<br><input id="elapsed" type="number" min="0" max="999" step=".5" value="6" disabled></label></section>
 Si la prochaine pleine mer est plus basse, le plafond de rétention descend linéairement entre les deux hauteurs. Sinon il reste fixé à la dernière pleine mer. Seuls les seuils franchis à la dernière pleine mer sont pris en compte. Décochez cette option pour conserver les remplissages plus anciens. Le drainage commence quand la mer redescend sous ce seuil. En mode manuel, le maximum connu et celui du curseur sont mémorisés jusqu’au retour à une date. Pour simuler une durée de drainage manuelle, imposez une pleine mer.
 </details>
 <p>Pour le calcul de la marée, les zones sans altitude reliées au large par le bord nord sont supposées toujours immergées. Leur profondeur reste inconnue. <span id="jaudyNote" hidden>Au pont Canada à Tréguier, le calcul laisse passer la marée sous le pont sans attribuer de profondeur au chenal non mesuré.</span></p>
-</details>
-<details class="group" open><summary>Affichage</summary>
-<div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
-<small>Le navigateur peut afficher un message temporaire. Décochez pour agrandir la carte dans la page.</small></div>
-<small>Relief Litto3D limité aux zones accessibles à la marée, aux îles et à une marge terrestre de 200 m. Les photos IGN restent visibles ailleurs.</small>
-<small id="regionalTide">Vue d’ensemble · la marée de Pleubian est appliquée à tout le littoral.</small>
-<div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
-<div><label><input id="plan" type="checkbox" checked> Plan IGN · style transparent</label></div>
-<small id="planStatus" role="status"></small>
-<div id="maskRow" hidden>
-<label for="planTransparency">Transparence supplémentaire du plan IGN · <output id="planPercent" for="planTransparency">50 %</output></label>
-<input id="planTransparency" type="range" min="0" max="100" step="1" value="50">
-<label for="planBaseText">Taille des noms IGN au zoom 0 · <output id="planBaseValue" for="planBaseText">8 px</output></label>
-<input id="planBaseText" type="range" min="8" max="30" step="1" value="8">
-<label for="planZoomText">Coefficient de zoom du texte · <output id="planZoomValue" for="planZoomText">0,1</output></label>
-<input id="planZoomText" type="range" min="0" max="1" step="0.01" value="0.1">
-<small>Zoom 0 lorsque la zone tient en largeur. À 0, la taille reste fixe. À 1, le texte suit le grossissement de la carte.</small>
-<label><input id="planMask" type="checkbox"> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Pleubian de 2020 à 2035 (+5,69 m IGN69)</span>.</small></div>
-<section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
-<select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
-<option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
-<div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
-<div><label><input id="seaContours" type="checkbox"> Isoaltitudes de la mer · IGN69</label></div>
-<div id="seaOptions" hidden><label for="seaInterval">Intervalle entre les courbes</label>
-<select id="seaInterval"><option value="1">1 cm</option><option value="2">2 cm</option><option value="5" selected>5 cm</option><option value="10">10 cm</option><option value="20">20 cm</option></select>
-<small id="seaNote"></small></div>
-<div><label><input id="speedCoast" type="checkbox" aria-describedby="speedHelp"> Colorer le trait de côte selon sa vitesse</label></div>
-<small id="speedHelp">Du rose pâle au rouge vif selon la vitesse horizontale en m/h. Le rouge vif correspond aux 5 % les plus rapides de la vue, avec un seuil arrondi. Les pentes trop incertaines, les bassins isolés et les lacunes restent sans couleur.</small>
-<div><label><input id="hillshade" type="checkbox" checked> Ombrage du relief</label></div>
-<div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
-<details id="quality"><summary>Fluidité et résolution</summary>
-<label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
-<small id="renderer"></small>
-<label>Forcer la grille de 1 m (jusqu’à <span id="detailCap">64</span> grilles visibles)<input id="nativeGrid" type="checkbox"></label>
-<label>Résolution adaptative<input id="auto" type="checkbox" aria-describedby="autoHelp"></label>
-<p id="autoHelp">Activez cette option si la lecture ou les déplacements sont saccadés. La carte peut réduire sa résolution pour se rapprocher de la cadence cible, puis retrouver plus de détails en pause. Les petites cuvettes peuvent devenir moins visibles.</p>
-<p>Pour comparer les petits bassins à qualité constante, laissez cette option désactivée (réglage par défaut).</p>
-<label for="fps">Cadence cible <output id="goal"></output></label>
-<input id="fps" type="range" min="10" max="60" step="5" value="30">
-<label for="limit">Grand côté <output id="cap"></output></label>
-<input id="limit" type="range" min="320" max="2048" step="32" value="1920">
-La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 64 m selon le zoom et la résolution. Survolez ou touchez le rivage pour estimer la vitesse horizontale de la ligne d’eau, perpendiculairement à la côte. Elle correspond à la vitesse verticale absolue de la marée divisée par la pente locale de la grille affichée. L’estimation est sensible au zoom et aux erreurs de relief sur les faibles pentes. Elle ne mesure pas le courant.
-</details></details>
-<details class="group" id="experimental" open><summary>Expérimental · Apports fluviaux</summary>
+<details id="experimental"><summary>Apports fluviaux</summary>
+<small>Simulation expérimentale</small>
 <small id="riverStatus" role="status"></small>
 <div hidden>
 <div><label><input id="lagoonFeed" type="checkbox" checked> Montrer le chenal de sortie de Poulafret</label></div>
@@ -400,6 +407,58 @@ La cadence cible règle le nombre d’images par seconde sans modifier la vitess
 <p>Le bleu de la simulation représente la marée. Les tracés IGN et OSM sont indépendants du remplissage. Les pointillés verts suivent les points bas du relief Litto3D à 4 m (1 m à Paimpol, à Pleubian–Laneros, à Poul-Palud et pour les branches OSM) jusqu’à la première immersion ou lacune. Le violet indique la rétention simulée, quelle que soit l’origine de l’eau.</p>
 <small>Ces indices ne mesurent ni la présence réelle d’eau douce, ni son débit, ni la salinité. Ils ne modifient pas la hauteur d’eau.</small>
 </details>
+</details>
+<details class="group" open><summary>Affichage</summary>
+<div><label><input id="fadeInfo" type="checkbox" checked> Masquer les infos après une seconde en plein écran</label>
+<small>La date et l’heure restent visibles. Bougez la souris ou touchez la carte pour retrouver les commandes.</small></div>
+<div id="nativeScreenRow" hidden><label><input id="nativeScreen" type="checkbox" checked> Plein écran natif sur mobile</label>
+<small>Le navigateur peut afficher un message temporaire. Décochez pour agrandir la carte dans la page.</small></div>
+<small>Relief Litto3D limité aux zones accessibles à la marée, aux îles et à une marge terrestre de 200 m. Les photos IGN restent visibles ailleurs.</small>
+<small id="regionalTide">Vue d’ensemble · la marée de Pleubian est appliquée à tout le littoral.</small>
+<div><label><input id="tileGrid" type="checkbox"> Limites et numéros des dalles Litto3D (5 × 5 km)</label></div>
+<div><label><input id="plan" type="checkbox" checked> Plan IGN · style transparent</label></div>
+<small id="planStatus" role="status"></small>
+<div id="maskRow" hidden>
+<label for="planTransparency">Transparence supplémentaire du plan IGN · <output id="planPercent" for="planTransparency">50 %</output></label>
+<input id="planTransparency" type="range" min="0" max="100" step="1" value="50">
+<label for="planBaseText">Taille des noms IGN au zoom 0 · <output id="planBaseValue" for="planBaseText">8 px</output></label>
+<input id="planBaseText" type="range" min="8" max="30" step="1" value="8">
+<label for="planZoomText">Coefficient de zoom du texte · <output id="planZoomValue" for="planZoomText">0,1</output></label>
+<input id="planZoomText" type="range" min="0" max="1" step="0.01" value="0.1">
+<small>Zoom 0 lorsque la zone tient en largeur. À 0, la taille reste fixe. À 1, le texte suit le grossissement de la carte.</small>
+<label><input id="planMask" type="checkbox"> Limiter aux terres jamais immergées</label><small>Selon la plus haute mer prédite <span id="peakInfo">à Pleubian de 2020 à 2035 (+5,69 m IGN69)</span>.</small></div>
+<section style="align-items:center"><label for="edgeFactor">Résolution du trait de côte</label>
+<select id="edgeFactor" style="background:#173f4c;color:inherit;padding:7px;border-radius:8px;font:inherit">
+<option value="1">×1 · Sans lissage</option><option value="2">×2 · Fine</option><option value="4" selected>×4 · Très fine</option><option value="8">×8 · Maximale</option></select></section>
+<div><label><input id="outline" type="checkbox"> Ajouter un fin liseré sombre</label></div>
+<div><label><input id="phaseMap" type="checkbox"> Déphasage dû aux trajets par la mer</label>
+<small id="phaseNote" hidden>Comparaison avec les quatre mailles les plus proches à vol d’oiseau, avec la même pondération en 1/d². Bleu pour une avance, rouge pour un retard de l’onde principale M2. Le blanc indique un écart inférieur à une demi-seconde. L’échelle non linéaire sature à ±5 min. Les hachures signalent une extrapolation. Les ruptures de couleur peuvent venir d’un changement des quatre mailles retenues. Touchez la carte pour comparer les chemins maritimes aux trajets directs en pointillés. L’écart de pleine mer combine les 35 composantes autour de l’heure choisie.</small></div>
+<div><label><input id="pathMap" type="checkbox"> Distances par la mer aux mailles Ifremer</label>
+<small id="pathNote" hidden>La couleur indique la longueur moyenne des quatre trajets, pondérée comme la marée locale. Cliquez ou touchez une zone colorée pour tracer les chemins et lire leur poids. Cliquez à nouveau au même endroit pour les effacer. Les hachures indiquent une extrapolation.</small></div>
+<div><label><input id="rangeMap" type="checkbox"> Carte du marnage maximal · 2020–2035</label>
+<small id="rangeNote" hidden></small></div>
+<div><label><input id="seaContours" type="checkbox"> Isoaltitudes de la mer · IGN69</label></div>
+<div id="seaOptions" hidden><label for="seaInterval">Intervalle entre les courbes</label>
+<select id="seaInterval"><option value="1">1 cm</option><option value="2">2 cm</option><option value="5" selected>5 cm</option><option value="10">10 cm</option><option value="20">20 cm</option></select>
+<small id="seaNote"></small></div>
+<div><label><input id="speedCoast" type="checkbox" aria-describedby="speedHelp"> Colorer le trait de côte selon sa vitesse</label></div>
+<small id="speedHelp">Du rose pâle au rouge vif selon la vitesse horizontale en m/h. Le rouge vif correspond aux 5 % les plus rapides de la vue, avec un seuil arrondi. Les pentes trop incertaines, les bassins isolés et les lacunes restent sans couleur.</small>
+<div><label><input id="hillshade" type="checkbox" checked> Ombrage du relief</label></div>
+<div><label><input id="missing" type="checkbox"> Données Litto3D manquantes (en blanc)</label></div>
+<details id="quality"><summary>Fluidité et résolution</summary>
+<label>Accélération GPU (WebGL 2)<input id="gpu" type="checkbox" checked></label>
+<small id="renderer"></small>
+<label>Forcer la grille de 1 m (jusqu’à <span id="detailCap">64</span> grilles visibles)<input id="nativeGrid" type="checkbox"></label>
+<label>Résolution adaptative<input id="auto" type="checkbox" aria-describedby="autoHelp"></label>
+<p id="autoHelp">Activez cette option si la lecture ou les déplacements sont saccadés. La carte peut réduire sa résolution pour se rapprocher de la cadence cible, puis retrouver plus de détails en pause. Les petites cuvettes peuvent devenir moins visibles.</p>
+<p>Pour comparer les petits bassins à qualité constante, laissez cette option désactivée (réglage par défaut).</p>
+<label for="fps">Cadence cible <output id="goal"></output></label>
+<input id="fps" type="range" min="10" max="60" step="5" value="30">
+<label for="limit">Grand côté <output id="cap"></output></label>
+<input id="limit" type="range" min="320" max="2048" step="32" value="1920">
+La cadence cible règle le nombre d’images par seconde sans modifier la vitesse de la marée. La grille affichée varie de 1 à 64 m selon le zoom et la résolution. Survolez ou touchez le rivage pour estimer la vitesse horizontale de la ligne d’eau, perpendiculairement à la côte. Elle correspond à la vitesse verticale absolue de la marée divisée par la pente locale de la grille affichée. L’estimation est sensible au zoom et aux erreurs de relief sur les faibles pentes. Elle ne mesure pas le courant.
+</details></details>
+
 </div><details id="comparison"><summary>Roscoff · prédiction et mesures</summary>
 <p>À Roscoff uniquement, en mètres au repère du marégraphe. Ces observations ne modifient pas la carte.</p>
 <span style="color:#85e8d2">━ Calcul harmonique</span>　<span style="color:#ffb376">━ Mesures</span>
@@ -408,7 +467,7 @@ La cadence cible règle le nombre d’images par seconde sans modifier la vitess
 </details>
 <p>« Maintenant » actualise le niveau chaque seconde. Glissez pour déplacer la carte. Zoomez avec deux doigts, la molette ou un double-clic. Espace lance ou suspend l’animation. F ouvre le plein écran. Les photos aériennes IGN couvrent les zones sans altitude Litto3D. Elles restent fixes pendant la marée. En leur absence, ces zones apparaissent en gris.</p>
 <details><summary>Sources et limites</summary>
-Relief Litto3D® Bretagne, Shom / IGN, grille de 1 m de résolution. L’eau atteint chaque zone dès que la marée atteint son seuil de connexion à la mer. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
+Relief Litto3D® Bretagne 2018–2021, Shom / IGN, grille de 1 m. À l’ouest, le levé s’interrompt avant la pointe du Corbeau à Locquirec. L’eau atteint chaque zone dès que la marée atteint son seuil de connexion à la mer. Rétention théorique sur l’historique disponible, sans houle ni calcul de débit. Hors navigation.<br>
 Coefficient de <a href="https://services.data.shom.fr/hdm/vignette/grande/BREST?locale=fr">Brest (Shom)</a> associé aux pleines mers par correspondance avec Ploumanac’h. À Pleubian et à Milliau en mode harmonique, le coefficient change à la basse mer calculée sur la dalle. Le tiret indique une valeur indisponible.<br>
 Prédiction 2020–2035 calculée par analyse harmonique avec UTide des hauteurs du modèle <a href="https://tds1.ifremer.fr/thredds/dodsC/MARC-MANW250-L1_MARS2D-FOR_FULL_TIME_SERIE.html">Ifremer MARC MANW250</a> <span id="datumInfo">au large de Pleubian, avec un niveau moyen estimé à +0,426 m IGN69</span> Sans surcote météorologique. Rétention calculée à partir des deux jours UTC précédents et du jour sélectionné. Vitesse verticale du niveau marin, distincte du courant.<br>
 Roscoff · analyse indépendante des observations horaires validées de 2025, comparaison avec les mesures brutes de la station 54. <a href="https://doi.org/10.17183/REFMAR#RONIM">REFMAR / RONIM, Shom et partenaires</a>.<br>
@@ -417,7 +476,7 @@ Mode météo selon disponibilité de <a href="https://open-meteo.com/en/docs/mar
 </aside><footer id="pageCredit"></footer><!--DOWNLOAD--></div></div></main>
 
 <script>
-const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),clockBar=$('clock'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
+const $=id=>document.getElementById(id),day=$('day'),hour=$('hour'),manual=$('manual'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),grid=new Map();let img=ctx.createImageData(1200,1200);
 const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px), (max-width:600px)').matches;
 if(mobile){
  $('screen').textContent='⛶';
@@ -433,7 +492,7 @@ const events=tables.flatMap((s,i)=>s.split(' ').map(v=>[Date.UTC(2026,11,23+i,+v
 // SHOM Brest high-water coefficients paired with local high waters in order.
 const coefficients=[83,87,91,95,97,99,99,98,96,93,89,84,78,73];
 function tideCoefficient(t){
- if(testLoop&&!testLoop.range)return testLoop.synthetic?'—':maxCoefficient;
+ if(maxLoop)return 'Fixe';
  if(!Number.isFinite(t)||t<events[0][0]||t>events.at(-1)[0])return '—';
  // Match the Brest coefficient to the nearest local high water.
  if($('mode').value==='harmonic'&&turns){
@@ -455,16 +514,18 @@ function updateReadout(){
  const timed=!manualMode&&Number.isFinite(selected)&&day.value&&hour.value;
  const date=timed?day.value.split('-').reverse().join('/'):'';
  const time=timed?(hour.value.length===5?hour.value+':00':hour.value):'';
- $('mapDate').textContent=testLoop?.synthetic?'Test':date||'—';
+ const stamp=timed?time+' · '+date:'';
+ if($('quietTime').textContent!==stamp)$('quietTime').textContent=stamp;
+ $('mapDate').textContent=date||'—';
  $('mapHour').textContent=time||'—';
  $('mapNow').classList.toggle('live',live&&timed);
  $('mapCoef').textContent=timed?tideCoefficient(selected):'—';
- $('play').textContent=timer?'Ⅱ Pause':'▶ Lecture';
- $('play').setAttribute('aria-pressed',String(!!timer));
- if(mobile){
-  $('touchPlay').textContent=timer?'Ⅱ':'▶';
-  $('touchPlay').setAttribute('aria-label',timer?'Pause':'Lecture')
- }
+ const playing=!!timer;
+ $('play').textContent=playing?'■ Pause':'▶ Lecture';
+ $('play').setAttribute('aria-pressed',String(playing));
+ $('touchPlay').textContent=playing?'■':'▶';
+ $('touchPlay').setAttribute('aria-pressed',String(playing));
+ $('touchPlay').setAttribute('aria-label',playing?'Pause':'Lecture')
 }
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function paris(t){return fmt.format(t).replace(',','').replace(' ','T')}
@@ -481,6 +542,7 @@ function draw(){if(!document.hidden&&frame==null)frame=requestAnimationFrame(()=
 /*CHANGES*/
 /*VELOCITY*/
 /*SEA-CONTOURS*/
+/*MARINE-PATHS*/
 /*GPU*/
 $('gpu').onchange=draw;
 let engine='CPU';
@@ -524,9 +586,11 @@ function render(){
  if(useGPU)ctx.clearRect(0,0,width,height);
  else ctx.putImageData(display,0,0);
  surroundings(left,top);
+ drawRangeMap();
  riverOverlay(left,top,retained,minimum);
  drawSeaContours(useGPU&&compact);
  drawSpeedCoast(left,top);
+ drawMarinePaths(left,top);
  updateProbe();
  updateTileGrid(left,top);
  placeLocation(left,top);
@@ -537,7 +601,10 @@ function render(){
 function show(h,msg,rate){
  verticalRate=rate;
  speed=speedText(rate);$('rate').textContent=speed||'—';
- if(h!==null&&(!Number.isFinite(h)||Math.abs(h)>6)){h=null;msg='Niveau hors plage.'}
+ if(h!==null&&(!Number.isFinite(h)||($('mode').value!=='harmonic'&&(h < -6||h>8)))){
+  h=null;msg='Niveau hors plage.'
+ }
+ if(h>8)msg+=' · Seuils d’inondation calculés jusqu’à +8 m IGN69.'
  if(h===null||manualMode){$('turns').hidden=true;clearMarks()}
  level=h;$('note').textContent=msg;$('height').textContent=h===null?'Relief seul':h.toLocaleString('fr',{minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'always'})+' m';
  if(h!==null)manual.value=h;if(h===null)manualMode=false;draw()
@@ -557,83 +624,63 @@ async function marine(t){
 /*TIDES*/
 /*SPATIAL*/
 let selected;
-let testLoop=null;
-const testChoice=$('testLoop');
-const maxCoefficient=Math.max(...coefficients);
-$('maxLoop').textContent='Marée locale · coef. '+maxCoefficient+' (maximum de la table)';
-function strongestCycle(){
- // Use the higher of the Brest table's tied high waters, then find the
- // surrounding low waters from the current local harmonic prediction.
- const highs=events.filter(([,h])=>h>0);
- const [peak]=highs.filter((_,i)=>coefficients[i]===maxCoefficient).sort((a,b)=>b[1]-a[1])[0];
- localTide(peak);
- const start=Math.round(turns.findLast(([at,,high])=>!high&&at<peak)[0]);
- const end=Math.round(turns.find(([at,,high])=>!high&&at>peak)[0]);
- return {start,duration:end-start}
+let maxLoop=null;
+function setMaxLoop(loop){
+ maxLoop=loop;
+ curveDay=null;dailyPlot=null;marksKey='';
+ fieldHistory={day:null};nextHistory=null;
+ if(field)field.extremaDay=null
 }
-let rangeSearch=null,lastSearch=null;
-function endTest(){
- if(!testLoop&&!rangeSearch)return;
- rangeSearch=null;testLoop=null;testChoice.value='off';
- $('testInfo').hidden=true;
- $('mode').disabled=false;
+// Repeat the deeper low and the original high. Blend only the other
+// end of the cycle, with zero blend slope at both ends of the transition.
+function cycleBlend(t){
+ const {start,duration,low,finalLow}=maxLoop;
+ const at=loopTime(t,start,duration);
+ const sign=finalLow.height<low.height?1:-1;
+ const distance=sign===1?at-start:start+duration-at;
+ const width=3*HOUR;
+ const u=Math.min(1,distance/width);
+ return {at,other:at+sign*duration,w:(1-u)**2*(1+2*u),dw:-sign*6*u*(1-u)*HOUR/width}
 }
-testChoice.onchange=async()=>{
- const kind=testChoice.value;
- stop();endTest();
- if(kind==='off'){update(selected);return}
- testChoice.value=kind;
+function endLoop(){
+ if(!maxLoop)return;
+ setMaxLoop(null);
+ $('maxTide').setAttribute('aria-pressed','false');
+ $('loopInfo').hidden=true;
+ $('mode').disabled=false
+}
+$('maxTide').onclick=()=>{
+ const active=!!maxLoop;
+ stop();endLoop();draw();
+ if(active){update(selected);return}
+ $('maxTide').setAttribute('aria-pressed','true');
  $('mode').value='harmonic';$('mode').disabled=true;
- const info=$('testInfo');
+ const info=$('loopInfo');
  info.hidden=false;
- if(kind==='range'){
-  const token=rangeSearch={},model=station;
-  const key=model.coastal?focusKey:stationName;
-  const result=lastSearch?.key===key?lastSearch.result:await largestRange(model,fraction=>{
-   if(rangeSearch!==token)return false;
-   info.textContent='Recherche du plus grand marnage local · '+Math.floor(100*fraction)+' %';
-   return true
-  });
-  if(rangeSearch!==token||!result)return;
-  rangeSearch=null;lastSearch={key,result};
-  testLoop=result;
-  const when=paris(result.peak.time);
-  info.textContent='Marnage maximal au point de départ · '+result.range.toFixed(2).replace('.',',')+' m · pleine mer le '+when.slice(0,10).split('-').reverse().join('/')+' à '+when.slice(11,16)+' · '+result.cycles.toLocaleString('fr')+' cycles comparés.'
- }else if(kind==='sine'){
-  const start=instant('2026-12-26T00:00:00'),duration=12.5*HOUR;
-  testLoop={start,duration,synthetic:true,points:Array.from({length:13},(_,i)=>[start+(i-4)*duration/2,i%2?6:-6,i%2===1])};
-  info.textContent='Cycle fictif uniforme de 12 h 30 · −6 à +6 m IGN69. La date sert de repère.'
- }else{
-  testLoop=strongestCycle();
-  info.textContent='Boucle entre deux basses mers autour de la pleine mer du 26 décembre 2026. Horaires fixés au lancement.'
- }
- if(document.hidden){selected=testLoop.start;resumePlayback=true;return}
- update(testLoop.start);startPlayback()
+ const result=storedMaxCycle(focusRecord);
+ setMaxLoop(result);
+ const when=paris(result.peak.time);
+ info.textContent='Boucle simulée à coefficient fixe · marnage maximal local · '+result.range.toFixed(2).replace('.',',')+' m · pleine mer le '+when.slice(0,10).split('-').reverse().join('/')+' à '+when.slice(11,16)+'.'
+ if(document.hidden){selected=maxLoop.start;resumePlayback=true;return}
+ update(maxLoop.start);startPlayback()
 };
-function testTide(t,loop){
- const phase=2*Math.PI*(t-loop.start)/loop.duration;
- const rate=1200*Math.PI*HOUR/loop.duration*Math.sin(phase);
- return [-6*Math.cos(phase),Math.abs(rate)<1?'Étale':rate>0?'Montante':'Descendante',loop.points,rate]
-}
-
 let wallTimer,resumePlayback=false;
-function stop(){if(rangeSearch)endTest();clearTimeout(wallTimer);resumePlayback=false;if(timer)draw();clearTimeout(timer);timer=null;live=false;$('now').classList.remove('on')}
+function stop(){clearTimeout(wallTimer);resumePlayback=false;if(timer)draw();clearTimeout(timer);timer=null;live=false;$('now').classList.remove('on')}
 async function update(t){
  if(document.hidden)return;
  const id=++seq;selected=t;
  if(!Number.isFinite(t)){stop();show(null,'Date ou heure invalide à Paris.');return}
- let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);clockBar.value=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
+ let s=paris(t);day.value=s.slice(0,10);hour.value=s.slice(11);const seconds=+s.slice(11,13)*3600+Number(s.slice(14,16))*60+Number(s.slice(17));
  const dateText=day.value.split('-').reverse().join('/');
  if($('dayText').textContent!==dateText)$('dayText').textContent=dateText;
- $('scrub').value=clockBar.value;
- $('scrub').style.setProperty('--elapsed',100*Number(clockBar.value)/86399+'%');
+ $('scrub').value=seconds;
+ $('scrub').style.setProperty('--elapsed',100*seconds/86399+'%');
 
  $('scrub').setAttribute('aria-valuetext',s.slice(11));
  gauge();updatePlot();
  const mode=$('mode').value;
  let v,source;
- if(testLoop?.synthetic){v=testTide(t,testLoop);source='Test sinusoïdal';}
- else if(mode==='old'){
+ if(mode==='old'){
   v=local(t);source='Ploumanac’h · interpolation';
   if(!v){stop();show(null,'Ancienne table limitée au 23–29 décembre 2026. Choisissez le mode harmonique.');return}
  }else if(mode==='weather'){
@@ -641,16 +688,16 @@ async function update(t){
   if(!cache.has(new Date(t).toISOString().slice(0,10)))show(null,'Recherche de la prévision…');
   try{v=await marine(t)}catch{if(id===seq){if(timer)stop();show(null,'Prévision indisponible. Le mode harmonique fonctionne hors ligne.')}return}
  }else{
-  v=localTide(t);source=station.coastal?'MARC · marée locale':stationName+' · prédiction harmonique';
+  v=localTide(t);source=station.coastal?'Marée locale · Ifremer':stationName+' · prédiction harmonique';
   if(!v){stop();show(null,'Prédiction hors ligne disponible de 2020 à 2035.');return}
  }
  if(id!==seq)return;
- historyAt(v[2]||events,t,!v[2]||!!testLoop?.synthetic);
+ historyAt(v[2]||events,t,!v[2]);
  showTurns(t,mode,v[2]);
  show(v[0],(typeof v[1]==='string'?v[1]:v[1]?'Montante':'Descendante')+' · '+source,v[3]);
 }
 $('mode').onchange=()=>{if(live)update(Date.now());else choose()};
-function choose(){stop();endTest();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
+function choose(){stop();endLoop();update(day.value&&hour.value?instant(day.value+'T'+hour.value):undefined)}
 day.onclick=()=>{try{day.showPicker?.()}catch{}};
 day.onchange=()=>{if(day.value)selectDay(day.value);else update(selected)};
 hour.onfocus=()=>{stop();hour.select()};
@@ -677,12 +724,8 @@ function offsetDay(delta){
 }
 $('backDay').onclick=$('prevDay').onclick=()=>offsetDay(-1);
 $('forwardDay').onclick=$('nextDay').onclick=()=>offsetDay(1);
-clockBar.oninput=()=>{hour.value=new Date(clockBar.value*1000).toISOString().slice(11,19);choose()};
-$('scrub').oninput=()=>{
- clockBar.value=$('scrub').value;
- clockBar.oninput()
-};
-manual.oninput=()=>{stop();endTest();seq++;
+$('scrub').oninput=()=>{hour.value=new Date($('scrub').value*1000).toISOString().slice(11,19);choose()};
+manual.oninput=()=>{stop();endLoop();seq++;
  if(!manualMode){
   previous=level??-6;
   if(level!==null)for(const [time,h] of series){
@@ -704,7 +747,7 @@ let playback;
 $('multiplier').onchange=()=>{
  if(timer)playback.change(performance.now(),Number($('multiplier').value))
 };
-function togglePlayback(){if(timer){stop();return}stop();if(!testLoop)choose();if(!Number.isFinite(selected))return;
+function togglePlayback(){if(timer){stop();return}stop();if(!maxLoop)choose();if(!Number.isFinite(selected))return;
  startPlayback()
 }
 function startPlayback(){
@@ -715,7 +758,7 @@ function startPlayback(){
  if(document.hidden)return;
  const token=timer;
  const t=playback.at(performance.now());
- await update(testLoop?loopTime(t,testLoop.start,testLoop.duration):t);
+ await update(maxLoop?loopTime(t,maxLoop.start,maxLoop.duration):t);
  if(timer===token){
   const now=performance.now(),dt=period();
   due=Math.max(due+dt,now+dt*.25);
@@ -728,7 +771,7 @@ function liveTick(){
  update(Date.now());
  wallTimer=setTimeout(liveTick,1000)
 }
-$('mapNow').onclick=$('now').onclick=()=>{stop();endTest();live=true;$('now').classList.add('on');liveTick()};
+$('mapNow').onclick=$('now').onclick=()=>{stop();endLoop();live=true;$('now').classList.add('on');liveTick()};
 function visibilityChanged(){
  if(document.hidden){
   resumePlayback=!!timer;

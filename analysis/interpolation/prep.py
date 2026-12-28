@@ -10,7 +10,7 @@ lat,lon=[arrays('coord',v+'.'+v) for v in ['latitude','longitude']]
 x,y=pyproj.Transformer.from_crs(4326,2154,always_xy=True).transform(lon,lat)
 a,b=[arrays('time',v+'.'+v).reshape(97,34,42) for v in ['XE','DELTA_XE']]
 z,r=decode((terrain/'0220_6880/mobile.zst').read_bytes(),625)
-water=(r<=1200)|(z==65535)
+water=(r<=1400)|(z==65535)
 seed=np.zeros_like(water);seed[0]=water[0]
 sea=binary_propagation(seed,mask=water)
 nodes=[]

@@ -16,4 +16,4 @@ def mask_trieux(data, west, north):
     code = data[:1000,:,0].astype(np.uint16)*256 + data[:1000,:,1]
     missing = fictitious & (code == 32768-450)
     data[:1000][missing] = [255, 255, 128]
-    data[1000:][missing] = [0, 4, 178]
+    data[1000:][missing] = [0, 5, 122]

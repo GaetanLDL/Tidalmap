@@ -9,6 +9,6 @@ def open_jaudy_channel(q, west, north):
     if not (0 <= x0 < x1 <= q.shape[1] and 0 <= y0 < y1 <= q.shape[0]):
         return None
     window = q[y0:y1, x0:x1]
-    missing = window == 1202
+    missing = window == 1402
     window[missing] = 0  # No additional sill. Access still depends on downstream levels.
     return window, missing

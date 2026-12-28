@@ -10,17 +10,21 @@ vendor=root/'vendor'
 notices='\n'.join(path.read_text() for path in sorted(vendor.glob('LICENSE*.txt')))
 glue=(vendor/'zstd.js').read_text().split('export default createZstdModule;')[0]
 worker='/*\n'+notices+'*/\n'+glue+'\n'+(root/'terrain-worker.js').read_text()
-for script in ('changes','gpu','mosaic','plan','velocity','sea-contours','rivers'):
+for script in ('changes','gpu','mosaic','plan','velocity','sea-contours','marine-paths','rivers'):
     html=html.replace('/*'+script.upper()+'*/',(root/(script+'.js')).read_text())
 html=html.replace('/*TIDES*/',(root/'tides.js').read_text()).replace('/*HARMONICS*/',(root/'harmonics.json').read_text())
 def viewer(url,web=None):
     spatial=(root/'spatial.js').read_text()
     model=json.loads((root/'analysis/spatial/manifest.json').read_text())
     spatial=spatial.replace('/*SPATIAL_FILES*/null',json.dumps(model))
+    ranges=json.loads((root/'analysis/spatial/ranges.json').read_text())
+    if ranges['points']!=model['points'] or ranges['harmonics']!=hashlib.sha256((root/'harmonics.json').read_bytes()).hexdigest():
+        raise ValueError('Rebuild analysis/spatial/ranges.json for this model')
+    spatial=spatial.replace('/*MAX_CYCLES*/null',json.dumps(ranges,separators=(',',':')))
     if web:
         spatial=spatial.replace("'Tidalmap-data/spatial/'","'https://gaetanldl.github.io/Tidalmap-data/spatial/'")
     else:
-        for name in [model['points']]+[f for row in model['tiles'].values() for f in row]:
+        for name in [model['points'],model['sea']]+[f for group in ('tiles','distances','phase') for row in model[group].values() for f in row]:
             asset=Path('Tidalmap-data/spatial')/name
             source=terrain.parent/'spatial'/name
             if source.is_file():
@@ -88,7 +92,7 @@ if '--site' not in sys.argv:
 if '--site' in sys.argv or '--publish' in sys.argv:
     site=root/'site'
     site.mkdir(exist_ok=True)
-    (site/'terrain-worker-v3.js').write_text(worker)
+    (site/'terrain-worker-v4.js').write_text(worker)
     shutil.copyfile(vendor/'zstd.wasm',site/'zstd-028.wasm')
     online=viewer(lambda f:'https://gaetanldl.github.io/Tidalmap-data/tiles/'+f.as_posix(),site)
     for f in (root/'app').glob('*'):

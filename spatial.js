@@ -1,6 +1,17 @@
 // Spatial harmonic mode. Each 8 m record holds four sea-connected nodes
 // and three weights. The first weight completes the sum to exactly 65535.
 const spatialFiles=/*SPATIAL_FILES*/null;
+const maxCycles=/*MAX_CYCLES*/null;
+const rangeMM=maxCycles.mm;
+function storedMaxCycle(record){
+ if(!record)return maxCycles.fallback;
+ const [low,peak,finalLow]=maxCycles.seconds.map((times,i)=>({
+  time:maxCycles.epoch+Math.round(1000*mix4(times,record,0)),
+  height:mix4(maxCycles.heights[i],record,0)/1000
+ }));
+ return {low,peak,finalLow,start:low.time,duration:finalLow.time-low.time,
+  range:peak.height-Math.min(low.height,finalLow.height)}
+}
 const fixedStation=station;
 let nodeData=null,nodeTask=null,field=null,focusKey='',fieldFailed=false;
 const stride=73;
@@ -29,7 +40,7 @@ async function readBase(key,urls,step){
    const off=i*2*n*n;
    for(let j=0;j<n*n;j++)data[7*j+i]=a[off+j]|a[off+n*n+j]<<8
   }
-  tiles.spatial={step,n,data};
+  tiles.spatial={step,n,data,id};
   return tiles
  }catch(e){
   // If terrain failed, let the normal retry handler deal with that tile.
@@ -38,7 +49,7 @@ async function readBase(key,urls,step){
  }
 }
 function spatialActive(){
- return !testLoop?.synthetic&&spatialFiles&&!fieldFailed&&nodeData&&$('mode').value==='harmonic'&&!manualMode&&level!==null
+ return spatialFiles&&!fieldFailed&&nodeData&&$('mode').value==='harmonic'&&!manualMode&&level!==null
 }
 function spatialTable(x,y){
  const bx=Math.floor(x/5000),by=Math.floor(y/5000);
@@ -74,10 +85,47 @@ function dot71(a,k,b){
  let h=0;for(let i=0;i<71;i++)h+=a[k+i]*b[i];
  return h
 }
+let focusRecord=null;
+function focusWeight(d,k,j){
+ return (j?d[k+3+j]:65535-d[k+4]-d[k+5]-d[k+6])/65535
+}
+// Blend the common basis once per frame for every coastal node.
+// The derivative includes the change in blend weight (per hour).
+function seaBasis(t){
+ if(!maxLoop)return basisAt(t);
+ const {at,other,w,dw}=cycleBlend(t);
+ const pair=basisAt(at);
+ if(!w)return pair;
+ const [h,v]=pair,[b,r]=basisAt(other);
+ for(let i=0;i<h.length;i++){
+  v[i]+=w*(r[i]-v[i])+dw*(b[i]-h[i]);
+  h[i]+=w*(b[i]-h[i])
+ }
+ return pair
+}
+function showSamples(h){
+ const table=$('samples'),d=focusRecord;
+ table.hidden=!d||!spatialActive();
+ if(table.hidden)return;
+ let total=0;
+ const fmt=n=>n.toFixed(2).replace('.',',');
+ for(let j=0;j<4;j++){
+  const w=focusWeight(d,0,j),z=dot71(nodeData,(d[j]-1)*stride+2,h);
+  const cells=table.rows[j+1].cells;
+  cells[0].textContent=d[j];
+  cells[1].textContent=fmt(100*w)+' %';
+  cells[2].textContent=fmt(z)+' m';
+  total+=w*z
+ }
+ table.rows[5].cells[1].textContent=fmt(total)+' m'
+}
+$('spatialDetails').ontoggle=()=>{
+ if($('spatialDetails').open)showSamples(spatialActive()?seaBasis(selected)[0]:null)
+};
 function focusModel(d,k){
  const a=new Float64Array(71);
  for(let j=0;j<4;j++){
-  const weight=(j?d[k+3+j]:65535-d[k+4]-d[k+5]-d[k+6])/65535;
+  const weight=focusWeight(d,k,j);
   const p=(d[k+j]-1)*stride+2;
   for(let i=0;i<71;i++)a[i]+=weight*nodeData[p+i]
  }
@@ -87,6 +135,7 @@ function changeFocus(d,k,near){
  const key=d?Array.from(d.subarray(k,k+7)).join('/'):'';
  if(key===focusKey)return;
  focusKey=key;
+ focusRecord=d?d.slice(k,k+7):null;
  station=d?focusModel(d,k):fixedStation;
  curveDay=null;dailyPlot=null;marksKey='';
  const label=d?(near?'Point marin proche du centre':'Centre de la carte'):stationName;
@@ -96,7 +145,7 @@ function changeFocus(d,k,near){
 let fieldHistory={day:null},nextHistory=null;
 function newHistory(day){
  const basis=[];
- for(let t=day-2*DAY;t<=day+2*DAY;t+=HOUR/2)basis.push(basisAt(t)[0]);
+ for(let t=day-2*DAY;t<=day+2*DAY;t+=HOUR/2)basis.push(seaBasis(t)[0]);
  return {day,basis,series:new Map()}
 }
 function historyFor(id){
@@ -123,6 +172,10 @@ function nodeHistory(history,id){
 // Within one tidal cycle, only the linear cap changes. Keep the two
 // extrema in contiguous arrays until a date, cycle or viewport change.
 function updateExtrema(f,t){
+ if(maxLoop){
+  for(const id of f.ids)f.high[id]=f.cap[id]=600+maxCycles.heights[1][id]/10;
+  return
+ }
  const dayIndex=Math.floor(t/DAY);
  if(!f.extrema)f.extrema=new Float64Array(f.z.length*5);
  const a=f.extrema;
@@ -146,14 +199,15 @@ function updateExtrema(f,t){
 // Spread the next UTC day's history over playback frames before midnight.
 function prepareHistory(f,t){
  const day=(Math.floor(t/DAY)+1)*DAY;
- if(!timer||day-t>2*HOUR)return;
- if(nextHistory?.day!==day){if(!basisAt(day+2*DAY))return;nextHistory=newHistory(day)}
+ if(maxLoop||!timer||day-t>2*HOUR)return;
+ if(nextHistory?.day!==day){if(!seaBasis(day+2*DAY))return;nextHistory=newHistory(day)}
  if(f.preparing!==nextHistory.day){f.preparing=day;f.cursor=0}
  const end=Math.min(f.ids.length,f.cursor+96);
  while(f.cursor<end)nodeHistory(nextHistory,f.ids[f.cursor++])
 }
 function fallingLevel(id,sill,rate){
- const {s}=historyFor(id),now=(selected-fieldHistory.day+2*DAY)*2/HOUR;
+ const time=maxLoop?loopTime(selected,maxLoop.start,maxLoop.duration):selected;
+ const {s}=historyFor(id),now=(time-fieldHistory.day+2*DAY)*2/HOUR;
  for(let i=Math.floor(now);i>=0;i--){
   if(s[i]<sill||s[i+1]>=sill)continue;
   const when=i+(s[i]-sill)/(s[i]-s[i+1]);
@@ -169,7 +223,7 @@ function localPool(f,d,k,sill,tide,retained){
  if(f.drain){
   let h=0,total=0;
   for(let j=0;j<4;j++){
-   const id=d[k+j],key=id*1201+sill;
+   const id=d[k+j],key=id*1401+sill;
    let z=f.crossings.get(key);
    if(z===undefined){z=fallingLevel(id,sill,f.drain);f.crossings.set(key,z)}
    const weight=j?d[k+3+j]:65535-d[k+4]-d[k+5]-d[k+6];
@@ -231,6 +285,7 @@ function updateField(fresh,left,top){
   if($('fieldStatus').textContent!==text)$('fieldStatus').textContent=text
  }
  if(!spatialActive()){
+  $('samples').hidden=true;
   field=null;
   if(fieldFailed&&station.coastal){
    changeFocus(null,0,false);
@@ -246,7 +301,8 @@ function updateField(fresh,left,top){
  f.crossings=new Map();
  f.maximum=-Infinity;
  const retaining=$('retain').checked&&!f.override;
- const [h,v]=basisAt(selected);
+ const [h,v]=seaBasis(selected);
+ if($('spatialDetails').open)showSamples(h);
  if(retaining){updateExtrema(f,selected);prepareHistory(f,selected)}
  for(let i=0;i<f.ids.length;i++){
   const id=f.ids[i],k=(id-1)*stride+2;
@@ -306,9 +362,11 @@ function localWater(x,y,cell){
  if(!d[k])return null;
  const tide=mix4(field.z,d,k),rate=mix4(field.rate,d,k);
  if(!tide)return null;
- const held=cell&&cell.sill<=1200?localPool(field,d,k,cell.sill,tide,probePools):NaN;
+ const held=cell&&cell.sill<=1400?localPool(field,d,k,cell.sill,tide,probePools):NaN;
  const wet=cell&&cell.sill>tide&&cell.sill-cell.z>probeMinimum&&held-cell.z>probeMinimum+1e-8;
- return {sea:(tide-600)/100,rate,depth:cell?Math.max(0,(wet?held:cell.sill<=tide?tide:cell.z)-cell.z)/100:0}
+ return {sea:(tide-600)/100,rate,
+  range:$('rangeMap').checked&&rangeMM&&cell?.sill<=1400?mix4(rangeMM,d,k)/1000:null,
+  depth:cell?Math.max(0,(wet?held:cell.sill<=tide?tide:cell.z)-cell.z)/100:0}
 }
 if(spatialFiles){
  $('fieldStatus').dataset.enabled='1';

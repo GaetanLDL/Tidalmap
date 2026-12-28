@@ -6,8 +6,8 @@
 // In-place minimax flood. The complement marks queued or settled cells.
 // Store only the frontier, so a 20 km mosaic needs no second full grid.
 extern "C" int flood(int w,int h,short *z) try {
-    constexpr int missing=1202, wall=1201;
-    std::deque<int> queues[1201];
+    constexpr int missing=1402, wall=1401;
+    std::deque<int> queues[1401];
     auto neighbors=[&](int i,auto visit){
         if(i>=w) visit(i-w);
         if(i+w<w*h) visit(i+w);
@@ -31,14 +31,14 @@ extern "C" int flood(int w,int h,short *z) try {
     };
     for(int i=0;i<w;i++) visit(i);
     for(int i=0;i<w*h;i+=w){visit(i);visit(i+w-1);}
-    for(;level<=1200;level++){
+    for(;level<=1400;level++){
         auto &q=queues[level];
         while(!q.empty()){
             int i=q.front();q.pop_front();
             neighbors(i,visit);
         }
     }
-    for(int i=0;i<w*h;i++) z[i]=z[i]<0?~z[i]:1202;
+    for(int i=0;i<w*h;i++) z[i]=z[i]<0?~z[i]:1402;
     return 0;
 } catch(const std::bad_alloc&){return 1;}
 

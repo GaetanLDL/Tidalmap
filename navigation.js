@@ -107,7 +107,7 @@ function gesture(){
 }
 canvas.onpointerdown=e=>{
  if(e.button!==0)return;
- tapStart=e.pointerType==='touch'&&!pointers.size?[e.clientX,e.clientY]:null;
+ tapStart=!pointers.size?[e.clientX,e.clientY]:null;
  pointers.set(e.pointerId,point(e));canvas.setPointerCapture(e.pointerId);clearProbe();
  if(e.pointerType==='mouse')canvas.dataset.pan='pressed'
 };
@@ -123,8 +123,9 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  if(!pointers.delete(e.pointerId))return;
- if(e.pointerType==='touch'&&tapStart&&e.type==='pointerup'&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<8){
-  probe=point(e);updateProbe()
+ if(tapStart&&e.type==='pointerup'&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<8){
+  if(marineMode())selectMarinePoint(...point(e));
+  if(e.pointerType==='touch'){probe=point(e);updateProbe()}
  }
  if(e.pointerType!=='mouse')return;
  delete canvas.dataset.pan;
@@ -141,9 +142,30 @@ timeline.onkeydown=e=>{
 };
 const nativePanel=()=>document.fullscreenElement||document.webkitFullscreenElement;
 $('nativeScreenRow').hidden=!mobile||!(panel.requestFullscreen||panel.webkitRequestFullscreen);
+const fadeInfo=$('fadeInfo');
+let fadeEnabled=true,fadeTimer,fullView=false;
+try{fadeEnabled=localStorage.getItem('tidalmap.fadeInfo')!=='0'}catch{}
+function revealInfo(){
+ clearTimeout(fadeTimer);
+ panel.classList.remove('infoHidden');
+ if(fullView&&fadeEnabled)fadeTimer=setTimeout(()=>{
+  if(!panel.querySelector(':active:is(button,input)'))panel.classList.add('infoHidden')
+ },1000)
+}
+fadeInfo.checked=fadeEnabled;
+fadeInfo.onchange=()=>{
+ fadeEnabled=fadeInfo.checked;
+ try{localStorage.setItem('tidalmap.fadeInfo',fadeEnabled?'1':'0')}catch{}
+ revealInfo()
+};
+for(const type of ['pointermove','pointerdown','pointerup','pointercancel','wheel','focusin']){
+ panel.addEventListener(type,()=>{if(fullView&&fadeEnabled)revealInfo()},{passive:true,capture:true})
+}
+document.addEventListener('keydown',()=>{if(fullView&&fadeEnabled)revealInfo()},true);
 function screenState(){
  panel.classList.toggle('webkitFull',document.webkitFullscreenElement===panel);
  const full=!!nativePanel()||panel.classList.contains('expanded');
+ fullView=full;revealInfo();
  $('screen').textContent=full?'×':(mobile?'⛶':'⛶ Plein écran');
  $('screen').setAttribute('aria-label',full?'Quitter le plein écran':'Plein écran');
  draw()
@@ -172,14 +194,14 @@ panel.addEventListener('webkitfullscreenerror',()=>{
 });
 new ResizeObserver(draw).observe(panel);
 document.addEventListener('keydown',e=>{
+ if((e.code!=='Space'&&e.key!==' ')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ // Reserve Space before the focused control can activate or scroll.
+ e.preventDefault();
+ e.stopPropagation();
+ if(!e.repeat)togglePlayback()
+},true);
+document.addEventListener('keydown',e=>{
  if(e.target===$('openOverview'))return;
- if(e.key===' '){
-  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable)return;
-  if(e.target.matches('textarea,select,input:not([type="range"])'))return;
-  e.preventDefault();
-  if(!e.repeat)togglePlayback();
-  return
- }
  if(e.key==='Escape'){panel.classList.remove('expanded');screenState()}
  if(['INPUT','SELECT'].includes(e.target.tagName)&&!(e.target===$('scrub')&&e.key==='f'))return;
  const n=span*.1,actions={ArrowLeft:()=>cx-=n,ArrowRight:()=>cx+=n,ArrowDown:()=>cy+=n,ArrowUp:()=>cy-=n,
@@ -459,11 +481,16 @@ function updateProbe(){
   const depth=local?.depth??waterDepth(cell,level,probePools,probeMinimum);
   text='Terrain · '+format((cell.z-600)/100)+' · Hauteur d’eau · '+(depth===null?'—':format(depth))
   if(local)text+='\nMarée locale · '+format(local.sea)+' IGN69';
+  if(local?.range!=null)text+='\nMarnage max · '+format(local.range);
   const radius=clamp(10*span/Math.min(canvas.clientWidth,canvas.clientHeight),metres,6*metres);
   const velocity=$('speedCoast').checked?
    nearestSpeed(width/2+x*span/scale,height/2+y*span/scale,radius/scale):
    shorelineSpeed(cx+x*span,cy+y*span,metres,local?.sea??level,local?.rate??verticalRate,radius);
   if(velocity!==null)text+='\nLigne d’eau · ≈ '+velocity.toLocaleString('fr',{maximumFractionDigits:1})+' m/h'
+ }
+ if(marineMode()&&field){
+  const sample=marinePoint(cx+x*span,cy+y*span);
+  text=sample?sample.borrowed?'Interpolation extrapolée':$('phaseMap').checked?'M2 · '+phaseText(sample.delay):'Distance pondérée · '+pathLength(sample.distance):''
  }
  if($('alt').textContent!==text)$('alt').textContent=text
 }

@@ -1,4 +1,4 @@
-"""Generate one shared set of coastal grids for Bihit–Bilfot. Input is a
+"""Generate one shared set of coastal grids for Baie de Lannion–Plouézec. Input is a
 directory of supplementary 5 km tiles produced separately by build.py."""
 import argparse
 import json
@@ -24,6 +24,12 @@ def sources(extra):
         for x in (210,215,220,225,230):
             if (x,y)!=(215,6890):
                 folders[x,y]=extra/f'{x:04}_{y}'
+    # The southern additions share one hydraulic graph, including the Léguer.
+    for y,cols in [(6875,[220]),(6870,[210,215,220,225]),(6865,[210,215,220])]:
+        for x in cols:
+            block=(x-210)//5,(6870-y)//5
+            folder=extra/'0210_6870'
+            folders[x,y]=folder if block==(0,0) else folder/f'{block[0]},{block[1]}'
     return folders
 
 def frames(x,y):
@@ -45,10 +51,7 @@ def coastal_mask(folders):
             if step!=1:continue
             z,r=decode((folder/(name+'.zst')).read_bytes(),1000)
             valid[ix]=(z!=65535).reshape(125,8,125,8).any((1,3))
-            wet[ix]=((z!=65535)&(r<=1200)).reshape(125,8,125,8).any((1,3))
-    # Approximate cross-shore ends near Bihit and Bilfot, before buffering.
-    wet[(6890000-6871280)//8:, (216640-210000)//8:(220000-210000)//8]=False
-    wet[(6890000-6868430)//8:, (262900-210000)//8:]=False
+            wet[ix]=((z!=65535)&(r<=1400)).reshape(125,8,125,8).any((1,3))
     # Compute in strips with a halo to avoid a full-size distance matrix.
     mask=np.empty_like(wet)
     for j in range(0,len(wet),625):

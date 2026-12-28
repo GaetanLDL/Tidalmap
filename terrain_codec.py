@@ -18,7 +18,7 @@ def delta(values):
     return zig.astype('uint8').tobytes() + (zig >> 8).astype('uint8').tobytes()
 
 def base(z):
-    return np.clip(z.astype('int32') - 32168, 0, 1201).astype('uint16')
+    return np.clip(z.astype('int32') - 32168, 0, 1401).astype('uint16')
 
 def encode(data):
     a, r = np.split(data, 2)

@@ -24,7 +24,7 @@ with sync_playwright() as pw:
             const offset=100*(level-reference);
             field.maximum+=offset;
             for(const id of field.ids){
-              field.z[id]+=offset;field.cap[id]=field.high[id]=1200
+              field.z[id]+=offset;field.cap[id]=field.high[id]=1400
             }
           };
           async function frameAt(i){

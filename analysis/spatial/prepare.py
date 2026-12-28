@@ -42,7 +42,7 @@ for (xx,yy),folder in sources(Path(sys.argv[1])).items():
  a,b=(6890-yy)*125,(xx-210)*125
  ix=np.s_[a:a+625,b:b+625]
  void[ix]=z==65535
- zsea[ix]=(z!=65535)&(r<=1200)
+ zsea[ix]=(z!=65535)&(r<=1400)
 seed=np.zeros_like(void);seed[0]=void[0]
 sea=zsea|binary_propagation(seed,mask=void)
 np.save('sea.npy',sea)

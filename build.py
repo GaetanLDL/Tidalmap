@@ -40,14 +40,14 @@ w=max(x for x,y in blocks)*5000+5000-xmin
 h=max(y for x,y in blocks)*5000+5000-ymin
 cache=tempfile.TemporaryDirectory(prefix='tidalmap-',dir=root)
 q=np.empty((h,w),dtype="int16")
-q.fill(1202)
+q.fill(1402)
 print(len(sources),'grids',len(blocks),'blocks',w,h,flush=True)
 for (x,y),(f,nodata) in sorted(sources.items()):
     a=np.loadtxt(f,skiprows=6,dtype='f')
     a[a==nodata]=np.nan
     s=np.s_[y-ymin:y-ymin+1000,x-xmin:x-xmin+1000]
     np.save(Path(cache.name)/f"{x},{y}.npy",a)
-    q[s]=np.nan_to_num(np.clip(np.round(a*100)+600,0,1201),nan=1202)
+    q[s]=np.nan_to_num(np.clip(np.round(a*100)+600,0,1401),nan=1402)
 subprocess.run(['c++','-std=c++17','-shared','-fPIC','-O3',str(root/'flood.cpp'),'-o',str(root/'flood.so')],check=True)
 lib=c.CDLL(str(root/'flood.so'))
 print('Hydraulic connectivity',flush=True)
@@ -56,7 +56,7 @@ if lib.flood(w,h,c.c_void_p(q.ctypes.data)):
     sys.exit('Not enough memory for connectivity calculation')
 if opening is not None:
     window, missing = opening
-    window[missing] = 1202
+    window[missing] = 1402
 r=q
 lib.reduce_grid.restype=None
 def reduce_grid(data):

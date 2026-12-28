@@ -55,7 +55,7 @@ def generate():
         bits = np.packbits(mask,bitorder='little').tobytes()
         for step in (16,32,64):
             h,r = reduce_cells(z,spill,step//8)
-            r[h==65535] = 1202
+            r[h==65535] = 1402
             path = folder/f'coast-{step}.zst'
             path.write_bytes(compress(bits+delta(h)+delta(r-base(h))))
             paths[name].append(path.relative_to(terrain).as_posix())

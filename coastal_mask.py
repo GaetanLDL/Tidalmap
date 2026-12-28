@@ -18,7 +18,7 @@ for bx,by in blocks:
             x,y = ((bx+2)*5+i)*125, ((by+1)*5+j)*125
             area = np.s_[y:y+125,x:x+125]
             valid[area] = True
-            wet[area] = ((spill<=1200)&(z!=65535)).reshape(125,8,125,8).any(axis=(1,3))
+            wet[area] = ((spill<=1400)&(z!=65535)).reshape(125,8,125,8).any(axis=(1,3))
 
 # Stop at Pointe du Château on the western bank. Without this limit the
 # open sea of 0240_6885 would reconnect Gouermel around the headland.
