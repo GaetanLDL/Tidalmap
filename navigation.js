@@ -81,13 +81,62 @@ function resize(){
  const maxY=mobile||fitNorth?Math.max(areaSouth,north+scale*height/2):areaSouth;
  cx=clamp(cx,areaWest,areaEast);cy=clamp(cy,areaNorth,maxY)
 }
+// Keep the expensive terrain render out of the entire drag. Fill newly
+// exposed edges from cached orthophotos only, without starting any requests.
+let paintedView=null, translated=false, panBackdrop;
+function panEdges(v,px){
+ if(!panBackdrop){
+  panBackdrop=document.createElement('canvas');
+  panBackdrop.className='panBackdrop';
+  panBackdrop.setAttribute('aria-hidden','true');
+  canvas.after(panBackdrop)
+ }
+ const ratio=Math.min(1,600/Math.max(v.w,v.h));
+ const w=Math.round(v.w*ratio),h=Math.round(v.h*ratio);
+ if(panBackdrop.width!==w||panBackdrop.height!==h){
+  panBackdrop.width=w;panBackdrop.height=h
+ }
+ const c=panBackdrop.getContext('2d');
+ c.fillStyle=offshoreFill;c.fillRect(0,0,w,h);
+ // Paint the finest available photos last.
+ for(const size of [10000,5000,2500])for(const [key,im] of photos){
+  if(!im?.width||!key.startsWith(size+'/'))continue;
+  const [x,y]=key.split('/')[1].split(',').map(Number);
+  const k=px*ratio,u=w/2+(x*size-cx)*k,t=h/2+(y*size-cy)*k,d=size*k;
+  if(u<w&&t<h&&u+d>0&&t+d>0)c.drawImage(im,u,t,d,d)
+ }
+ panBackdrop.hidden=false
+}
+function reusePanFrame(){
+ const v=paintedView;
+ if(preview&&pointers.size===1&&v&&span===v.span&&
+    canvas.clientWidth===v.w&&canvas.clientHeight===v.h){
+  cx=clamp(cx,areaWest,areaEast);
+  cy=clamp(cy,areaNorth,mobile?Math.max(areaSouth,areaNorth+scale*height/2):areaSouth);
+  const px=Math.min(v.w,v.h)/span,dx=(v.x-cx)*px,dy=(v.y-cy)*px;
+  panEdges(v,px);
+  panel.style.setProperty('--pan-offset',dx+'px '+dy+'px');
+  translated=true;
+  return true
+ }
+ if(translated){
+  panel.style.removeProperty('--pan-offset');
+  panBackdrop.hidden=true;
+  translated=false
+ }
+ return false
+}
+function finishPan(){
+ if(preview){clearTimeout(settle);preview=false;draw()}
+}
 function move(){
  fitNorth=false;
  preview=true;clearTimeout(settle);draw();
+ if(pointers.size===1&&paintedView?.span===span)return;
  settle=setTimeout(()=>{preview=false;draw()},130)
 }
 function point(e){
- const b=canvas.getBoundingClientRect(),d=Math.min(b.width,b.height);
+ const b=(translated?panel:canvas).getBoundingClientRect(),d=Math.min(b.width,b.height);
  return [(e.clientX-b.left-b.width/2)/d,(e.clientY-b.top-b.height/2)/d]
 }
 function zoom(f,[x,y]=[0,0]){
@@ -123,6 +172,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  if(!pointers.delete(e.pointerId))return;
+ if(!pointers.size)finishPan();
  if(tapStart&&e.type==='pointerup'&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<8){
   if(marineMode())selectMarinePoint(...point(e));
   if(e.pointerType==='touch'){probe=point(e);updateProbe()}
@@ -134,7 +184,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  }
 };
 window.addEventListener('blur',()=>{
- pointers.clear();delete canvas.dataset.pan;clearProbe()
+ pointers.clear();finishPan();delete canvas.dataset.pan;clearProbe()
 });
 const timeline=$('timeline');
 timeline.onkeydown=e=>{
