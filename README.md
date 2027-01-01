@@ -183,3 +183,23 @@ entièrement incluses sont réutilisées, les grilles partielles sont
 découpées et les autres sont ignorées. La grille à 2 m est dérivée
 de celle à 1 m. Le décodeur utilise des tableaux temporaires rectangulaires
 puis conserve les cellules utiles et un index par blocs de 8 m.
+
+### Recalcul des seuils sur la côte entière
+
+Pour actualiser les seuils en gardant exactement le découpage existant,
+utiliser les grilles complètes à 1 m produites par le prétraitement, avec
+les dossiers attendus par `pack_littoral.sources`. Le dépôt de diffusion
+ne contient que les grilles découpées et ne suffit pas pour ce calcul.
+
+```bash
+TIDALMAP_TILES=/chemin/grilles-completes python3 coast_flood.py /chemin/extra ../Tidalmap-data/tiles /chemin/travail
+TIDALMAP_TILES=/chemin/travail/tiles python3 audit_seams.py
+```
+
+Le calcul utilise une grille de 55 000 × 30 000 points, soit 3,3 Go pour
+les seuils seuls. Les 57 dalles partagent un seul calcul de connexion à
+quatre voisins. Les grilles de diffusion sont écrites dans le dossier
+de travail. L’audit vérifie que chaque cellule de bord peut être atteinte
+au plus tard au maximum de son altitude et du seuil de sa voisine.
+Les lignes avant le bilan indiquent les écarts par jonction de 1 km.
+Le contrôle exclut les données absentes et les niveaux au-dessus de +8 m.
